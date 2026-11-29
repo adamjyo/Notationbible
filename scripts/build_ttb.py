@@ -86,6 +86,17 @@ def main():
     rep = [f'# Thru the Bible index', '', f'{total} episodes in {len(books)} books; {len(unparsed)} titles not read as a passage.', ''] + rep
     rep += ['', '## Samples'] + [f'- {b}: {books[b][:3]}' for b in ('genesis', 'psalms', 'john', 'romans') if b in books]
     rep += ['', '## Titles not read', ''] + [f'- {u}' for u in unparsed[:60]]
+    # check that a few episodes really play from the podcast feed (follows the redirects)
+    rep += ['', '## Feed check']
+    for b in ('john', 'genesis', 'psalms'):
+        if b not in books: continue
+        e = books[b][min(1, len(books[b]) - 1)]
+        try:
+            req = urllib.request.Request(FEED + e[6] + '.mp3', headers={**HEADERS, 'Range': 'bytes=0-1023', 'Accept': '*/*'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                rep.append(f'- {e[4]}: HTTP {r.status}, {r.headers.get("Content-Type")}, final {r.url[:90]}')
+        except Exception as ex:
+            rep.append(f'- {e[4]}: {ex}')
     print('\n'.join(rep[:12]))
     if a.report: open(a.report, 'w', encoding='utf-8').write('\n'.join(rep) + '\n')
 
