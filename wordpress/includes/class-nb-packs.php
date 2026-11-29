@@ -6,6 +6,11 @@
  * download). Each is a zip on the GitHub pre-release "resources"; the site owner installs the
  * ones they want, once. A pack unzips to wp-content/uploads/notation-bible/packs/<id>/ as
  * one JSON file per Bible book plus meta.json, and the reader loads the files from there.
+ *
+ * Private packs: a pack zip the site owner uploads (for example a licensed Bible version for a
+ * staging site behind a login). Its files live in a folder with a random name that the web server
+ * is told not to serve, and the plugin hands them out at /nb-private-pack/<id>/<file>.json only
+ * to logged-in WordPress users; the reader lists the pack only for them.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,8 +21,11 @@ class NB_Packs {
 
 	const OPTION  = 'nb_packs';
 	const CATALOG = 'nb_packs_catalog';
+	const PRIVATE = 'nb_private_packs';
+	const ROUTE   = 'nb-private-pack';
 
 	public static function init() {
+		add_action( 'init', array( __CLASS__, 'serve_private' ), 1 );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
 		add_action( 'admin_post_nb_pack', array( __CLASS__, 'handle_post' ) );
 		add_action( 'wp_ajax_nb_pack', array( __CLASS__, 'handle_ajax' ) );
@@ -40,6 +48,131 @@ class NB_Packs {
 
 	private static function asset( $name ) {
 		return 'https://github.com/' . NB_REPO . '/releases/download/resources/' . $name;
+	}
+
+	/* ---------- private packs ---------- */
+
+	/** { dir: random folder name, packs: { id: meta } } */
+	private static function priv() {
+		$p = get_option( self::PRIVATE, array() );
+		$p = is_array( $p ) ? $p : array();
+		$p['packs'] = isset( $p['packs'] ) && is_array( $p['packs'] ) ? $p['packs'] : array();
+		if ( empty( $p['dir'] ) || ! preg_match( '/^private-[A-Za-z0-9]{20}$/', $p['dir'] ) ) {
+			$p['dir'] = 'private-' . wp_generate_password( 20, false );
+			update_option( self::PRIVATE, $p, false ); // the folder name must stay the same from now on
+		}
+		return $p;
+	}
+
+	private static function priv_dir( $id = '' ) {
+		$u = wp_upload_dir( null, false );
+		return trailingslashit( $u['basedir'] ) . 'notation-bible/' . self::priv()['dir'] . ( $id ? '/' . $id : '' );
+	}
+
+	/** The web server must not hand these files out directly (Apache/LiteSpeed read .htaccess; the folder name is random for the rest). */
+	private static function guard( $dir ) {
+		wp_mkdir_p( $dir );
+		if ( ! file_exists( $dir . '/.htaccess' ) ) {
+			file_put_contents( $dir . '/.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		if ( ! file_exists( $dir . '/index.php' ) ) {
+			file_put_contents( $dir . '/index.php', "<?php // Silence.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	/** Serve /nb-private-pack/<id>/<file>.json to logged-in users only. */
+	public static function serve_private() {
+		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched against a strict pattern below
+		$base = (string) wp_parse_url( home_url( '/' . self::ROUTE . '/' ), PHP_URL_PATH );
+		if ( 0 !== strpos( $path, $base ) ) {
+			return;
+		}
+		nocache_headers();
+		if ( ! preg_match( '#^([a-z0-9-]+)/([a-z0-9-]+)\.json$#', substr( $path, strlen( $base ) ), $m ) ) {
+			status_header( 404 );
+			exit;
+		}
+		if ( ! is_user_logged_in() ) {
+			status_header( 403 );
+			exit;
+		}
+		$p    = self::priv();
+		$file = self::priv_dir( $m[1] ) . '/' . $m[2] . '.json';
+		if ( ! isset( $p['packs'][ $m[1] ] ) || ! is_readable( $file ) ) {
+			status_header( 404 );
+			exit;
+		}
+		status_header( 200 );
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Cache-Control: private, no-store' );
+		header( 'X-Robots-Tag: noindex' );
+		readfile( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		exit;
+	}
+
+	/** Unpack an uploaded pack zip into the private folder. */
+	private static function upload_private() {
+		if ( empty( $_FILES['pack']['tmp_name'] ) || ! is_uploaded_file( $_FILES['pack']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+			$err = isset( $_FILES['pack']['error'] ) ? (int) $_FILES['pack']['error'] : 0; // phpcs:ignore WordPress.Security.NonceVerification
+			return new WP_Error( 'nb_pack', in_array( $err, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ? 'The file is larger than this server accepts for uploads (upload_max_filesize).' : 'Choose a pack .zip file to upload.' );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		global $wp_filesystem;
+		if ( ! WP_Filesystem() ) {
+			return new WP_Error( 'nb_pack', 'WordPress cannot write to the uploads folder.' );
+		}
+		$root = self::priv_dir();
+		self::guard( $root );
+		$stage = $root . '/.upload-' . wp_generate_password( 6, false );
+		$res   = unzip_file( $_FILES['pack']['tmp_name'], $stage ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		if ( is_wp_error( $res ) ) {
+			$wp_filesystem->delete( $stage, true );
+			return $res;
+		}
+		// the files may sit at the top of the zip or in one folder
+		$src = $stage;
+		if ( ! is_readable( $src . '/meta.json' ) ) {
+			foreach ( (array) glob( $stage . '/*/meta.json' ) as $m ) {
+				$src = dirname( $m );
+				break;
+			}
+		}
+		$meta = is_readable( $src . '/meta.json' ) ? json_decode( (string) file_get_contents( $src . '/meta.json' ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$id   = is_array( $meta ) ? (string) ( $meta['id'] ?? '' ) : '';
+		if ( ! preg_match( '/^[a-z0-9-]+$/', $id ) || empty( $meta['books'] ) ) {
+			$wp_filesystem->delete( $stage, true );
+			return new WP_Error( 'nb_pack', 'That zip is not a Notation Bible pack (no meta.json with an id and books).' );
+		}
+		foreach ( (array) scandir( $src ) as $f ) {
+			if ( '.' !== $f && '..' !== $f && ! preg_match( '/^[a-z0-9-]+\.json$/', $f ) ) {
+				$wp_filesystem->delete( $src . '/' . $f, true );
+			}
+		}
+		$dest = self::priv_dir( $id );
+		if ( is_dir( $dest ) ) {
+			$wp_filesystem->delete( $dest, true );
+		}
+		$ok = $wp_filesystem->move( $src, $dest, true );
+		$wp_filesystem->delete( $stage, true );
+		if ( ! $ok ) {
+			return new WP_Error( 'nb_pack', 'Could not move the pack into place.' );
+		}
+		$p                 = self::priv();
+		$p['packs'][ $id ] = $meta;
+		update_option( self::PRIVATE, $p, false );
+		return $id;
+	}
+
+	private static function remove_private( $id ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		global $wp_filesystem;
+		if ( WP_Filesystem() && is_dir( self::priv_dir( $id ) ) ) {
+			$wp_filesystem->delete( self::priv_dir( $id ), true );
+		}
+		$p = self::priv();
+		unset( $p['packs'][ $id ] );
+		update_option( self::PRIVATE, $p, false );
+		return true;
 	}
 
 	/** Installed packs: id => meta (from the pack's meta.json). */
@@ -83,6 +216,18 @@ class NB_Packs {
 				}
 			}
 			$out[] = $row;
+		}
+		// private packs: only for logged-in users, read through the plugin
+		if ( is_user_logged_in() ) {
+			foreach ( self::priv()['packs'] as $id => $m ) {
+				$row = array( 'url' => home_url( '/' . self::ROUTE . '/' . $id ), 'private' => true );
+				foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books', 'strongs' ) as $k ) {
+					if ( isset( $m[ $k ] ) ) {
+						$row[ $k ] = $m[ $k ];
+					}
+				}
+				$out[] = $row;
+			}
 		}
 		// the order the catalogue lists them in
 		$order = array_keys( self::catalog() );
@@ -171,6 +316,10 @@ class NB_Packs {
 		if ( WP_Filesystem() && is_dir( self::dir() ) ) {
 			$wp_filesystem->delete( self::dir(), true );
 		}
+		if ( WP_Filesystem() && is_dir( self::priv_dir() ) ) {
+			$wp_filesystem->delete( self::priv_dir(), true );
+		}
+		delete_option( self::PRIVATE );
 		delete_option( self::OPTION );
 		delete_transient( self::CATALOG );
 	}
@@ -193,6 +342,12 @@ class NB_Packs {
 		if ( 'refresh' === $op ) {
 			self::catalog( true );
 			$msg = 'refreshed';
+		} elseif ( 'upload' === $op ) {
+			$r   = self::upload_private();
+			$msg = is_wp_error( $r ) ? 'error:' . $r->get_error_message() : 'uploaded:' . $r;
+		} elseif ( 'remove_private' === $op ) {
+			self::remove_private( $id );
+			$msg = 'removed:' . $id;
 		} else {
 			$r   = self::run( $op, $id );
 			$msg = is_wp_error( $r ) ? 'error:' . $r->get_error_message() : $op . ':' . $id;
@@ -298,6 +453,37 @@ class NB_Packs {
 				})();
 				</script>
 			<?php endif; ?>
+
+			<h2 style="margin-top:32px">Private packs</h2>
+			<p>Upload a pack <code>.zip</code> that only <strong>logged-in WordPress users</strong> can read, for example a licensed Bible version on a staging site behind a login. Its files are stored in a hidden folder and handed out by the plugin only to logged-in users; the reader lists it only for them. Don't use this on a public site for text you don't have the right to publish: anyone you let log in can read it.</p>
+			<?php $priv = self::priv()['packs']; ?>
+			<?php if ( $priv ) : ?>
+				<table class="widefat striped" style="max-width:980px;margin-bottom:12px">
+					<thead><tr><th>Private pack</th><th>Books</th><th>Licence</th><th style="width:120px"></th></tr></thead>
+					<tbody>
+					<?php foreach ( $priv as $id => $p ) : ?>
+						<tr>
+							<td><strong><?php echo esc_html( $p['name'] ?? $id ); ?></strong> <code><?php echo esc_html( $id ); ?></code><br><span class="description"><?php echo esc_html( $p['about'] ?? '' ); ?></span></td>
+							<td><?php echo esc_html( count( (array) ( $p['books'] ?? array() ) ) ); ?></td>
+							<td><?php echo esc_html( $p['license'] ?? '' ); ?></td>
+							<td>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+									<?php wp_nonce_field( 'nb_pack' ); ?>
+									<input type="hidden" name="action" value="nb_pack"><input type="hidden" name="id" value="<?php echo esc_attr( $id ); ?>">
+									<button class="button-link-delete button-link" name="op" value="remove_private">Remove</button>
+								</form>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'nb_pack' ); ?><input type="hidden" name="action" value="nb_pack">
+				<input type="file" name="pack" accept=".zip,application/zip" required>
+				<button class="button" name="op" value="upload">Upload private pack</button>
+				<span class="description" style="margin-left:8px">Largest upload this server accepts: <?php echo esc_html( size_format( wp_max_upload_size() ) ); ?>.</span>
+			</form>
 		</div>
 		<?php
 	}
