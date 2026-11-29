@@ -351,7 +351,11 @@ def split_markers(per, v11n):
     return out
 
 
-TEXTREF = re.compile(r'--\s*((?:[1-3]|I{1,3})\s?[A-Z][a-z]+\.?|[A-Z][a-z]+\.?(?: of [A-Z][a-z]+)?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–,]\s*(\d+))?')
+BOOKRE = r'((?:[1-3]|I{1,3})\s?[A-Z][a-z]+\.?|[A-Z][a-z]+\.?(?: of [A-Z][a-z]+)?)'
+# the sermon's text ends with its reference: '...consumed."--Malachi 3:6' or '...abundantly." John 10:10.'
+TEXTREF = re.compile(r'(?:--|["”’]\s*|\.\s+)' + BOOKRE + r'\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–,]\s*(\d+))?')
+DATE = re.compile(r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})', re.I)
+STOP = re.compile(r'^(PORTION OF SCRIPTURE READ|PORTIONS OF SCRIPTURE READ|EXPOSITION BY C\. H\. SPURGEON|HYMNS? FROM "OUR OWN HYMN BOOK"|Adapted from The C\. H\. Spurgeon Collection|END OF VOLUME)', re.I)
 
 
 def paragraphs(lines):
@@ -364,66 +368,82 @@ def paragraphs(lines):
 
 
 def ccel_sermons(raw, v11n):
-    per = collections.defaultdict(dict); ok = bad = 0; unknown = collections.Counter()
+    """CCEL's Spurgeon's Sermons, 63 volumes of plain text. Sermons are separated by ruled lines;
+    each has its title, '(No. 1150)', where and when it was preached, the text it preaches on
+    with that text's reference, and the sermon. Each is filed under its text."""
+    per = collections.defaultdict(dict); ok = bad = 0; unknown = collections.Counter(); seen = set()
     for vol in range(1, 64):
         p = os.path.join(raw, 'ccel', f'sermons{vol:02d}.txt')
         if not os.path.exists(p): REPORT.append(f'- sermons volume {vol}: missing'); continue
         lines = open(p, encoding='utf-8', errors='replace').read().replace('\r', '').split('\n')
-        starts = [i for i, l in enumerate(lines) if re.fullmatch(r'\s*A Sermon\s*', l)]
-        for j, i in enumerate(starts):
-            k, title = i - 1, []
-            while k > 0 and not lines[k].strip(): k -= 1
-            while k > 0 and lines[k].strip() and len(title) < 3 and '____' not in lines[k]: title.insert(0, lines[k].strip()); k -= 1
-            end = len(lines)
-            if j + 1 < len(starts):
-                e = starts[j + 1] - 1
-                while e > i and not lines[e].strip(): e -= 1
-                while e > i and lines[e].strip(): e -= 1
-                end = e
-            block = lines[i:end]
-            head = ' '.join(x.strip() for x in block[:12])
-            no = re.search(r'\(No\.\s*([\d,]+)\)', head)
-            date = re.search(r'Delivered (?:on )?(.+?),? by\b', head)
-            r = next((n for n, l in enumerate(block[:45]) if TEXTREF.search(l)), None)
+        sections, cur = [], []
+        for l in lines:
+            if '_____' in l: sections.append(cur); cur = []
+            else: cur.append(l)
+        sections.append(cur)
+        for sec in sections:
+            nonblank = [i for i, l in enumerate(sec) if l.strip()]
+            if not nonblank: continue
+            head_i = [i for i in nonblank[:6] if re.search(r'\(No\.\s*[\d,]+\)', sec[i])]
+            if not head_i: continue                         # not a sermon (title page, contents)
+            no = re.search(r'\(No\.\s*([\d,]+)\)', sec[head_i[0]]).group(1).replace(',', '')
+            if no in seen: continue
+            title = ' '.join(sec[i].strip() for i in nonblank if i < head_i[0] and not re.fullmatch(r'\s*A Sermon\s*', sec[i]))
+            r = m = b = None
+            for i in range(head_i[0] + 1, min(len(sec), head_i[0] + 60)):
+                for mm in TEXTREF.finditer(sec[i]):
+                    if book_id(mm.group(1)): r, m, b = i, mm, book_id(mm.group(1)); break
+                    unknown[mm.group(1)] += 1
+                if r is not None: break
             if r is None: bad += 1; continue
-            m = TEXTREF.search(block[r]); b = book_id(m.group(1))
-            if not b: unknown[m.group(1)] += 1; bad += 1; continue
             c, v = int(m.group(2)), int(m.group(3)); w = int(m.group(4) or v)
             if c > len(v11n[b]) or v > v11n[b][c - 1]: bad += 1; continue
             q = r
-            while q > 0 and block[q - 1].strip(): q -= 1
-            quote = ' '.join(x.strip() for x in block[q:r + 1])
-            quote = quote[:quote.rfind('--')].strip().strip('"“”')
-            if re.search(r'Delivered|SPURGEON|Chapel|Tabernacle', quote): quote = ''
-            body = paragraphs(block[r + 1:])
+            while q > head_i[0] + 1 and sec[q - 1].strip(): q -= 1
+            quote = ' '.join(x.strip() for x in sec[q:r + 1])
+            quote = quote[:quote.find(m.group(0)) + 1 if '--' not in m.group(0) else quote.find(m.group(0))].strip().strip('"“”').strip()
+            head = ' '.join(x.strip() for x in sec[head_i[0]:q])
+            if re.search(r'DELIVERED|SPURGEON|TABERNACLE|CHAPEL', quote, re.I) or len(quote) < 4: quote = ''
+            dl = head.upper().find('DELIVERED'); dm = DATE.search(head, dl if dl >= 0 else 0) or DATE.search(head)
+            date = f"{dm.group(1).title()} {int(dm.group(2))}, {dm.group(3)}" if dm else ''
+            body = []
+            for para in paragraphs(sec[r + 1:]):
+                if STOP.match(para): break
+                body.append(para)
             ref = f'{NAMES[IDS.index(b)]} {c}:{v}' + (f'-{w}' if w > v else '')
-            meta = ' · '.join(x for x in (f'Sermon No. {no.group(1)}' if no else '', date.group(1).strip() if date else '') if x)
-            text = f"**{' '.join(title) or 'Sermon'}**\n\n{meta}\n\n" + (f'*{quote}* — {ref}\n\n' if quote else f'{ref}\n\n') + '\n\n'.join(body)
+            meta = ' · '.join(x for x in (f'Sermon No. {no}', date) if x)
+            text = f"**{titlecase(title) or 'Sermon'}**\n\n{meta}\n\n" + (f'*{quote}* — {ref}\n\n' if quote else f'{ref}\n\n') + '\n\n'.join(body)
             key = f'{c}:{v}' + (f'-{min(w, v11n[b][c - 1])}' if w > v else '')
             per[b][key] = per[b][key] + '\n\n' + text if key in per[b] else text
-            ok += 1
+            seen.add(no); ok += 1
     REPORT.append(f'- sermons: {ok} filed under their text, {bad} without a usable text reference'
                   + (f"; unknown book names: {dict(unknown.most_common(12))}" if unknown else ''))
     return per
 
 
 def checkbook(raw):
-    """Faith's Checkbook: one reading a day under a 'March 1' heading."""
+    """Faith's Checkbook: one reading a day under a heading like 'Jan. 1' or 'Sept. 30', then a
+    title in capitals, the promise with its reference, and Spurgeon's comment."""
     t = open(os.path.join(raw, 'ccel', 'checkbook.txt'), encoding='utf-8', errors='replace').read().replace('\r', '')
-    lines = t.split('\n'); months = [m.lower() for m in MONTHS]
-    head = re.compile(r'^\s*(' + '|'.join(MONTHS) + r')\.?\s+(\d{1,2})(?:st|nd|rd|th)?\.?\s*$', re.I)
+    lines = t.split('\n')
+    mon = {'jan': 1, 'january': 1, 'feb': 2, 'february': 2, 'mar': 3, 'march': 3, 'apr': 4, 'april': 4, 'may': 5, 'jun': 6, 'june': 6,
+           'jul': 7, 'july': 7, 'aug': 8, 'august': 8, 'sep': 9, 'sept': 9, 'september': 9, 'oct': 10, 'october': 10,
+           'nov': 11, 'november': 11, 'dec': 12, 'december': 12}
+    head = re.compile(r'^\s*(' + '|'.join(sorted(mon, key=len, reverse=True)) + r')\.?\s+(\d{1,2})\s*$', re.I)
     hits = [(i, head.match(l)) for i, l in enumerate(lines) if head.match(l)]
     out = {}
     for j, (i, m) in enumerate(hits):
         end = hits[j + 1][0] if j + 1 < len(hits) else len(lines)
-        body = paragraphs(lines[i + 1:end])
-        # stop at the scripture index if it follows the last day
-        for n, p_ in enumerate(body):
-            if re.match(r'^(INDEX|SCRIPTURE INDEX|GENESIS)\b', p_): body = body[:n]; break
-        mo = months.index(m.group(1).lower()) + 1; d = int(m.group(2))
-        key = f'{mo:02d}-{d:02d}'
-        if body and key not in out:
-            out[key] = {'d': {'title': f'{MONTHS[mo - 1]} {d}', 'ref': '', 'text': '\n\n'.join(body)}}
+        body = []
+        for para in paragraphs(lines[i + 1:end]):
+            if re.match(r'^(THE MONTH OF|INDEX|SCRIPTURE INDEX|GENESIS$)', para): break
+            body.append(para)
+        if not body: continue
+        mo = mon[m.group(1).lower()]; d = int(m.group(2)); key = f'{mo:02d}-{d:02d}'
+        if key in out: continue
+        title = titlecase(body[0]) if body[0].isupper() else ''
+        rest = body[1:] if title else body
+        out[key] = {'d': {'title': title, 'ref': '', 'text': (f'**{title}**\n\n' if title else '') + '\n\n'.join(rest)}}
     REPORT.append(f"- Faith's Checkbook: {len(out)} days")
     return out
 
