@@ -3,7 +3,7 @@ VOICE   quiet and scholarly: the text first, the apparatus one tap away
 IDEA    a reference Bible's printed page: margin letters, a red ribbon, notes set in smaller type beneath
 PICTURE the text column, opened by a large rubricated chapter numeral; layers appear as small marks or indented notes
 COLOUR  paper white, ink near-black, ribbon crimson; four soft highlighter tints; night is dark paper with warm-white ink
-TYPE    Source Sans 3 for Scripture (Source Serif 4 optional), IBM Plex Sans for chrome, Architects Daughter for notes, Gentium for Greek, Noto Serif Hebrew for Hebrew
+TYPE    Sofia Sans Extra Condensed for Scripture and chrome (Source Serif 4 optional), Architects Daughter for notes, IBM Plex Sans for NoteTree text, Gentium for Greek, Noto Serif Hebrew for Hebrew
 */
 :root{
   color-scheme:light dark;
@@ -12,7 +12,7 @@ TYPE    Source Sans 3 for Scripture (Source Serif 4 optional), IBM Plex Sans for
   --soft:light-dark(#696969,#9c9893);
   --rule:light-dark(#e6e4e1,#2c2b29);
   --chip:light-dark(#f4f3f1,#201f1e);
-  --accent:light-dark(#b0172f,#ff7383);
+  --accent:light-dark(#1f6fd1,#6ea8f5);
   /* soft tints for panels; highlighter ink itself is drawn by app.js as translucent marker strokes */
   --gold:light-dark(rgb(250 204 21/.40),rgb(250 204 21/.30));
   --sky:light-dark(rgb(59 130 246/.26),rgb(96 165 250/.28));
@@ -22,10 +22,11 @@ TYPE    Source Sans 3 for Scripture (Source Serif 4 optional), IBM Plex Sans for
   --tc:var(--sw-yellow);
   --size:19px;
   --serif:"Source Serif 4",Georgia,serif;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sans:"Sofia Sans Extra Condensed","Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --notesans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --greek:"Gentium Book Plus","Source Serif 4",serif;
   --hebrew:"Noto Serif Hebrew","SBL Hebrew",serif;
-  --textsans:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --textsans:"Sofia Sans Extra Condensed","Sofia Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --text:var(--textsans);
 }
 :root[data-theme=light]{color-scheme:light}
@@ -35,6 +36,9 @@ TYPE    Source Sans 3 for Scripture (Source Serif 4 optional), IBM Plex Sans for
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+/* Sofia Sans Extra Condensed runs small: size it to the x-height the app was set in (Source Sans / Plex). Notes, Greek and Hebrew keep their own size. */
+body{font-size-adjust:ex-height .54;letter-spacing:.012em}
+.ib.mynote>div,.preview.notebg,.notepop,.ntbody,textarea,.og,.nbr,.nblogo,.bn,.cbn,.bnmode #reflabel{font-size-adjust:none;letter-spacing:normal}
 button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
@@ -274,7 +278,7 @@ body[data-active-tool]:not([data-active-tool=""]) .tag:hover{color:inherit}
 .range input{flex:1;accent-color:var(--accent);min-height:40px}
 .range output{font-size:14px;color:var(--soft);width:3em;text-align:right}
 .set select{width:100%;min-height:44px;border:1px solid var(--rule);border-radius:10px;padding:0 10px;background:var(--bg);font-size:15px}
-textarea{width:100%;min-height:170px;font:16px/1.5 var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:12px;resize:vertical}
+textarea{width:100%;min-height:170px;font:16px/1.5 var(--notesans);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:12px;resize:vertical}
 textarea:focus{outline:0;border-color:var(--accent)}
 .quote{font:17px/1.6 var(--text);color:var(--soft);margin:0 0 14px;padding-left:14px;border-left:2px solid var(--rule)}
 .preview{border:1px dashed var(--rule);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
@@ -337,7 +341,7 @@ body.nt-open .dock{z-index:30}
 /* pen and highlighter draw straight over text boxes, so notes can be circled or highlighted */
 .nt[data-tool=pen] .ntbox,.nt[data-tool=hl] .ntbox{pointer-events:none}
 .ntbox:hover,.ntbox.editing{border-color:color-mix(in srgb,var(--soft) 60%,transparent)}
-.ntbody{font:19px/1.4 var(--sans);outline:0;min-height:1.4em;white-space:pre-wrap;overflow-wrap:anywhere}
+.ntbody{font:19px/1.4 var(--notesans);outline:0;min-height:1.4em;white-space:pre-wrap;overflow-wrap:anywhere}
 .ntbody:empty::before{content:"Type a note";color:var(--soft)}
 .ntgrip{position:absolute;left:50%;top:-1px;width:40px;height:10px;margin-left:-20px;border-radius:0 0 6px 6px;background:var(--rule);cursor:grab;opacity:0;touch-action:none}
 .ntbox:hover .ntgrip,.ntbox.editing .ntgrip{opacity:1}

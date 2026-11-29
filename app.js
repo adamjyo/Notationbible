@@ -34,6 +34,7 @@ const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (doc
 applyTheme();
 S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {});
 if (!S.set.fontV) { S.set.font = 'sans'; S.set.fontV = 2; } // the Bible text's font is now Source Sans 3 (Source Serif is still in Typeface)
+if ((S.set.fontV || 0) < 3) { S.set.font = 'sans'; S.set.fontV = 3; } // 1.19.0: Sofia Sans Extra Condensed throughout (Source Serif is still in Typeface)
 S.lastOn = S.lastOn || {};
 S.ann = S.ann || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} queuePush(); };
@@ -1405,6 +1406,7 @@ function creditsHTML() {
     li('Parallel texts (KJV, ASV, WEB, YLT)', `Public domain; text via ${ext('scrollmapper/bible_databases', 'https://github.com/scrollmapper/bible_databases')} (MIT licence).`),
   ])}
   ${grp('Fonts', [
+    li('Sofia Sans Extra Condensed', 'Lettersoup (Botio Nikoltchev and Ani Petrova).'),
     li('Source Serif 4 and Source Sans 3', 'Frank Grießhammer and Paul D. Hunt for Adobe.'),
     li('IBM Plex Sans', 'Mike Abbink and Bold Monday for IBM.'),
     li('Gentium Book Plus', 'Victor Gaultney and SIL International.'),
@@ -1433,7 +1435,7 @@ function openSettings() {
     ${M.layers.tsk ? `<div><label>Cross references from</label>${seg('xrefSrc', useTSK() ? 'tsk' : 'openbible', [['tsk', 'Treasury of Scripture Knowledge'], ['openbible', 'OpenBible.info']])}<p class="hint">${useTSK() ? 'Grouped by the words in the verse they explain.' : 'A single list, ranked by readers’ votes.'}</p></div>` : ''}
     <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
-    <div><label>Typeface</label>${seg('font', S.set.font, [['sans', 'Source Sans'], ['serif', 'Source Serif']])}</div>
+    <div><label>Typeface</label>${seg('font', S.set.font, [['sans', 'Sofia Sans'], ['serif', 'Source Serif']])}</div>
     <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
