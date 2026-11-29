@@ -15,14 +15,14 @@
 - **meyer**: 1,940 comments in 62 books, 2.2 MB JSON, 0.9 MB zipped
 - **treasury-of-david**: 2,213 comments in 1 books, 3.4 MB JSON, 1.2 MB zipped
 - **spurgeon-expositions**: 8,274 comments in 59 books, 12.5 MB JSON, 4.3 MB zipped
-- sermons: 456 filed under their text, 191 without a usable text reference
-- **spurgeon-sermons**: 434 comments in 55 books, 38.5 MB JSON, 14.3 MB zipped
+- sermons: 2231 filed under their text, 740 without a usable text reference; unknown book names: {'Zechaariah': 1, 'Maalachi': 1}
+- **spurgeon-sermons**: 1,895 comments in 63 books, 75.0 MB JSON, 27.9 MB zipped
 - **poole**: 24,946 comments in 66 books, 18.5 MB JSON, 6.4 MB zipped
 - **pulpit**: 1,451 comments in 66 books, 25.2 MB JSON, 9.4 MB zipped
 - **ellicott**: 23,313 comments in 66 books, 20.0 MB JSON, 7.2 MB zipped
 - **maclaren**: 1,594 comments in 61 books, 21.5 MB JSON, 7.2 MB zipped
 - Morning and Evening: 366 days, 732 readings
-- Faith's Checkbook: 153 days
+- Faith's Checkbook: 366 days
 
 ## Samples
 
@@ -88,7 +88,8 @@ Redemption originated in God’s great love. Notice the pairs in John 3:16 : God
 
 ### spurgeon-expositions · john 3:16-18
 ```
-For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. For God sent not his Son into the world to condemn the world; but that the world through him might be saved. He that believeth on him is not condemned:
+*For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. For God sent not his Son into the world to condemn the world; but that the world through him might be saved. He that believeth on him is not condemned:*
+
 What a charming sentence! What comfort it ought to bring to the mind of every sinner who will now believe in Christ!
 ```
 
@@ -96,11 +97,11 @@ What a charming sentence! What comfort it ought to bring to the mind of every si
 ```
 **Immeasurable Love**
 
-Sermon No. 1850
+Sermon No. 1850 · June 7, 1885
 
 *For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.* — John 3:16
 
-I WAS very greatly surprised the other day, in looking over the list of texts from which I have preached, to find that I have no record of ever having spoken from this verse. This is all the more singular, because I can truly say that it might be put in the forefront of all my volumes of discourses as the sole topic of my life's ministry. It has been my one and only business to set forth the love of God to men in Christ Jesus. I heard lately of an aged minister of whom it was said, "Whatever his text, he never failed to set forth God as love, and Christ as the atonement for sin." I wish that much the same may be said of me. My heart's desire has been to sound forth as with a trumpet the good ne
+I WAS very greatly surprised the other day, in looking over the list of texts from which I have preached, to find that I have no record of ever having spoken from this verse. This is all the more singular, because I can truly say that it might be put in the forefront of all my volumes of discourses as the sole topic of my life's ministry. It has been my one and only business to set forth the love of God to men in Christ Jesus. I heard lately of an aged minister of whom it was said, "Whatever his text, he never failed to set forth God as love, and Christ as the atonement for sin." I wish that much the same may be said of me. My heart's desire has been to sound forth as with a trum
 ```
 
 ### poole · john 3:16
@@ -144,5 +145,5 @@ Before Jesus Christ came into this world no one ever dreamt of saying ‘God lov
 
 ### Faith's Checkbook · 03-01
 ```
-{"d": {"title": "March 1", "ref": "", "text": "JOY FOR THE CAST-OUT\n\n\"Hear the word of the Lord, ye that tremble at his word; Your brethren that hated you, that cast you out for my name's sake, said, Let the Lord be glorified: but he shall appear to your joy, and they shall be ashamed\" Isa. 66:5\n\nPossibly this text may not apply to one in a thousand of the readers of this little book of promises; but the Lord cheers that one in such words as these. Let us pray for all such as are cast out wrongfully from the society which they love. May the Lord appear to their joy!\n\nThe text applies to truly gracious men who tremble at the word of the Lord. These were hated of their brethren, and at length cast out because of their fidelity and their holiness. This must have been very bitter to them; and all the more so because their casting out was done in the name of religion, and professedly with the view of glorifying God. How much is done for the devil in the name of God! The use of the name of Jehovah to add venom to the bite of the old serpent is an instance of his subtlety.\n\nThe appearing of the Lord for them is the hope of His persecuted people. He appears as the advocate and de
+{"d": {"title": "Joy for the Cast-out", "ref": "", "text": "**Joy for the Cast-out**\n\n\"Hear the word of the Lord, ye that tremble at his word; Your brethren that hated you, that cast you out for my name's sake, said, Let the Lord be glorified: but he shall appear to your joy, and they shall be ashamed\" Isa. 66:5\n\nPossibly this text may not apply to one in a thousand of the readers of this little book of promises; but the Lord cheers that one in such words as these. Let us pray for all such as are cast out wrongfully from the society which they love. May the Lord appear to their joy!\n\nThe text applies to truly gracious men who tremble at the word of the Lord. These were hated of their brethren, and at length cast out because of their fidelity and their holiness. This must have been very bitter to them; and all the more so because their casting out was done in the name of religion, and professedly with the view of glorifying God. How much is done for the devil in the name of God! The use of the name of Jehovah to add venom to the bite of the old serpent is an instance of his subtlety.\n\nThe appearing of the Lord for them is the hope of His persecuted people. He appears as th
 ```
