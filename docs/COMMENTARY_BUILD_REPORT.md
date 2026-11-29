@@ -6,6 +6,8 @@
 - **tyndale**: 15,161 comments in 65 books, 4.6 MB JSON, 1.7 MB zipped
 - john-calvin: 817 chapters requested, 1 unavailable
 - **calvin**: 7,313 comments in 48 books, 47.2 MB JSON, 16.2 MB zipped
+- john-gill: 1189 chapters requested, 0 unavailable
+- **gill**: 29,706 comments in 66 books, 46.0 MB JSON, 15.5 MB zipped
 - barnes: 260 chapters requested, 0 unavailable
 - **barnes**: 7,431 comments in 27 books, 15.2 MB JSON, 5.2 MB zipped
 - geneva: 1161 chapters requested, 2 unavailable
@@ -41,6 +43,11 @@ John 3:13-18
 13. And [61] no one hath ascended to heaven but he who came down from heaven, the Son of man who is in heaven. 14. And as Moses lifted up the serpent in the wilderness, so must the Son of man be lifted up; 15. That whosoever believeth in him may not perish, but have eternal life. 16. For God so loved the world, that he gave his only-begotten Son; that whosoever believeth in him may not perish, but may have eternal life. 17. For God hath not sent his Son into the world to condemn the world, but that the world may be saved by him. 18. He who believeth in him is not condemned; but he who believeth not is condemned already, because he hath not believed in the name of the only-begotten Son of God.
 
 13. No one hath ascended to heaven. He again exhorts Nicodemus not to trust to himself and his own sagacity, because no mortal man can, by his own unaided powers, enter into heaven, b
+```
+
+### gill · john 3:16
+```
+For God so loved the world,.... The Persic version reads "men": but not every man in the world is here meant, or all the individuals of human nature; for all are not the objects of God's special love, which is here designed, as appears from the instance and evidence of it, the gift of his Son: nor is Christ God's gift to every one; for to whomsoever he gives his Son, he gives all things freely with him; which is not the case of every man. Nor is human nature here intended, in opposition to, and distinction from, the angelic nature; for though God has showed a regard to fallen men, and not to fallen angels, and has provided a Saviour for the one, and not for the other; and Christ has assumed the nature of men, and not angels; yet not for the sake of all men, but the spiritual seed of Abraham; and besides, it will not be easily proved, that human nature is ever called the world: nor is the
 ```
 
 ### barnes · john 3:16
