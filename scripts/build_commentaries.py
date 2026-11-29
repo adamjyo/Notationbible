@@ -321,6 +321,9 @@ def book_id(name):
 def italic_quote(chunk):
     """'Ye are the salt of the earth:The earth would...' -> '*Ye are the salt of the earth:*\\n\\nThe earth would...'.
     In SermonIndex's text the verse runs straight into the comment with no space: that join is the boundary."""
+    first, nl, rest = chunk.partition('\n')                # the verse on its own line, then the comment
+    if nl and 3 < len(first) < 700 and not first.startswith('*') and rest.strip():
+        return f'*{first.strip()}*\n\n{rest.strip()}'
     m = re.search(r'([a-z’”"\)][:;,.?!’”]|[a-z][’”])(?=[A-Z“‘])', chunk[:1200])
     if not m or m.end() < 8: return chunk
     return f'*{chunk[:m.end()].strip()}*\n\n{chunk[m.end():].strip()}'
