@@ -35,7 +35,7 @@ The plugin updates itself from its GitHub releases (https://github.com/adamjyo/n
 == Changelog ==
 
 = 1.13.0 =
-* Bible versions: the KJV, WEB, ASV, YLT, Darby and the Literal Text (ULT) are downloads in Resources, and settings has a Bible version menu. Strong's numbers, the concordance and search work in each version; the interlinear lines up the Greek or Hebrew under that version's own words; commentary, cross references, studies and notes follow the verse in any version. Highlights stay with the version they were made in.
+* Bible versions: the ESV, KJV, WEB, ASV, YLT, Darby and the Literal Text (ULT) are downloads in Resources, and settings has a Bible version menu. Strong's numbers, the concordance and search work in each version; the interlinear lines up the Greek or Hebrew under that version's own words; commentary, cross references, studies and notes follow the verse in any version. Highlights stay with the version they were made in.
 * Resources and settings list Bible versions and commentaries separately.
 * Install the Bible versions for the whole site from Notation Bible → Study resources.
 
