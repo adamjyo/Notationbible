@@ -504,15 +504,16 @@ const MI = {
   devo: '<svg viewBox="0 0 24 24"><path d="M3.5 17.5h17M7 17.5a5 5 0 0 1 10 0M12 6.5V4M5.6 9.6 4 8M18.4 9.6 20 8"/></svg>',
   set: '<svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></svg>',
 };
-// menu labels chosen for the menu itself (the full names stay everywhere else)
-const MENU_NAME = { 'spurgeon-morning-evening': 'Devotionals' };
+// one Devotionals item in the menu; the sheet switches between the devotionals in the library
+const myDevos = () => DEVOS().filter(d => (S.set.library || []).includes(d.id));
+const lastDevo = () => myDevos().find(d => d.id === S.set.devoLast) || myDevos()[0];
 function renderMenu() {
   const L = S.set.layers, n = groups().length;
   const sw = (k, on, name, sub) => `<button class="mi" role="menuitemcheckbox" aria-checked="${on}" data-layer="${k}"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}<span class="sw" aria-hidden="true"></span></button>`;
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading' : 'Read for me'}</span></button>
     <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Studies</span></button>
-    ${DEVOS().filter(d => (S.set.library || []).includes(d.id)).map(d => `<button class="mi" role="menuitem" data-devo="${esc(d.id)}||">${MI.devo}<span class="lab">${esc(MENU_NAME[d.id] || d.short || d.name)}</span><span class="sub">Spurgeon</span></button>`).join('')}
+    ${myDevos().length ? `<button class="mi" role="menuitem" data-devo="${esc(lastDevo().id)}||">${MI.devo}<span class="lab">Devotionals</span><span class="sub">${esc(myDevos().map(d => d.short || d.name).join(' · '))}</span></button>` : ''}
     <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
@@ -2186,6 +2187,7 @@ const dayName = k => { const [m, d] = k.split('-'); return `${MONTHS[+m - 1]} ${
 const SLOT = { m: 'Morning', e: 'Evening' };
 async function openDevotional(id, day, slot) {
   const dv = DEVOS().find(x => x.id === id) || DEVOS()[0]; if (!dv) return;
+  if (S.set.devoLast !== dv.id) { S.set.devoLast = dv.id; save(); }
   const d = await getJSON(`data/devotional/${dv.id}.json`);
   if (!d) return toast(`${dv.name} is not in this data set`);
   const now = new Date(), keys = Object.keys(d).sort(), two = (dv.slots || ['m', 'e']).length > 1;
@@ -2194,7 +2196,8 @@ async function openDevotional(id, day, slot) {
   if (two) { slot = slot || (now.getHours() < 17 ? 'm' : 'e'); if (!d[day][slot]) slot = d[day].m ? 'm' : 'e'; } else slot = Object.keys(d[day])[0];
   const r = d[day][slot], i = keys.indexOf(day), prev = keys[(i - 1 + keys.length) % keys.length], next = keys[(i + 1) % keys.length];
   const title = two ? r.title || `${SLOT[slot]}, ${dayName(day)}` : `${dv.short || dv.name} · ${dayName(day)}`;
-  openSheet(title, `${two ? `<div class="seg" role="group">${['m', 'e'].map(k => `<button data-devo="${dv.id}|${day}|${k}" aria-pressed="${k === slot}"${d[day][k] ? '' : ' disabled'}>${SLOT[k]}</button>`).join('')}</div>` : ''}
+  const mine = myDevos(), pick = mine.length > 1 ? `<div class="seg dvpick" role="group" aria-label="Devotional">${mine.map(x => `<button data-devo="${x.id}|${day}|" aria-pressed="${x.id === dv.id}">${esc(x.short || x.name)}</button>`).join('')}</div>` : '';
+  openSheet(title, `${pick}${two ? `<div class="seg" role="group">${['m', 'e'].map(k => `<button data-devo="${dv.id}|${day}|${k}" aria-pressed="${k === slot}"${d[day][k] ? '' : ' disabled'}>${SLOT[k]}</button>`).join('')}</div>` : ''}
     <div class="prose devo" data-anchor="dv:${dv.id}:${day}:${slot}">${rich(r.text)}</div>
     <div class="row devonav"><button class="btn" data-devo="${dv.id}|${prev}|${two ? slot : ''}">‹ ${esc(dayName(prev))}</button><button class="btn" data-devo="${dv.id}||">Today</button><button class="btn" data-devo="${dv.id}|${next}|${two ? slot : ''}">${esc(dayName(next))} ›</button></div>
     <p class="hint">${esc(dv.source || '')}</p>`);

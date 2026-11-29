@@ -530,6 +530,7 @@ body[data-active-tool=pen] #reader{-webkit-user-select:none;user-select:none;tou
 .btn.more{margin:6px 0 4px;min-height:34px;font-size:13px}
 .cmone+.cmone{margin-top:14px}
 /* Morning and Evening */
+.dvpick{margin-bottom:10px}
 .devo{font-family:var(--text);font-size:17px;line-height:1.65}
 .devonav{margin-top:18px;justify-content:space-between;flex-wrap:wrap}
 /* Store */
