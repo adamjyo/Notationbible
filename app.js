@@ -507,21 +507,24 @@ const MI = {
 // one Devotionals item in the menu; the sheet switches between the devotionals in the library
 const myDevos = () => DEVOS().filter(d => (S.set.library || []).includes(d.id));
 const lastDevo = () => myDevos().find(d => d.id === S.set.devoLast) || myDevos()[0];
+// a menu row with a dropdown and a toggle: Commentary (which one), Studies (open one), Reading plans (which plan)
+const ddRow = (k, name, on, select, sub = '') => `<div class="mi mdd" role="group"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${select}<button class="mtog" role="switch" aria-checked="${on}" aria-label="${on ? 'Turn off' : 'Turn on'}" data-layer="${k}"><span class="sw" aria-hidden="true"></span></button></div>`;
+const studySelect = () => studyIdx.length ? `<select class="cmsel" data-stsel aria-label="Open a study"><option value="">Open a study</option>${studyIdx.map(x => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}<option value="*">All studies</option></select>` : '';
+const planSelect = () => { const id = (S.plan || S.set.planOff)?.id; return `<select class="cmsel" data-plsel aria-label="Reading plan">${id ? '' : '<option value="" selected>Choose</option>'}${PLANS.map(p => `<option value="${p.id}"${p.id === id ? ' selected' : ''}>${esc(p.short || p.name)}${S.plan && p.id === S.plan.id ? ` · day ${Math.max(1, dayIndex(S.plan.start) + 1)}` : ''}</option>`).join('')}</select>`; };
 function renderMenu() {
   const L = S.set.layers, n = groups().length;
   const sw = (k, on, name, sub) => `<button class="mi" role="menuitemcheckbox" aria-checked="${on}" data-layer="${k}"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}<span class="sw" aria-hidden="true"></span></button>`;
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading' : 'Read for me'}</span></button>
-    <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Studies</span></button>
     ${myDevos().length ? `<button class="mi" role="menuitem" data-devo="${esc(lastDevo().id)}||">${MI.devo}<span class="lab">Devotionals</span><span class="sub">${esc(myDevos().map(d => d.short || d.name).join(' · '))}</span></button>` : ''}
     <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
-    ${LAYERS.map(l => sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '') + (l.k === 'commentary' && myCms().length ? `<div class="mi msel"><span class="lab">Showing</span>${cmSelect()}</div>` : '')).join('')}
+    ${LAYERS.map(l => l.k === 'commentary' ? ddRow('commentary', 'Commentary', L.commentary !== 'off', myCms().length ? cmSelect() : '') : l.k === 'studies' ? ddRow('studies', 'Studies', L.studies !== 'off', studySelect()) : sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '')).join('')}
     ${sw('markup', S.set.markup, 'Highlights &amp; markup', '')}
     ${sw('bnaddr', showBN(), 'Bible Numbers', showBN() ? '43:003:016' : 'John 3:16')}
     ${sw('darkmode', isDark(), 'Dark mode', S.set.theme === 'system' ? 'System' : '')}
-    <button class="mi" role="menuitem" id="plansbtn">${MI.plan}<span class="lab">Reading plans</span>${S.plan ? `<span class="sub">day ${Math.max(1, dayIndex(S.plan.start) + 1)}</span>` : ''}</button>
+    ${ddRow('plan', `<button class="mlink" data-plopen>Reading plans</button>`, !!S.plan, planSelect())}
     <button class="mi" role="menuitem" id="treesbtn">${MI.tree}<span class="lab">NoteTrees</span>${Object.keys(S.trees || {}).length ? `<span class="sub">${Object.keys(S.trees).length}</span>` : ''}</button>
     <hr><button class="mi" role="menuitem" id="setbtn">${MI.set}<span class="lab">Layer modes &amp; reading settings</span></button>`;
 }
@@ -531,6 +534,11 @@ function toggleLayer(k) {
   const L = S.set.layers;
   if (k === 'markup') S.set.markup = !S.set.markup;
   else if (k === 'bnaddr') S.set.addr = showBN() ? 'trad' : 'bn';
+  else if (k === 'plan') { // off pauses the plan with its progress; on picks it up again (or asks for a plan)
+    if (S.plan) { S.set.planOff = S.plan; S.plan = null; }
+    else if (S.set.planOff) { S.plan = S.set.planOff; S.set.planOff = null; }
+    else { closeMenu(); return openPlans(); }
+  }
   else if (k === 'darkmode') { S.set.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
   else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } }
   save(); render(); renderMenu();
@@ -1757,11 +1765,11 @@ async function openTopic(id, back) {
 
 /* ---------- reading plans ---------- */
 const PLANS = [
-  { id: 'bible-year', name: 'Whole Bible in a year', days: 365, books: () => BOOKS },
-  { id: 'ot-nt-year', name: 'Old and New Testament together, one year', days: 365, split: true },
-  { id: 'nt-90', name: 'New Testament in 90 days', days: 90, books: () => BOOKS.filter(b => b.t === 'nt') },
-  { id: 'gospels-30', name: 'The four Gospels in 30 days', days: 30, books: () => BOOKS.filter(b => ['matthew', 'mark', 'luke', 'john'].includes(b.id)) },
-  { id: 'psalms-proverbs', name: 'Psalms and Proverbs in a month', days: 31, books: () => BOOKS.filter(b => ['psalms', 'proverbs'].includes(b.id)) },
+  { id: 'bible-year', short: 'Bible in a year', name: 'Whole Bible in a year', days: 365, books: () => BOOKS },
+  { id: 'ot-nt-year', short: 'OT and NT in a year', name: 'Old and New Testament together, one year', days: 365, split: true },
+  { id: 'nt-90', short: 'NT in 90 days', name: 'New Testament in 90 days', days: 90, books: () => BOOKS.filter(b => b.t === 'nt') },
+  { id: 'gospels-30', short: 'Gospels in 30 days', name: 'The four Gospels in 30 days', days: 30, books: () => BOOKS.filter(b => ['matthew', 'mark', 'luke', 'john'].includes(b.id)) },
+  { id: 'psalms-proverbs', short: 'Psalms and Proverbs', name: 'Psalms and Proverbs in a month', days: 31, books: () => BOOKS.filter(b => ['psalms', 'proverbs'].includes(b.id)) },
 ];
 const chaptersOf = bs => bs.flatMap(b => Array.from({ length: b.ch }, (_, i) => ({ b: b.id, c: i + 1, w: Object.keys(M.books[b.id] || {}).length ? (M.books[b.id][i + 1] || 25) : 25 })));
 function splitDays(chs, days) { // balance days by verse count, keeping order
@@ -1807,13 +1815,15 @@ document.addEventListener('click', async e => {
   if (q('[data-store]')) { closeMenu(); return openStore(q('[data-store]').dataset.store); }
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
   if (q('[data-drop]')) return storeDrop(q('[data-drop]').dataset.drop);
-  if (q('[data-cmsel]')) return; // a dropdown: its change event does the work
+  if (q('[data-cmsel],[data-stsel],[data-plsel]')) return; // a dropdown: its change event does the work
   if (q('[data-copybn]')) { const n = q('[data-copybn]').dataset.copybn; return doCopy(n).then(ok => toast(ok ? `Copied ${n}` : 'Could not copy')); }
   if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
   if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
-  if (menu.contains(t) && q('[data-cmsel]')) return; // the commentary dropdown stays open in the menu
+  if (menu.contains(t) && q('[data-cmsel],[data-stsel],[data-plsel]')) return; // dropdowns stay open in the menu
+  if (q('[data-plopen]')) { closeMenu(); return openPlans(); }
+  if (menu.contains(t) && q('.mdd') && !q('[data-layer]')) return; // a click beside a row's dropdown and toggle does nothing
   if (menu.contains(t)) {
     if (q('[data-layer]')) return toggleLayer(q('[data-layer]').dataset.layer);
     closeMenu();
@@ -2148,6 +2158,15 @@ function storeDrop(id) {
   save(); render(); openStore(x ? 'bible' : 'commentary');
 }
 document.addEventListener('change', e => {
+  const st = e.target.closest('[data-stsel]');
+  if (st && st.value) { const v = st.value; closeMenu(); return v === '*' ? openStudies() : openStudy(v); }
+  const pl = e.target.closest('[data-plsel]');
+  if (pl && pl.value) {
+    const cur = S.plan || S.set.planOff;
+    if (cur?.id === pl.value) { S.plan = cur; S.set.planOff = null; }
+    else S.plan = { id: pl.value, start: today().toISOString().slice(0, 10), done: [] }, S.set.planOff = null;
+    save(); closeMenu(); return openPlans();
+  }
   const sel = e.target.closest('[data-cmsel]'); if (!sel) return;
   S.set.cmActive = sel.value; if (S.set.layers.commentary === 'off') S.set.layers.commentary = 'inline';
   save();

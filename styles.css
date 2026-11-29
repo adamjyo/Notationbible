@@ -549,6 +549,13 @@ body[data-active-tool=pen] #reader{-webkit-user-select:none;user-select:none;tou
 .cmrow .cmsel{font-weight:500;text-transform:none;letter-spacing:0}
 .mi.msel{cursor:default}
 .mi.msel .cmsel{margin-left:auto;max-width:62%}
+.mi.mdd{gap:10px;cursor:default}
+.mi.mdd .lab{flex:0 0 auto}
+.mi.mdd .cmsel{margin-left:auto;min-width:0;width:0;flex:1 1 auto;max-width:190px}
+.mi.mdd .sub{flex:0 1 auto}
+.mtog{display:flex;align-items:center;flex:none;background:none;border:0;padding:8px 0;margin:0;cursor:pointer;color:inherit}
+.mlink{display:inline-flex;align-items:center;gap:12px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer}
+.mlink svg{width:20px;height:20px}
 /* settings: Credits */
 .creditsbox{margin-top:18px;border-top:1px solid var(--rule);padding-top:6px}
 .creditsbox>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
