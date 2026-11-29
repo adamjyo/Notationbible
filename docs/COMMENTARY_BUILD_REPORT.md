@@ -14,11 +14,15 @@
 - **geneva**: 14,680 comments in 63 books, 4.6 MB JSON, 1.6 MB zipped
 - **meyer**: 1,940 comments in 62 books, 2.2 MB JSON, 0.9 MB zipped
 - **treasury-of-david**: 2,213 comments in 1 books, 3.4 MB JSON, 1.2 MB zipped
+- **spurgeon-expositions**: 8,274 comments in 59 books, 12.5 MB JSON, 4.3 MB zipped
+- sermons: 456 filed under their text, 191 without a usable text reference
+- **spurgeon-sermons**: 434 comments in 55 books, 38.5 MB JSON, 14.3 MB zipped
 - **poole**: 24,946 comments in 66 books, 18.5 MB JSON, 6.4 MB zipped
 - **pulpit**: 1,451 comments in 66 books, 25.2 MB JSON, 9.4 MB zipped
 - **ellicott**: 23,313 comments in 66 books, 20.0 MB JSON, 7.2 MB zipped
 - **maclaren**: 1,594 comments in 61 books, 21.5 MB JSON, 7.2 MB zipped
 - Morning and Evening: 366 days, 732 readings
+- Faith's Checkbook: 153 days
 
 ## Samples
 
@@ -82,6 +86,23 @@ Redemption originated in God’s great love. Notice the pairs in John 3:16 : God
 *There is no inspired title to this psalm, and none is needed, for it records no special event, and needs no other key than that which every Christian may find in his own bosom. It is David's* Heavenly Pastoral; *a surpassing ode, which none of the daughters of music can excel. The clarion of war here gives place to the pipe of peace, and he who so lately bewailed the woes of the Shepherd tunefully rehearses the joys of the flock. Sitting under a spreading tree, with his flock around him, like Bunyan's shepherd-boy in the Valley of Humiliation, we picture David singing this unrivalled pastoral with a heart as full of gladness as it could hold; or, if the psalm be the product of his after-years, we are sure that his soul returned in contemplation to the lonely water-brooks which rippled among the pastures of the wilderness, where in early days she had been wont to dwell. This is the pearl
 ```
 
+### spurgeon-expositions · john 3:16-18
+```
+For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. For God sent not his Son into the world to condemn the world; but that the world through him might be saved. He that believeth on him is not condemned:
+What a charming sentence! What comfort it ought to bring to the mind of every sinner who will now believe in Christ!
+```
+
+### spurgeon-sermons · john 3:16
+```
+**Immeasurable Love**
+
+Sermon No. 1850
+
+*For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.* — John 3:16
+
+I WAS very greatly surprised the other day, in looking over the list of texts from which I have preached, to find that I have no record of ever having spoken from this verse. This is all the more singular, because I can truly say that it might be put in the forefront of all my volumes of discourses as the sole topic of my life's ministry. It has been my one and only business to set forth the love of God to men in Christ Jesus. I heard lately of an aged minister of whom it was said, "Whatever his text, he never failed to set forth God as love, and Christ as the atonement for sin." I wish that much the same may be said of me. My heart's desire has been to sound forth as with a trumpet the good ne
+```
+
 ### poole · john 3:16
 ```
 For God the Father, who is the Lord of all, debtor to none, sufficient to himself,
@@ -119,4 +140,9 @@ Before Jesus Christ came into this world no one ever dreamt of saying ‘God lov
 ### Morning and Evening · 01-01
 ```
 {"m": {"title": "Morning, January 1", "ref": "Joshua 5:12", "text": "*“They did eat of the fruit of the land of Canaan that year.”*\nJoshua 5:12\n\nIsrael’s weary wanderings were all over, and the promised rest was attained. No more moving tents, fiery serpents, fierce Amalekites, and howling wildernesses: they came to the land which flowed with milk and honey, and they ate the old corn of the land. Perhaps this year, beloved Christian reader, this may be thy case or mine. Joyful is the prospect, and if faith be in active exercise, it will yield unalloyed delight. To be with Jesus in the rest which remaineth for the people of God, is a cheering hope indeed, and to expect this glory so soon is a double bliss. Unbelief shudders at the Jordan which still rolls between us and the goodly land, but let us rest assured that we have already experienced more ills than death at its worst can cause us. Let us banish every fearful thought, and rejoice with exceeding great joy, in the prospect that this year we shall begin to be “for ever with the Lord.”\n\nA part of the host will this year tarry on earth, to do service for their Lord. If this should fall to our lot, there is no reason why the 
+```
+
+### Faith's Checkbook · 03-01
+```
+{"d": {"title": "March 1", "ref": "", "text": "JOY FOR THE CAST-OUT\n\n\"Hear the word of the Lord, ye that tremble at his word; Your brethren that hated you, that cast you out for my name's sake, said, Let the Lord be glorified: but he shall appear to your joy, and they shall be ashamed\" Isa. 66:5\n\nPossibly this text may not apply to one in a thousand of the readers of this little book of promises; but the Lord cheers that one in such words as these. Let us pray for all such as are cast out wrongfully from the society which they love. May the Lord appear to their joy!\n\nThe text applies to truly gracious men who tremble at the word of the Lord. These were hated of their brethren, and at length cast out because of their fidelity and their holiness. This must have been very bitter to them; and all the more so because their casting out was done in the name of religion, and professedly with the view of glorifying God. How much is done for the devil in the name of God! The use of the name of Jehovah to add venom to the bite of the old serpent is an instance of his subtlety.\n\nThe appearing of the Lord for them is the hope of His persecuted people. He appears as the advocate and de
 ```
