@@ -504,14 +504,16 @@ const MI = {
   devo: '<svg viewBox="0 0 24 24"><path d="M3.5 17.5h17M7 17.5a5 5 0 0 1 10 0M12 6.5V4M5.6 9.6 4 8M18.4 9.6 20 8"/></svg>',
   set: '<svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></svg>',
 };
+// menu labels chosen for the menu itself (the full names stay everywhere else)
+const MENU_NAME = { 'spurgeon-morning-evening': 'Devotionals' };
 function renderMenu() {
   const L = S.set.layers, n = groups().length;
   const sw = (k, on, name, sub) => `<button class="mi" role="menuitemcheckbox" aria-checked="${on}" data-layer="${k}"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}<span class="sw" aria-hidden="true"></span></button>`;
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
-    <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading aloud' : 'Read aloud'}</span></button>
-    <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Bible studies</span></button>
-    ${DEVOS().filter(d => (S.set.library || []).includes(d.id)).map(d => `<button class="mi" role="menuitem" data-devo="${esc(d.id)}||">${MI.devo}<span class="lab">${esc(d.short || d.name)}</span><span class="sub">Spurgeon</span></button>`).join('')}
-    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
+    <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading' : 'Read for me'}</span></button>
+    <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Studies</span></button>
+    ${DEVOS().filter(d => (S.set.library || []).includes(d.id)).map(d => `<button class="mi" role="menuitem" data-devo="${esc(d.id)}||">${MI.devo}<span class="lab">${esc(MENU_NAME[d.id] || d.short || d.name)}</span><span class="sub">Spurgeon</span></button>`).join('')}
+    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
     ${LAYERS.map(l => sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '') + (l.k === 'commentary' && myCms().length ? `<div class="mi msel"><span class="lab">Showing</span>${cmSelect()}</div>` : '')).join('')}
@@ -779,7 +781,7 @@ async function searchResources(q) {
 
 /* ---------- studies ---------- */
 function openStudies() {
-  openSheet('Bible studies', studyIdx.length ? `<ul class="list">${studyIdx.map(s => `<li><button data-study="${s.id}"><b>${esc(s.title)}</b><span>${esc(s.summary)}</span><span class="meta">${s.refs.map(anchorLabel).join(' · ')}</span></button></li>`).join('')}</ul>` : '<p class="empty">No studies in this data set.</p>');
+  openSheet('Studies', studyIdx.length ? `<ul class="list">${studyIdx.map(s => `<li><button data-study="${s.id}"><b>${esc(s.title)}</b><span>${esc(s.summary)}</span><span class="meta">${s.refs.map(anchorLabel).join(' · ')}</span></button></li>`).join('')}</ul>` : '<p class="empty">No studies in this data set.</p>');
 }
 async function openStudy(id) {
   const d = await getJSON(`data/studies/${id}.json`); if (!d) return toast('Study not found');

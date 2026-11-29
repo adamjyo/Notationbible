@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.17.1
+Stable tag: 1.17.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.17.2 =
+* Menu labels: Read for me, Studies, Devotionals (Morning & Evening), Load Resources.
 
 = 1.17.1 =
 * Bible Numbers also cover references inside section headings, commentary, studies, devotionals, footnotes and notes (Joh 1:2 shows as 43:001:002). The author's wording is kept underneath, so highlights in that text stay put.
