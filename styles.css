@@ -578,6 +578,9 @@ ul.credits a{color:var(--accent)}
 .bnrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
 .bnrow .linkbtn{font-size:13px}
 .bnrow .trad{font-weight:600}
+/* references inside commentary, studies, notes and headings */
+.bnmode a.ref[data-bn] .rt{display:none}
+.bnmode a.ref[data-bn]::after{content:attr(data-bn);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* addresses written as Bible Numbers read best in a monospace face, so digits line up */
 .bnmode #reflabel,.bnmode .sheet h2,.bnmode .ib h4,.bnmode .cmhd,.bnmode .tskg a,.bnmode .list b,.bnmode #pprev,.bnmode #pnext{font-variant-numeric:tabular-nums}
 .bnmode #reflabel{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.01em}

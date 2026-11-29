@@ -207,7 +207,8 @@ function rich(t) {
   return esc(t).split(/\n{2,}/).map(p => '<p>' + p
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/==(.+?)==/g, '<mark class="hl c-yellow hs he">$1</mark>')
-    .replace(REF_RE, (m, bk, c, v) => { const b = bookByName(bk); return b ? `<a class="ref" href="${hashOf(b.id, c, v)}">${m}</a>` : m; })
+    // the author's wording stays in the text (so highlight offsets never move); with Bible Numbers on, CSS shows data-bn in its place
+    .replace(REF_RE, (m, bk, c, v, e) => { const b = bookByName(bk); return b ? `<a class="ref" href="${hashOf(b.id, c, v)}" data-bn="${bnLabel(b.id, c, v + (e ? '–' + e : ''))}"><span class="rt">${m}</span></a>` : m; })
     .replace(/\b([GH]\d{1,4})\b/g, '<button class="sref" data-s="$1">$1</button>')
     .replace(/\n/g, '<br>') + '</p>').join('');
 }
