@@ -30,12 +30,19 @@ jobs:
           # Bible versions: Javascripture's Strong's-tagged SWORD exports; eBible's WEB as the master WEB text
           for v in KJV WEB; do curl -sSfL -A "$UA" -o $v.json https://raw.githubusercontent.com/javascripture/javascripture/gh-pages/bibles/$v.json; done
           curl -sSfL -A "$UA" -o eng-web.usfx.xml https://raw.githubusercontent.com/seven1m/open-bibles/master/eng-web.usfx.xml
+          curl -sSfL -A "$UA" -o eng-darby.zefania.xml https://raw.githubusercontent.com/seven1m/open-bibles/master/eng-darby.zefania.xml
+          # ULT: unfoldingWord's own server, or its daily GitHub mirror if that is unreachable
+          git clone -q --depth 1 https://git.door43.org/unfoldingWord/en_ult.git ult || git clone -q --depth 1 -b upstream https://github.com/openbible-io/en_ult.git ult
           ls -la
       - name: Build
         run: |
           python3 scripts/build_commentaries.py --raw /tmp/raw --out /tmp/packs --report docs/COMMENTARY_BUILD_REPORT.md
           python3 scripts/build_version.py --id kjv --json /tmp/raw/KJV.json --out /tmp/packs
           python3 scripts/build_version.py --id web --json /tmp/raw/WEB.json --usfx /tmp/raw/eng-web.usfx.xml --out /tmp/packs
+          # no Strong's in the source: inferred from the tagged packs built above, then the BSB
+          for v in asv ylt; do python3 scripts/build_version.py --id $v --text data/tr/$v.json --ref /tmp/packs/kjv --ref /tmp/packs/web --ref data/bsb --out /tmp/packs; done
+          python3 scripts/build_version.py --id darby --text /tmp/raw/eng-darby.zefania.xml --ref /tmp/packs/kjv --ref /tmp/packs/web --ref data/bsb --out /tmp/packs
+          python3 scripts/build_version.py --id ult --usfm /tmp/raw/ult --out /tmp/packs
           ls -la /tmp/packs
       - name: Commit report and devotional
         run: |
