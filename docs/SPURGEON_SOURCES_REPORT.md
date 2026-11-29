@@ -1,554 +1,640 @@
-# Spurgeon sources report (3)
-Sun Nov 29 22:04:22 UTC 2026
+# Spurgeon sources report (4)
+Sun Nov 29 22:12:40 UTC 2026
 
-## CCEL sermon volumes available
-01:200 02:200 03:200 04:200 05:200 06:200 07:200 08:200 09:200 10:200 11:200 12:200 13:200 14:200 15:200 16:200 17:200 18:200 19:200 20:200 21:200 22:200 23:200 24:200 25:200 26:200 27:200 28:200 29:200 30:200 31:200 32:200 33:200 34:200 35:200 36:200 37:200 38:200 39:200 40:200 41:200 42:200 43:200 44:200 45:200 46:200 47:200 48:200 49:200 50:200 51:200 52:200 53:200 54:200 55:200 56:200 57:200 58:200 59:200 60:200 61:200 62:200 63:200 
-
-### checkbook.txt 603382 bytes, 12319 lines
+## sermons05: 32207 lines; 'A Sermon' lines: 58; '(No.' lines: 59; 'No. ' starts: 0
 ```
-     __________________________________________________________________
-
-           Title: Faith's Checkbook
-      Creator(s): Spurgeon, Charles Haddon (1834-1892)
-   CCEL Subjects: All;
-     __________________________________________________________________
-
-                               FAITH'S CHECKBOOK
-
-  Being Precious Promises Arranged
-
-  For Daily Use
-
-  With Brief Experimental Comments
-
-    By
-
-C. H. Spurgeon
-
-                                    PREFACE
-
-   A promise from God may very instructively be compared to a check
-   payable to order. It is given to the believer with the view of
-   bestowing upon him some good thing. It is not meant that he should read
-   it over comfortably, and then have done with it. No, he is to treat the
-   promise as a reality, as a man treats a check.
-
-   He is to take the promise, and endorse it with his own name by
-   personally receiving it as true. He is by faith to accept it as his
-   own. He sets to his seal that God is true, and true as to this
-   particular word of promise. He goes further, and believes that he has
-   the blessing in having the sure promise of it, and therefore he puts
-   his name to it to testify to the receipt of the blessing.
-
-   This done, he must believingly present the promise to the Lord, as a
-   man presents a check at the counter of the Bank. He must plead it by
-   prayer, expecting to have it fulfilled. If he has come to Heaven's bank
-   at the right date, he will receive the promised amount at once. If the
-   date should happen to be further on, he must patiently wait till its
-   arrival; but meanwhile he may count the promise as money, for the Bank
-.....
-
-   Ps. 58:11 -- Aug. 19
-
-   Ps. 62:1 -- Aug. 11
-
-   Ps. 72:12 -- May 23
-
-   Ps. 73:24 -- Dec. 31
-
-   Ps. 76:10 -- Aug. 22
-
-   Ps. 81:10 -- Sept. 30
-
-   Ps. 84:11 -- Mar. 19
-
-   Ps. 84:11 -- Nov. 2
-
-   Ps. 91:4 -- Dec. 4
-
-   Ps. 91:14 -- May 15
-
-   Ps. 92:12 -- Sept. 17
-
-   Ps. 94:14 -- Nov. 17
-
-   Ps. 97:11 -- Oct. 23
-
-   Ps. 101:6 -- July 9
-
-   Ps. 102:13, 14 -- July 10
-
-   Ps. 103:9 -- Nov. 24
-
-   Ps. 107:9 -- Nov. 20
-
-   Ps. 110:3 -- Sept. 20
-
-   Ps. 111:5 -- Oct. 1
-
-   Ps. 112:7 -- Feb. 27
-
-   Ps. 115:12 -- Feb. 15
-
-   Ps. 115:13 -- Feb. 21
-
-   Ps. 118:17 -- Oct. 31
-
-   Ps. 119:80 -- June 19
-
-   Ps. 119:165 -- Apr. 9
-
-   Ps. 121:3 -- Nov. 10
-
-   Ps. 121:4 -- Nov. 13
-
-   Ps. 126:5 -- Oct. 18
-
-   Ps. 127:2 -- July 2
-
-   Ps. 128:5 -- June 15
-
-   Ps. 138:7 -- May 22
-
-   Ps. 138:8 -- Apr. 27
-
-   Ps. 140:13 -- June 27
-
-   Ps. 145:19 -- Feb. 18
-
-   Ps. 146:7 -- Mar. 7
-
-   Ps. 146:8 -- Apr. 22
-
-   PROVERBS
-
-   Prov. 3:23 -- Mar. 21
-
-   Prov. 3:24 -- Mar. 25
-
-   Prov. 3: 25, 26 -- Mar. 31
-
-   Prov. 3:33 -- Mar. 5
-
-   Prov. 8:17 -- Aug. 23
-
-   Prov. 10:9 -- Dec. 1
-
-   Prov. 10:24 -- Apr. 15
-
-   Prov. 10:27 -- June 22
-
-   Prov. 11:25 -- Jan. 9
-
-   Prov. 11:25 -- Jan. 10
-
-   Prov. 12:19 -- Feb. 26
-
-   Prov. 13:13 -- Oct. 17
-
-   Prov. 15:8 -- Mar. 18
-
-   Prov. 16:7 -- Apr. 17
-
-   Prov. 19:17 -- Apr. 21
-
-   Prov. 20:7 -- Apr. 25
-
-   Prov. 20:22 -- Apr. 29
-
-   Prov. 23:17, 18 -- May 6
-
-   Prov. 27:18 -- May 12
-
-   Prov. 28:10 -- May 17
-
-   Prov. 28:13 -- Aug. 16
-
-   Prov. 28:14 -- Sept. 9
-
-   ECCLESIASTES
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-                                Satan's Banquet
+18-
+19-   A Sermon
+20-
+21:   (No. 225)
+22-
+23-   Delivered on Sabbath Morning, November 28th, 1858, by the
+24-
+25-   REV. C.H. SPURGEON
+26-
+27-   at the Music Hall, Royal Surrey Gardens.
+28-
+29-   "The governor of the feast called the bridegroom, and saith unto him,
+30-   every man at the beginning doth set forth good wine; and when men have
+31-   well drunk, then that which is worse; but thou hast kept the good wine
+32-   until now."--John 2:9-10.
+33-
+--
+655-   dying, have we a hope that we shall meet in the land of the living, and
+656-   drink the last wine at last.
+657-     __________________________________________________________________
+658-
+659-                             The Feast of the Lord
+660-
+661-   A Sermon
+662-
+663:   (No. 226)
+664-
+665-   Delivered on Sabbath Evening, November 28th, 1858, by the
+666-
+667-   REV. C.H. SPURGEON
+668-
+669-   at the Music Hall, Royal Surrey Gardens.
+670-
+671-   "The governor of the feast called the bridegroom, and saith unto him,
+672-   every man at the beginning doth set forth good wine; and when men have
+673-   well drunk, then that which is worse; but thou hast kept the good wine
+674-   until now."--John 2:9-10.
+675-
+--
+1151-   that, swifter than thought, we shall be there, emancipated from our
+1152-   care and woe, and blessed for ever.
+1153-     __________________________________________________________________
+1154-
+1155-                             Compel Them to Come In
+1156-
+1157-   A Sermon
+1158-
+1159:   (No. 227)
+1160-
+1161-   Delivered on Sabbath Morning, December 5th, 1858, by the
+1162-
+1163-   REV. C.H. SPURGEON
+1164-
+1165-   at the Music Hall, Royal Surrey Gardens.
+1166-
+1167-   "Compel them to come in."--Luke 14:23.
+1168-
+1169-   I FEEL in such a haste to go out and obey this commandment this
+1170-   morning, by compelling those to come in who are now tarrying in the
+1171-   highways and hedges, that I cannot wait for an introduction, but must
 ```
 
-### sermons01.txt 1847591 bytes, 29167 lines
+## sermons10: 35086 lines; 'A Sermon' lines: 20; '(No.' lines: 20; 'No. ' starts: 4
 ```
-     __________________________________________________________________
-
-        Title: Spurgeon's Sermons Volume 01: 1855
-   Creator(s): Spurgeon, Charles Haddon (1834-1892)
-CCEL Subjects: All; Sermons;
-   LC Call no: BV42
-  LC Subjects:
-
-               Practical theology
-
-               Worship (Public and Private) Including the church year, Christian
-               symbols, liturgy, prayer, hymnology
-
-               Times and Seasons. The church year
-     __________________________________________________________________
-
-                            The Immutability of God
-
-   A Sermon
-
-   (No. 1)
-
-   Delivered on Sabbath Morning, January 7th, 1855, by the
-
-   REV. C.H. SPURGEON
-
-   At New Park Street Chapel, Southwark.
-
-   "I am the Lord, I change not; therefore ye sons of Jacob are not
-   consumed."--Malachi 3:6
-
-   It has been said by some one that "the proper study of mankind is man."
-   I will not oppose the idea, but I believe it is equally true that the
-   proper study of God's elect is God; the proper study of a Christian is
-   the Godhead. The highest science, the loftiest speculation, the
-   mightiest philosophy, which can ever engage the attention of a child of
-   God, is the name, the nature, the person, the work, the doings, and the
-   existence of the great God whom he calls his Father. There is something
-   exceedingly improving to the mind in a contemplation of the Divinity.
-   It is a subject so vast, that all our thoughts are lost in its
-.....
-
-   1. First, they are the sons of God's election; for it is written,
-   "Jacob have I loved, and Esau have I hated, the children being not yet
-   born neither having done good nor evil." It was written, "The elder
-   shall serve the younger." "The sons of Jacob"--
-
-   "Are the sons of God's election,
-
-   Who through sovereign grace believe;
-
-   Be eternal destination
-
-   Grace and glory they receive."
-
-   God's elect are here meant by "the sons of Jacob,"--those whom he
-   foreknew and fore-ordained to everlasting salvation.
-
-   2. By "the sons of Jacob" are meant, in the second place, persons who
-   enjoy peculiar rights and titles. Jacob, you know, had no rights by
-   birth; but he soon acquired them. He changed a mess of pottage with his
-   brother Esau, and thus gained the birthright. I do not justify the
-   means; but he did also obtain the blessing, and so acquired peculiar
-   rights. By "the sons of Jacob" here, are meant persons who have
-   peculiar rights and titles. Unto them that believe, he hath given the
-   right and power to become sons of God. They have an interest in the
-   blood of Christ; they have a right to "enter in through the gates into
-   the city;" they have a title to eternal honors; they have a promise to
-   everlasting glory; they have a right to call themselves sons of God.
-   Oh! there are peculiar rights and privileges belonging to the "sons of
-   Jacob."
-
-   3. But, then next, these "sons of Jacob" were men of peculiar
-   manifestations. Jacob had peculiar manifestations from his God, and
-   thus he was highly honored. Once at night-time he lay down and slept;
-   he had the hedges for his curtains, the sky for his canopy, a stone for
-   his pillow, and the earth for his bed. Oh! then he had a peculiar
-   manifestation. There was a ladder, and he saw the angels of God
-   ascending and descending. He thus had a manifestation of Christ Jesus,
-   as the ladder which reaches from earth to heaven, up and down which
-   angels came to bring us mercies. Then what a manifestation there was at
-   Mahanaim, when the angels of God met him; and again at Peniel, when he
-   wrestled with God, and saw him face to face. Those were peculiar
-   manifestations; and this passage refers to those who, like Jacob, have
-   had peculiar manifestations.
-
-   Now then, how many of you have had personal manifestations? "Oh!" you
-   say "that is enthusiasm; that is fanaticism." Well, it is a blessed
-   enthusiasm, too, for the sons of Jacob have had peculiar
-   manifestations. They have talked with God as a man talketh with his
-   friend; they have whispered in the ear of Jehovah; Christ hath been
-   with them to sup with them, and they with Christ; and the Holy Spirit
-   hath shone into their souls with such a mighty radiance, that they
-   could not doubt about special manifestations. The "sons of Jacob" are
-   the men, who enjoy these manifestations.
-
-   4. Then again, they are men of peculiar trials. Ah! poor Jacob! I
-   should not choose Jacob's lot if I had not the prospect of Jacob's
-   blessing; for a hard lot his was. He had to run away from his father's
-   house to Laban's; and then that surly old Laban cheated him all the
-   years he was there--cheated him of his wife, cheated him in his wages,
-   cheated him in his flocks, and cheated him all through the story.
-   By-and-bye he had to run away from Laban, who pursued him and overtook
-   him. Next came Esau with four hundred men to cut him up root and
-   branch. Then there was a season of prayer, and afterwards he wrestled,
-   and had to go all his life with his thigh out of joint. But a little
-   further on, Rachael, his dear beloved, died. Then his daughter Dinah is
-   led astray, and the sons murder the Shechemites. Anon there is dear
-   Joseph sold into Egypt, and a famine comes. Then Reuben goes up to his
-   couch and pollutes it; Judah commits incest with his own
-   daughter-in-law; and all his sons become a plague to him. At last
-   Benjamin is taken away; and the old man, almost broken-hearted, cries,
-   "Joseph is not, and Simeon is not, and ye will take Benjamin away."
-   Never was man more tried than Jacob, all through the one sin of
-   cheating his brother. All through his life God chastised him. But I
-   believe there are many who can sympathize with dear old Jacob. They
-   have had to pass through trials very much like his. Well,
-   cross-bearers! God says, "I change not; therefore ye sons of Jacob are
-   not consumed." Poor tried souls! ye are not consumed because of the
-   unchanging nature of your God. Now do not get fretting, and say, with
-   the self-conceit of misery, "I am the man who hath seen affliction."
-   Why "the Man of Sorrows" was afflicted more than you; Jesus was indeed
-   a mourner. You only see the skirts of the garments of affliction. You
-   never have trials like his. You do not understand what troubles means;
-   you have hardly sipped the cup of trouble; you have only had a drop or
-   two, but Jesus drunk the dregs. Fear not saith God, "I am the Lord, I
-   change not; therefore ye sons of Jacob," men of peculiar trials, "are
-   not consumed."
-
-   5. Then one more thought about who are the "sons of Jacob," for I
-   should like you to find out whether you are "sons of Jacob,"
-   yourselves. They are men of peculiar character; for though there were
-   some things about Jacob's character which we cannot commend, there are
-   one or two things which God commends. There was Jacob's faith, by which
-   Jacob had his name written amongst the mighty worthies who obtained not
-   the promises on earth, but shall obtain them in heaven. Are you men of
-   faith, beloved? Do you know what it is to walk by faith, to live by
-   faith, to get your temporary food by faith, to live on spiritual
-   manna--all by faith? Is faith the rule of your life? if so, you are the
-   "sons of Jacob."
-
-   Then Jacob was a man of prayer--a man who wrestled, and groaned, and
-   prayed. There is a man up yonder who never prayed this morning, before
-   coming up to the house of God. Ah! you poor heathen, don't you pray?
-   No! he says, "I never thought of such a thing; for years I have not
-   prayed." Well, I hope you may before you die. Live and die without
-   prayer, and you will pray long enough when you get to hell. There is a
-   woman: she did not pray this morning; she was so busy sending her
-   children to the Sunday School, she had no time to pray. No time to
-   pray? Had you time to dress? There is a time for every purpose under
-   heaven, and if you had purposed to pray, you would have prayed. Sons of
-   God cannot live without prayer. They are wrestling Jacobs. They are men
-   in whom the Holy Ghost so works, they they can no more live without
-   prayer than I can live without breathing. They must pray. Sirs, mark
-   you, if you are living without prayer, you are living without Christ;
-   and dying like that, your portion will be in the lake which burneth
-   with fire. God redeem you, God rescue you from such a lot! But you who
-   are "the sons of Jacob," take comfort, for God is immutable.
-
-   III. Thirdly, I can say only a word about the other point--THE BENEFIT
-   WHICH THESE "SONS OF JACOB" RECEIVE FROM AN UNCHANGING GOD. "Therefore
+1242-   gloriously in obedience to that command, "Forward! Forward!" God help
+1243-   you to go forward and unto Him be praise forever and ever. Amen.
+1244-     __________________________________________________________________
+1245-
+1246-                        A Desperate Case--How to Meet It
+1247-
+1248-   A Sermon
+1249-
+1250:   (No. 549)
+1251-
+1252-   Delivered on Sunday Morning, January 10th, 1864, by the
+1253-
+1254-   Rev. C. H. SPURGEON,
+1255-
+1256-   At the Metropolitan Tabernacle, Newington
+1257-
+1258-   "Then came the disciples to Jesus apart, and said, Why could not we
+1259-   cast him out? And Jesus said unto them, Because of your unbelief: for
+1260-   verily I say unto you, If ye have faith as a grain of mustard seed, ye
+1261-   shall say unto this mountain, Remove hence to yonder place; and it
+1262-   shall remove: and nothing shall be impossible unto you. Howbeit this
+--
+1869-   to trust in Jesus by a saving faith. To him be glory, for ever and
+1870-   ever. Amen.
+1871-     __________________________________________________________________
+1872-
+1873-                      The Ship on Fire--A Voice of Warning
+1874-
+1875-   A Sermon
+1876-
+1877:   (No. 550)
+1878-
+1879-   Delivered on Sunday Evening, November 8th, 1863, on the
+1880-
+1881-   burning of the Ship "Amazon," by the
+1882-
+1883-   Rev. C. H. SPURGEON,
+1884-
+1885-   At the Metropolitan Tabernacle, Newington
+1886-
+1887-   "Escape for thy life."--Genesis 19:17.
+1888-
+1889-   "Thou hast magnified thy mercy, which thou hast shewed unto me in
+--
+2416-   thy mercy in saving my life." May God send you away with a blessing,
+2417-   for Jesus' sake. Amen.
+2418-     __________________________________________________________________
+2419-
+2420-                                 Faith and Life
+2421-
+2422-   A Sermon
+2423-
+2424:   (No. 551)
+2425-
+2426-   Delivered on Sunday Morning, January 24th, 1864, by the
+2427-
+2428-   Rev. C. H. SPURGEON,
+2429-
+2430-   At the Metropolitan Tabernacle, Newington
+2431-
+2432-   "Simon Peter, a servant and an apostle of Jesus Christ, to them that
+2433-   have obtained like precious faith with us through the righteousness of
+2434-   God and our Saviour Jesus Christ; grace and peace be multiplied unto
+2435-   you through the knowledge of God, and of Jesus our Lord, according as
+2436-   his divine power hath given unto us all things that pertain unto life
 ```
 
-### sermons40.txt 2057852 bytes, 34071 lines
+## sermons20: 34772 lines; 'A Sermon' lines: 8; '(No.' lines: 60; 'No. ' starts: 0
 ```
-     __________________________________________________________________
-
-        Title: Spurgeon's Sermons Volume 40: 1894
-   Creator(s): Spurgeon, Charles Haddon (1834-1892)
-CCEL Subjects: All; Sermons;
-   LC Call no: BV42
-  LC Subjects:
-
-               Practical theology
-
-               Worship (Public and Private) Including the church year, Christian
-               symbols, liturgy, prayer, hymnology
-
-               Times and Seasons. The church year
-     __________________________________________________________________
-
-A New Year's Retrospect And Prospect
-
-   (No. 2342)
-
-   A SERMON INTENDED FOR READING ON LORD'S DAY, JANUARY 7, 1894.
-
-   DELIVERED BY C. H. SPURGEON,
-
-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON THE EVENING OF NEW YEAR'S
-   DAY, 1871.
-
-   "LORD, You have heard the desire of the humble: You will prepare their
-   heart, You will cause Your ear to hear." Psalm 10:17.
-
-   IT has been sometimes said that a good Sabbath makes a good week. Sir
-   Matthew Hale long ago said--
-
-   "A Sabbath well spent Brings a week of content," while George Herbert
-   quaintly wrote--
-
-   "The Sundays of man's life Threaded together on Time's string,
-
-   Make bracelets to adorn the wife Of the eternal, glorious King. On
-   Sunday, Heaven's gate stands ope, Blessings are plentiful and rife;
-.....
-   prepare your heart!
-
-   Now for the last part of my text. You do not know, perhaps, that I have
-   a license to keep on as long as I like, to-night, for my pulpit clock
-   has stopped! I am obliged to look round to see how the time flies.
-   Before I close, I should like to say a little about this last part of
-   my subject, the second blessed assurance--"You will cause Your ear to
-   hear." I think, Brothers and Sisters, that this preparation of the
-   heart means, in the first place, that God will prepare His people's
-   hearts to pray and then He will cause His ear to hear their prayers.
-   But I will take it out of its connection for just a minute or two.
-
-   "You will cause Your ear to hear." I understand by this phrase that the
-   Lord will hear us soon. Sometimes, when we pray, the answer does not
-   come directly. Pray again, Brother, Sister, for if God has not caused
-   His ear to hear, yet, He will cause His ear to hear! The answer to your
-   prayer shall come speedily. Do not postpone your expectations too long.
-   Prepare to wait if God tarries, but be prepared for the reply if He
-   does not tarry. Some Christians do the first, but not the sec-ond--they
-   seem so ready to wait that God makes them wait! Oh, prepare with such
-   vigor and earnestness, when you are pleading for your own salvation, or
-   for the salvation of others, that God shall make haste and at once
-   cause His ear to hear! He will hear you soon--expect, during this year,
-   many speedy answers to your prayers!
-
-   "You will cause Your ear to hear." That means, next, I think, that the
-   Lord will always hear us. He will, as it were, exert Himself to hear
-   your supplication. "You will cause your ear to hear." This is a blessed
-   Word of God for this new year! My God, how earnestly I will pray, now
-   that I know I have Your ear! I remember that dear Mr. Cowper said, when
-   he was in despondency and distress, writing to Mr. Bull, of Newport
-   Pagnell, "You have advised me to pray, but there is no reason in the
-   world in my praying, there is no passage of Scripture that gives me any
-   right to pray." He was, of course, insane at the time. Yet he said, "If
-   there were such a text, I would never leave off praying as long as I
-   lived. You tell me that Jonah prayed in the whale's belly, but I am in
-   a worse plight than he was in. If I were only as bad as Jonah was, I
-   would pray to God night and day."
-
-   I catch at that thought--if I am permitted to pray, then I will pray.
-   And if I may have whatever I ask of God in the name of Jesus, oh, I
-   will ask! Do use your privilege in praying to the Lord, for He will
-   cause His ear to hear. If you had the
-
-   ear of the great ones at court and could get whatever you liked, I am
-   sure that you would use the privilege! And now that you have the ear of
-   the great King of Kings, O you intercessors, you who are the Lord's
-   remembrancers, plead with Him day and night "and give Him no rest till
-   He establishes, and till He makes Jerusalem a praise in the earth," for
-   He will cause His ear to hear you! The Lord will always hear you,
-   Sinner, if you call upon Him! He will soon hear you--He will
-   effectually hear you.
-
-   When it is said, "You will cause Your ear to hear," does it not mean
-   that the Lord will so hear as to answer ourpetitions? As a Church we
-   have prospered by prayer. Glasgow flourished by the preaching of the
-   Word and the Tabernacle has flourished by the prayers of Believers.
-   That has been the secret of our strength! Therefore let us still
-   believe in the efficacy of prayer. God listens to the voices of His
-   children. He regards the cry of the humble. He is moved by the desires
-   of His own people. Let us, then, during this year, be more in prayer
-   than ever! Let us pray in faith, pleading the precious blood of Jesus
-   and the promises of God's Word. And let us hear the Lord saying to us,
-   "Thus says the Lord, the Holy One of Israel and his Maker, Ask me of
-   things to come concerning My sons and concerning the work of My hands,
-   command you, Me." There is need of a great revival of religion--the
-   wave of the late revival has gone and now we need another. We have had
-   a long winter, spiritually--we need to have an awakening springtime, a
-   glorious summer and a golden autumn in the Church. Let us pledge
-   ourselves to pray for it--and not merely pledge ourselves, but really
-   pray! Let us cry mightily till the Lord shall hear us and bring in tens
-   of thousands who shall be the reward of the Savior's sufferings and
-   death! The Lord bless you, dear Friends, and make this year to be very
-   rich in fruit-bearing to God's Glory in every one of us!
-
-   And as for such as were not saved when they came into the Tabernacle
-   this evening, I trust that God will, this very night, make them desire
-   to believe on the Lord Jesus Christ--and He will hear their desire and
-   lead them to look to the Lamb of God who takes away the sin of the
-   world! As we who love the Lord come to the Communion Table, we can use
-   our text, for I am sure the desire of the humble is that they may see
-   Christ in the Supper. "Lord, You have heard the desire of the humble:
-   You will prepare their heart." Oh, it is sad to go to the Lord's Table
-   with an unprepared heart! Lord, prepare our heart to come to Your
-   banqueting table, tonight and then, "You will cause Your ear to hear."
-   You will grant us Grace to feed upon Christ and to be satisfied! May it
-   be so to every communicant! The Lord bless you all, for Jesus Christ's
-   sake! Amen.
-
-   EXPOSITIONS BY C. H. SPURGEON: PSALM103.
-
-   One's heart naturally turns to this passage when one desires to magnify
-   the Lord. It is specially suitable for a New Year's meditation.
-
-   Verse 1. Bless the Lord, O my Soul: and all that is within me, bless
-   His holy name. Come, my Soul, wake up! Bestir yourself! You have great
-   work to do, such work as angels do forever and ever before the Throne
-   of God. Let no power or faculty exempt itself from this Divine service!
-   Come, my memory, my will, my judgment, my intellect, my heart--all that
-   is in me, be stirred up to magnify and bless His holy name! "Bless the
-   Lord, O my Soul"--for the music must begin deep down in the center of
-   my being--it must be myself, my very self, that praises God!
-
-   2. Bless the LORD, O my Soul, and forget not all His benefits. This
-   shall be the first note--"We love Him because He first loved us." We
-   have not to go abroad for materials for praise, they lie at home.
-   Forget not all His benefits to you, my Soul--His overwhelming, His
-   innumerable benefits which have to be summed up in the gross as "all
-   His benefits"--forget them not!
-
-   3. Who forgives all your iniquities. Come, come, my Soul, can you not
-   praise God for sin forgiven? That is the first note, and it is the
-   sweetest note in our song of praise. "Who forgives all your
-   iniquities"--not some of them but the blessed Scapegoat has carried
-   into the, "No man's land of oblivion," the whole mass!
-
-   3. Who heals all your diseases. He is the Physician for you, my
-   Soul--your diseases are the worst of all diseases, for they would drag
-   you down to Hell if they were not cured. But Jehovah Rophi heals all
-   your diseases!
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-Life More Abundant
+18-
+19:   (No. 1150)
+20-
+21-   A SERMON DELIVERED ON LORD'S-DAY MORNING, JANUARY 4, 1874,
+22-
+23-   BY C. H. SPURGEON,
+24-
+25-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+26-
+27-   "I am come that they might ha ve life, and that they might have it more
+28-   abundantly." John 10:10.
+29-
+30-   "THE thief comes not but for to steal, and to kill, and to destroy."
+31-   False teachers, whatever their professions, seriously injure and
+--
+665-   blessing for Christ's sake. Amen.
+666-
+667-   PORTION OF SCRIPTURE READ BEFORE SERMON--JOHN 10. HYMN FROM "OUR OWN
+668-   HYMN BOOK"--46 (VERSION II) 798, 818.
+669-     __________________________________________________________________
+670-
+671-A Revival Promise
+672-
+673:   (No. 1151)
+674-
+675-   A SERMON DELIVERED ON LORD'S-DAY MORNING, JANUARY 11, 1874,
+676-
+677-   BY C. H. SPURGEON,
+678-
+679-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+680-
+681-   "For I will pour water upon him that is thirsty, and floods upon the
+682-   dry ground: I will pour My Spirit upon your seed, and My blessing upon
+683-   your offspring: and they shall spring up as among the grass, as willows
+684-   by the watercourses. One shall say, I am the Lord's; and another shall
+685-   call himself by the name of Jacob; and another shall subscribe with his
+--
+1311-   May God bless you, every one of you, for Jesus Christ's sake. Amen.
+1312-
+1313-   PORTION OF SCRIPTURE READ BEFORE SERMON--Isaiah 44. HYMNS FROM "OUR OWN
+1314-   HYMN BOOK"--98, 95 (SONG II), 67.
+1315-     __________________________________________________________________
+1316-
+1317-A Lesson from the Life of King Asa
+1318-
+1319:   (No. 1152)
+1320-
+1321-   DELIVERED BY
+1322-
+1323-   C. H. SPURGEON,
+1324-
+1325-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+1326-
+1327-   "Herein you have done foolishly: therefore from henceforth you shall
+1328-   have wars." 2 Chronicles 16:9.
+1329-
+1330-   OUR text leads us to speak upon historical matters, and for this I
+1331-   shall by no means apologize, although I have sometimes heard very
 ```
 
-### sermons01: lines that look like sermon starts / texts
+## sermons30: 34224 lines; 'A Sermon' lines: 7; '(No.' lines: 59; 'No. ' starts: 0
 ```
-5:CCEL Subjects: All; Sermons;
-19:   A Sermon
-23:   Delivered on Sabbath Morning, January 7th, 1855, by the
-605:   A Sermon
-609:   Delivered on Sabbath Evening, January 7th, 1855, by the
-1159:   A Sermon
-1163:   Delivered on Sabbath Morning, January 14, 1855, by the
-1241:I. And first, the SIN.
-1450:II. This brings us now to conclude with the PUNISHMENT.
-1576:   A Sermon
-1580:   Delivered on Sabbath Morning, January 21, 1855, by the
-2127:   A Sermon
-2131:   Delivered on Sabbath Evening, January 21, 1855, by the
-2637:   A Sermon
-2641:   Delivered on Sabbath Morning, February 4, 1855, by the
-2703:I. First, we have before us a view of MORTAL FRAILTY
-2948:Now I mount a step higher--to DIVINE COMPASSION.
-3126:Now, to finish up, there is a CERTAIN VICTORY.
-3223:   A Sermon
-3227:   Delivered on Sabbath Morning, February 11, 1855, by the
-3983:   A Sermon
-3987:   Delivered on Sabbath Morning, February 18th, 1855, by the
-4565:   A Sermon
-4569:   Delivered on Sabbath Morning, January 28th, 1855, by the
-5171:   A Sermon
-5175:   Delivered on Sabbath Morning, February 25, 1855, by the
-5784:   A Sermon
-5788:   Delivered on Sabbath Morning, March 4, 1855, by the
-6391:   A Sermon
-6395:   Delivered on Sabbath Morning, March 11, 1855, by the
-```
-```
-```
-```
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-The New Year's Guest
+18-
+19:   (No. 1757)
+20-
+21-   A SERMON PREACHED ON LORDS-DAY AFTERNOON, DECEMBER 16, 1883,
+22-
+23-   BY C. H. SPURGEON,
+24-
+25-   AT MENTONE, BEFORE THE COMMUNION, TO A SMALL COMPANY OF BELIEVERS.
+26-
+27-   "I was a stranger, andyou took Me in." Matthew 25:35.
+28-
+29-   "But as many as received Him, to them gave He power to become the sons
+30-   of God, even to them that believe on His name." John 1:12.
+31-
+--
+348-   You are, so were they--each one resembled the children of a King." Then
+349-   shall Jesus be admired in all them that believe, for men shall see in
+350-   the children, the Divine Stranger's handiwork.
+351-     __________________________________________________________________
+352-
+353-The Pastor's Life Wrapped Up with His People's Steadfastness a Pleading Reminder
+354-for the New Year
+355-
+356:   (No. 1758)
+357-
+358-   DELIVERED BY
+359-
+360-   C. H. SPURGEON,
+361-
+362-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+363-
+364-   "Now we live, if you standfast in the Lord." 1 Thessalonians 3:8.
+365-
+366-   MINISTERS who are really sent of God greatly rejoice in the spiritual
+367-   prosperity of their people. If they see God's Word prosper, they
+368-   prosper. If the Church of God is blessed, they are blessed. Their life
+--
+765-   I may have an unquestioned testimony to my lifelong fidelity to my Lord
+766-   and to your souls. Pray for me daily and for yourselves, also, that by
+767-   our steadfastness this favored Church may be made to live and flourish
+768-   till our Lord Himself shall come!
+769-     __________________________________________________________________
+770-
+771-The Spirit of Bondage and Adoption
+772-
+773:   (No. 1759)
+774-
+775-   DELIVERED BY
+776-
+777-   C. H. SPURGEON,
+778-
+779-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+780-
+781-   "For you have not received the Spirit of bondage again to fear, but you
+782-   ha ve received the Spirit of adoption, whereby we cry, Abba, Father.
+783-   The Spirit, Himself, bears witness with our spirit, that we are the
+784-   children of God." Romans 8:15,16.
+785-
 ```
 
-### checkbook: date lines
+## sermons40: 30132 lines; 'A Sermon' lines: 0; '(No.' lines: 52; 'No. ' starts: 0
 ```
-2695:   March 1
-2724:   March 2
-2752:   March 3
-2779:   March 4
-2806:   March 5
-2833:   March 6
-2860:   March 7
-2887:   March 8
-2915:   March 9
-2944:   March 10
-2973:   March 11
-3000:   March 12
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-A New Year's Retrospect And Prospect
+18-
+19:   (No. 2342)
+20-
+21-   A SERMON INTENDED FOR READING ON LORD'S DAY, JANUARY 7, 1894.
+22-
+23-   DELIVERED BY C. H. SPURGEON,
+24-
+25-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON THE EVENING OF NEW YEAR'S
+26-   DAY, 1871.
+27-
+28-   "LORD, You have heard the desire of the humble: You will prepare their
+29-   heart, You will cause Your ear to hear." Psalm 10:17.
+30-
+31-   IT has been sometimes said that a good Sabbath makes a good week. Sir
+--
+650-   the LORD, O my Soul. I must not go grumbling up to Heaven, nor
+651-   stumbling among the works of God. I must gratefully come to Him and,
+652-   myself, praise Him! And so, with the Psalmist, I cry, "Bless the Lord,
+653-   O my Soul."
+654-     __________________________________________________________________
+655-
+656-Faint--but Not Faint-Hearted
+657-
+658:   (No. 2343)
+659-
+660-   A SERMON INTENDED FOR READING ON LORD'S DAY, JANUARY 14, 1894.
+661-
+662-   DELIVERED BY C. H. SPURGEON,
+663-
+664-   AT THE METROPOLITAN TABERNACLE, NEWINGTON. ON THURSDAY EVENING, OCTOBER
+665-   17, 1889.
+666-
+667-   "Faint, yet pursuing." Judges 8:4.
+668-
+669-   THESE three hundred men, though faint, were not faint-hearted. If they
+670-   had been cowards, they would have left Gideon when he made the
+--
+1323-   Truth of God yonder and the gigantic system of Romanism has thus been
+1324-   created! Gideon probably meant well and we may do wrong even though we
+1325-   mean well. May the Lord preserve us from the smallest departure from
+1326-   the Way that He has marked out for us in his Holy Word! Amen.
+1327-     __________________________________________________________________
+1328-
+1329-Christ's Dying Word for His Church
+1330-
+1331:   (No. 2344)
+1332-
+1333-   A SERMON INTENDED FOR READING ON LORD'S DAY, JANUARY 21, 1894.
+1334-
+1335-   DELIVERED BY C. H. SPURGEON,
+1336-
+1337-   AT THE METROPOLITAN TABERNACLE, NEWINGTON. ON LORD'S-DAY EVENING,
+1338-   NOVEMBER 3, 1889.
+1339-
+1340-   "It is finished." John 19:30.
+1341-
+1342-   IN the original Greek of John's Gospel there is only one word for this
+1343-   utterance of our Lord. To translate it into English, we have to use
+```
+
+## sermons50: 29659 lines; 'A Sermon' lines: 0; '(No.' lines: 51; 'No. ' starts: 0
+```
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-God Has Spoken!-- Rejoice!
+18-
+19:   (No. 2864)
+20-
+21-   A SERMON PUBLISHED ON THURSDAY, DECEMBER 31, 1903.
+22-
+23-   DELIVERED BY C. H. SPURGEON,
+24-
+25-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON THURSDAY EVENING, OCTOBER
+26-   12, 1876.
+27-
+28-   "God has spoken in His holiness; I will rejoice, I will divide Shechem
+29-   and measure out the valley of Succoth." Psalm 108:7.
+30-
+31-   THERE is an old promise concerning God's people which says, "Before
+--
+629-   11-13. Will not You, O God, who has cast us off? And will not You, O
+630-   God, go forth with our hosts? Give us help from trouble: for vain is
+631-   the help of man. Through God we shall do valiantly: for He it is that
+632-   shall tread down our enemies.
+633-     __________________________________________________________________
+634-
+635-Fencing the Table
+636-
+637:   (No. 2865)
+638-
+639-   A SERMON PUBLISHED ON THURSDAY JANUARY 7, 1904.
+640-
+641-   DELIVERED BY C. H. SPURGEON,
+642-
+643-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON LORD'S-DAY EVENING,
+644-   JANUARY 2, 1876.
+645-
+646-   "But let a main examine himself, and so let him eat of the bread, and
+647-   drink of the cup." 1 Corinthians 11:28.
+648-
+649-   THERE are two symbolical ordinances in the Christian Church--and only
+--
+1266-   come not together unto condemnation. And the rest will I set in order
+1267-   when I come. By due attention to the Apostle's injunctions, they would
+1268-   be able to rightly observe the ordinance. And we, also, may learn, from
+1269-   what Paul wrote, how we may worthily come to the Table of our Lord.
+1270-     __________________________________________________________________
+1271-
+1272-Good News
+1273-
+1274:   (No. 2866)
+1275-
+1276-   A SERMON PUBLISHED ON THURSDAY, JANUARY 14, 1904.
+1277-
+1278-   DELIVERED BY C. H. SPURGEON,
+1279-
+1280-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON THURSDAY EVENING, JANUARY
+1281-   6, 1876.
+1282-
+1283-   "As cold waters to a thirsty soul, so is good news from a far country."
+1284-   Proverbs 25:25.
+1285-
+1286-   THIS is a text for summertime rather than for a winter's evening. It is
+```
+
+## sermons60: 28874 lines; 'A Sermon' lines: 0; '(No.' lines: 53; 'No. ' starts: 0
+```
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-A New Year's Benediction
+18-
+19:   (No. 3387)
+20-
+21-   A SERMON PUBLISHED ON THURSDAY, JANUARY 1, 1914.
+22-
+23-   DELIVERED BY C. H. SPURGEON,
+24-
+25-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON THURSDAY EVENING,
+26-   SEPTEMBER 3, 1868.
+27-
+28-   "Let your conversation be without covetousness; and be content with
+29-   such things as you have, for He has said, I willnever leave you, nor
+30-   forsake you." Hebrews 13:5.
+31-
+--
+579-   salvation--this gives salvation--and then come the promises that belong
+580-   to the saved!
+581-
+582-   The Lord in His infinite mercy bless you for Jesus' sake. Amen.
+583-     __________________________________________________________________
+584-
+585-Soul-threshing
+586-
+587:   (No. 3388)
+588-
+589-   A SERMON PUBLISHED ON THURSDAY, JANUARY 8, 1914.
+590-
+591-   DELIVERED BY C. H. SPURGEON
+592-
+593-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+594-
+595-   "For the black cummin are not threshed with a threshing instrument,
+596-   neither is a cartwheel turned about upon the cummin, but the black
+597-   cummin are beaten out with a stick and the cummin with a rod. Bread
+598-   flour must be ground; therefore he does not thresh it forever, nor
+599-   break it with his cartwheel, nor bruise it with his horsemen." Isaiah
+--
+1212-   ways." The Christian is never so much at liberty as when he is under
+1213-   law to Christ. He knows the difference between license and liberty. He
+1214-   has a liberty to do as he wills because he wills to do as God wills him
+1215-   to do--and herein lies the only freedom which we desire!
+1216-     __________________________________________________________________
+1217-
+1218-The Soul's Awakening
+1219-
+1220:   (No. 3389)
+1221-
+1222-   A SERMON PUBLISHED ON THURSDAY, JANUARY 15, 1914.
+1223-
+1224-   DELIVERED BY C. H. SPURGEON
+1225-
+1226-   AT THE METROPOLITAN TABERNACLE NEWINGTON.
+1227-
+1228-   "Verily, verily, I say unto you, the hour is coming when the dead shall
+1229-   hear the voice of the Son of God, and they that hear shall live." John
+1230-   5:25.
+1231-
+1232-   I suppose that when a pearl-fisher is at the bottom of the sea and has
+```
+
+## sermons63: 9768 lines; 'A Sermon' lines: 0; '(No.' lines: 19; 'No. ' starts: 0
+```
+11-               Worship (Public and Private) Including the church year, Christian
+12-               symbols, liturgy, prayer, hymnology
+13-
+14-               Times and Seasons. The church year
+15-     __________________________________________________________________
+16-
+17-Our Glorious Leader
+18-
+19:   (No. 3545)
+20-
+21-   A SERMON PUBLISHED ON THURSDAY, JANUARY 4, 1917.
+22-
+23-   DELIVERED BY C. H. SPURGEON,
+24-
+25-   AT THE METROPOLITAN TABERNACLE, NEWINGTON, ON LORD'S DAY EVENING,
+26-   JANUARY 4, 1872.
+27-
+28-   "And when He had thus spoken, He went on ahead, ascending up to
+29-   Jerusalem." Luke 19:28.
+30-
+31-   A VERY beautiful spectacle it is to see the Lord Jesus marching in
+--
+606-   a vine there at all unless you watch very carefully! They must cut them
+607-   back sharp to get sweet clusters. The Lord does thus with His beloved.
+608-   It is not anger. Afflictions are not always anger. There are often
+609-   tokens of great love!
+610-     __________________________________________________________________
+611-
+612-Assurance Sought
+613-
+614:   (No. 3546)
+615-
+616-   A SERMON PUBLISHED ON THURSDAY, JANUARY 11, 1917.
+617-
+618-   DELIVERED BY C. H. SPURGEON,
+619-
+620-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+621-
+622-   "Say unto my soul, I am your salvation." Psalm 35:3.
+623-
+624-   DAVID knew where to run to for shelter in his hour of difficulty. Many
+625-   were there that opposed him. He had been much slandered. His course was
+626-   rough. So, after spreading his case before the Lord, as Hezekiah did
+--
+1164-   receive all the benefits that follow. May He give it to you now! To
+1165-   you, oh, Seeker, He will give it. While you are seeking salvation, you
+1166-   shall find it near you. He will say to your soul, "I, even I, am your
+1167-   salvation." May it be so with many here. Amen.
+1168-     __________________________________________________________________
+1169-
+1170-Simple Fact and Simple Faith
+1171-
+1172:   (No. 3547)
+1173-
+1174-   A SERMON PUBLISHED ON THURSDAY, JANUARY 18 1917.
+1175-
+1176-   DELIVERED BY C. H. SPURGEON,
+1177-
+1178-   AT THE METROPOLITAN TABERNACLE, NEWINGTON.
+1179-
+1180-   "Be it known unto you, therefore, men and brethren, that through this
+1181-   Man is preached unto you the forgiveness of sins and by Him all that
+1182-   believe are justified from all things from which they could not be
+1183-   justified by the Law of Moses." Acts 13:38,39.
+1184-
+```
+
+## checkbook headings
+```
+     31    Oct. N
+     31    May N
+     31    March N
+     31    July N
+     31    Jan. N
+     31    Dec. N
+     31    Aug. N
+     30    Sept. N
+     30    Nov. N
+     30    June N
+     30    April N
+     29    Feb. N
+      3    Mark N
+```
+```
+                              THE MONTH OF JANUARY
+
+   Jan. 1
+
+  THE BIBLE'S FIRST PROMISE
+
+   as our substitute, because death was the penalty of our sins; and
+   because His substitution was accepted of God, He has saved those for
+   whom He made His soul a sacrifice. By death He became like the corn of
+   wheat which bringeth forth much fruit. There must be a succession of
+   children unto Jesus; He is "the Father of the everlasting age." He
+   shall say, "Behold, I and the children whom thou hast given me."
+
+   A man is honored in his sons, and Jesus hath His quiver full of these
+   arrows of the mighty. A man is represented in his children, and so is
+   the Christ in Christians. In his seed a man's life seems to be
+   prolonged and extended; and so is the life of Jesus continued in
+   believers.
+
+   Jesus lives, for He sees His seed. He fixes His eye on us, He delights
+   in us, He recognizes us as the fruit of His soul travail. Let us be
+   glad that our Lord does not fail to enjoy the result of His dread
+   sacrifice, and that He will never cease to feast His eyes upon the
+   harvest of His death. Those eyes which once wept for us, are now
+   viewing us with pleasure. Yes, He looks upon those who are looking unto
+   Him. Our eyes meet! What a joy is this!
+
+   Jan. 19
+
+  MOUTH CONFESSION; HEART BELIEF
+
+   "If thou shalt confess with thy mouth the Lord Jesus, and shalt believe
+   in thine heart that God hath raised him from the dead, thou shalt be
+   saved." Rom. 10:9
+
+   There must be confession with the mouth. Have I made it? Have I openly
+   avowed my faith in Jesus as the Saviour whom God has raised from the
+   dead, and have I done it in God's way? Let me honestly answer this
+   question.
+
+   There must also be belief with the heart. Do I sincerely believe in the
+   risen Lord Jesus? Do I trust in Him as my sole hope of salvation? Is
+   this trust from my heart? Let me answer as before God.
+
+   If I can truly claim that I have both confessed Christ and believed in
+   Him, then I am saved. The text does not say it may be so, but it is
+   plain as a pikestaff, and clear as the sun in the Heavens: "Thou shalt
+   be saved." As a believer and a confessor, I may lay my hand on this
+   promise, and plead it before the Lord God at this moment, and
+   throughout life, and in the hour of death, and at the day of judgment.
+
+   I must be saved from the guilt of sin, the power of sin, the punishment
+   of sin, and ultimately from the very being of sin. God hath said it --
+   "Thou shalt be saved." I believe it. I shall be saved: I am saved.
+   Glory be to God for ever and ever!
+
+   Jan. 20
+
+  THE OVERCOMER
+
+   "To him that overcometh will I give to eat of the tree of life, which
+   is in the midst of the paradise of God." Rev. 2:7
+
+   No man may turn his back in the day of battle, or refuse to go to the
+   holy war. We must fight if we would reign, and we must carry on the
+   warfare till we overcome every enemy, or else this promise is not for
+   us, since it is only for "him that overcometh." We are to overcome the
 ```
