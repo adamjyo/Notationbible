@@ -14,3 +14,8 @@
 
 - 2-kings: 1 Kings 22:30—2 Kings 2:22
 - philemon: Philemon
+
+## Feed check
+- John 1:1-18: HTTP 206, audio/mpeg, final https://zcast.swncdn.com/episodes/zcast/thru-the-bible-with-j-vernon-mcgee/2022/03-03/9456
+- Genesis 1 Intro: HTTP 206, audio/mpeg, final https://zcast.swncdn.com/episodes/zcast/thru-the-bible-with-j-vernon-mcgee/2026/04-17/1276
+- Psalms Intro—1:1: HTTP 206, audio/mpeg, final https://zcast.swncdn.com/episodes/zcast/thru-the-bible-with-j-vernon-mcgee/2023/08-02/1084
