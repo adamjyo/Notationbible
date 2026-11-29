@@ -52,6 +52,11 @@ SOURCES = [
          about='Through the Bible Day by Day (1914–18). Short devotional readings.', license=PD),
     dict(id='treasury-of-david', name="Spurgeon's Treasury of David", short='Spurgeon', kind='tdavid', src='TDavid.zip',
          about="C. H. Spurgeon's exposition of the Psalms (1869–85).", license=PD),
+    dict(id='spurgeon-expositions', name="Spurgeon's Expositions", short='Spurgeon', kind='sword', src='sispurgeon.zip', split='markers',
+         about="C. H. Spurgeon's comments as he read Scripture aloud to his congregation, verse by verse, with his commentary on Matthew, "
+               "The Gospel of the Kingdom (1893). Compiled by SermonIndex.", license=PD),
+    dict(id='spurgeon-sermons', name="Spurgeon's Sermons", short='Sermons', kind='ccel_sermons', src='ccel', chapters=True,
+         about='The New Park Street and Metropolitan Tabernacle Pulpit (1855–1917): every sermon, under the verse it preaches on. Text from CCEL.', license=PD),
     dict(id='poole', name='Matthew Poole', short='Poole', kind='sword', src='sipoole.zip',
          about="Annotations upon the Holy Bible (1683–85).", license=PD),
     dict(id='pulpit', span='passage', name='Pulpit Commentary', short='Pulpit', kind='sword', src='sipulpit.zip',
@@ -273,6 +278,159 @@ def devotional(raw):
     return out
 
 
+# ---------------------------------------------------------------- Spurgeon
+ABBR = {'gen': 'genesis', 'ge': 'genesis', 'exod': 'exodus', 'exo': 'exodus', 'ex': 'exodus', 'lev': 'leviticus', 'num': 'numbers',
+        'deut': 'deuteronomy', 'deu': 'deuteronomy', 'josh': 'joshua', 'jos': 'joshua', 'judg': 'judges', 'jdg': 'judges', 'rut': 'ruth',
+        'ezr': 'ezra', 'neh': 'nehemiah', 'esth': 'esther', 'est': 'esther', 'ps': 'psalms', 'psa': 'psalms', 'psalm': 'psalms', 'pss': 'psalms',
+        'prov': 'proverbs', 'pro': 'proverbs', 'eccl': 'ecclesiastes', 'eccles': 'ecclesiastes', 'ecc': 'ecclesiastes',
+        'song': 'song-of-solomon', 'sol': 'song-of-solomon', 'son': 'song-of-solomon', 'canticles': 'song-of-solomon', 'songofsongs': 'song-of-solomon',
+        'isa': 'isaiah', 'jer': 'jeremiah', 'lam': 'lamentations', 'ezek': 'ezekiel', 'eze': 'ezekiel', 'dan': 'daniel', 'hos': 'hosea',
+        'joe': 'joel', 'amo': 'amos', 'obad': 'obadiah', 'oba': 'obadiah', 'jon': 'jonah', 'mic': 'micah', 'nah': 'nahum', 'hab': 'habakkuk',
+        'zeph': 'zephaniah', 'zep': 'zephaniah', 'hag': 'haggai', 'zech': 'zechariah', 'zec': 'zechariah', 'mal': 'malachi',
+        'matt': 'matthew', 'mat': 'matthew', 'mt': 'matthew', 'mar': 'mark', 'mk': 'mark', 'luk': 'luke', 'lk': 'luke', 'joh': 'john', 'jn': 'john',
+        'act': 'acts', 'rom': 'romans', 'gal': 'galatians', 'eph': 'ephesians', 'phil': 'philippians', 'php': 'philippians', 'col': 'colossians',
+        'tit': 'titus', 'philem': 'philemon', 'phm': 'philemon', 'heb': 'hebrews', 'jas': 'james', 'jam': 'james', 'jde': 'jude', 'jud': 'jude',
+        'rev': 'revelation', 'revelations': 'revelation'}
+NUMBERED = {'sam': 'samuel', 'samuel': 'samuel', 'sa': 'samuel', 'kings': 'kings', 'kgs': 'kings', 'ki': 'kings', 'chron': 'chronicles',
+            'chronicles': 'chronicles', 'chr': 'chronicles', 'ch': 'chronicles', 'cor': 'corinthians', 'corinthians': 'corinthians', 'co': 'corinthians',
+            'thess': 'thessalonians', 'thessalonians': 'thessalonians', 'th': 'thessalonians', 'tim': 'timothy', 'timothy': 'timothy', 'ti': 'timothy',
+            'pet': 'peter', 'peter': 'peter', 'pe': 'peter', 'john': 'john', 'jn': 'john', 'jo': 'john', 'joh': 'john'}
+FULL = {n.lower().replace(' ', ''): IDS[i] for i, n in enumerate(NAMES)}
+
+
+def book_id(name):
+    """'Malachi', 'Ps.', '1 Cor', 'II Kings', 'Mat_', 'Co1' -> app book id (or None)."""
+    k = re.sub(r'[\s._]', '', name).lower()
+    if k in FULL: return FULL[k]
+    if k in ABBR: return ABBR[k]
+    r = re.match(r'^(iii|ii|i)([a-z]{2,})$', k)          # II Kings, III John
+    if r:
+        n = {'i': '1', 'ii': '2', 'iii': '3'}[r.group(1)]
+        got = FULL.get(n + r.group(2)) or (FULL.get(n + NUMBERED[r.group(2)]) if r.group(2) in NUMBERED else None)
+        if got: return got
+    if k in FULL: return FULL[k]
+    if k in ABBR: return ABBR[k]
+    m = re.match(r'^([1-3])([a-z]+)$', k) or re.match(r'^([a-z]+)([1-3])$', k)
+    if m:
+        n, w = (m.group(1), m.group(2)) if m.group(1).isdigit() else (m.group(2), m.group(1))
+        base = NUMBERED.get(w)
+        if base: return FULL.get(f'{n}{base}')
+    return None
+
+
+def italic_quote(chunk):
+    """'Ye are the salt of the earth:The earth would...' -> '*Ye are the salt of the earth:*\\n\\nThe earth would...'.
+    In SermonIndex's text the verse runs straight into the comment with no space: that join is the boundary."""
+    m = re.search(r'([a-z’”"\)][:;,.?!’”]|[a-z][’”])(?=[A-Z“‘])', chunk[:1200])
+    if not m or m.end() < 8: return chunk
+    return f'*{chunk[:m.end()].strip()}*\n\n{chunk[m.end():].strip()}'
+
+
+def split_markers(per, v11n):
+    """SermonIndex's Spurgeon module stores a passage's expositions as one block with inline
+    markers ("Matthew 5:13. Ye are...", "Mat_16:5. And when..."): give each its own verse range."""
+    out = collections.defaultdict(dict)
+    for b, d in per.items():
+        i = IDS.index(b); name = NAMES[i]
+        toks = {name, name.replace(' ', ''), name[:3], name.replace(' ', '')[:3]} | ({'Psalm', 'Psa', 'Ps'} if b == 'psalms' else set())
+        alts = '|'.join(sorted((re.escape(t) for t in toks), key=len, reverse=True))
+        mark = re.compile(rf'(?<![\w])(?:{alts})_?\s?(\d+):(\d+)(?:\s?[-–]\s?(\d+))?\.\s?')
+        for k, t in d.items():
+            c0, vv = k.split(':'); v0 = int(vv.split('-')[0]); c0 = int(c0)
+            ms = [m for m in mark.finditer(t) if 1 <= int(m.group(1)) <= len(v11n[b])]
+            pieces = [(c0, v0, v0, t[:ms[0].start()] if ms else t)]
+            for j, m in enumerate(ms):
+                c, v = int(m.group(1)), int(m.group(2)); w = int(m.group(3) or v)
+                body = t[m.end():ms[j + 1].start() if j + 1 < len(ms) else len(t)]
+                pieces.append((c, v, max(v, min(w, v11n[b][c - 1])), italic_quote(body.strip())))
+            for c, v, w, body in pieces:
+                body = re.sub(r'([a-z][.;:?!])(?=[A-Z])', r'\1 ', body.strip())
+                if not body: continue
+                key = f'{c}:{v}' + (f'-{w}' if w > v else '')
+                out[b][key] = out[b][key] + '\n\n' + body if key in out[b] else body
+    return out
+
+
+TEXTREF = re.compile(r'--\s*((?:[1-3]|I{1,3})\s?[A-Z][a-z]+\.?|[A-Z][a-z]+\.?(?: of [A-Z][a-z]+)?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–,]\s*(\d+))?')
+
+
+def paragraphs(lines):
+    out, cur = [], []
+    for l in lines:
+        if l.strip(): cur.append(l.strip())
+        elif cur: out.append(' '.join(cur)); cur = []
+    if cur: out.append(' '.join(cur))
+    return [re.sub(r'\[\d+\]', '', p).strip() for p in out if p.strip() and not p.strip().startswith('____')]
+
+
+def ccel_sermons(raw, v11n):
+    per = collections.defaultdict(dict); ok = bad = 0; unknown = collections.Counter()
+    for vol in range(1, 64):
+        p = os.path.join(raw, 'ccel', f'sermons{vol:02d}.txt')
+        if not os.path.exists(p): REPORT.append(f'- sermons volume {vol}: missing'); continue
+        lines = open(p, encoding='utf-8', errors='replace').read().replace('\r', '').split('\n')
+        starts = [i for i, l in enumerate(lines) if re.fullmatch(r'\s*A Sermon\s*', l)]
+        for j, i in enumerate(starts):
+            k, title = i - 1, []
+            while k > 0 and not lines[k].strip(): k -= 1
+            while k > 0 and lines[k].strip() and len(title) < 3 and '____' not in lines[k]: title.insert(0, lines[k].strip()); k -= 1
+            end = len(lines)
+            if j + 1 < len(starts):
+                e = starts[j + 1] - 1
+                while e > i and not lines[e].strip(): e -= 1
+                while e > i and lines[e].strip(): e -= 1
+                end = e
+            block = lines[i:end]
+            head = ' '.join(x.strip() for x in block[:12])
+            no = re.search(r'\(No\.\s*([\d,]+)\)', head)
+            date = re.search(r'Delivered (?:on )?(.+?),? by\b', head)
+            r = next((n for n, l in enumerate(block[:45]) if TEXTREF.search(l)), None)
+            if r is None: bad += 1; continue
+            m = TEXTREF.search(block[r]); b = book_id(m.group(1))
+            if not b: unknown[m.group(1)] += 1; bad += 1; continue
+            c, v = int(m.group(2)), int(m.group(3)); w = int(m.group(4) or v)
+            if c > len(v11n[b]) or v > v11n[b][c - 1]: bad += 1; continue
+            q = r
+            while q > 0 and block[q - 1].strip(): q -= 1
+            quote = ' '.join(x.strip() for x in block[q:r + 1])
+            quote = quote[:quote.rfind('--')].strip().strip('"“”')
+            if re.search(r'Delivered|SPURGEON|Chapel|Tabernacle', quote): quote = ''
+            body = paragraphs(block[r + 1:])
+            ref = f'{NAMES[IDS.index(b)]} {c}:{v}' + (f'-{w}' if w > v else '')
+            meta = ' · '.join(x for x in (f'Sermon No. {no.group(1)}' if no else '', date.group(1).strip() if date else '') if x)
+            text = f"**{' '.join(title) or 'Sermon'}**\n\n{meta}\n\n" + (f'*{quote}* — {ref}\n\n' if quote else f'{ref}\n\n') + '\n\n'.join(body)
+            key = f'{c}:{v}' + (f'-{min(w, v11n[b][c - 1])}' if w > v else '')
+            per[b][key] = per[b][key] + '\n\n' + text if key in per[b] else text
+            ok += 1
+    REPORT.append(f'- sermons: {ok} filed under their text, {bad} without a usable text reference'
+                  + (f"; unknown book names: {dict(unknown.most_common(12))}" if unknown else ''))
+    return per
+
+
+def checkbook(raw):
+    """Faith's Checkbook: one reading a day under a 'March 1' heading."""
+    t = open(os.path.join(raw, 'ccel', 'checkbook.txt'), encoding='utf-8', errors='replace').read().replace('\r', '')
+    lines = t.split('\n'); months = [m.lower() for m in MONTHS]
+    head = re.compile(r'^\s*(' + '|'.join(MONTHS) + r')\.?\s+(\d{1,2})(?:st|nd|rd|th)?\.?\s*$', re.I)
+    hits = [(i, head.match(l)) for i, l in enumerate(lines) if head.match(l)]
+    out = {}
+    for j, (i, m) in enumerate(hits):
+        end = hits[j + 1][0] if j + 1 < len(hits) else len(lines)
+        body = paragraphs(lines[i + 1:end])
+        # stop at the scripture index if it follows the last day
+        for n, p_ in enumerate(body):
+            if re.match(r'^(INDEX|SCRIPTURE INDEX|GENESIS)\b', p_): body = body[:n]; break
+        mo = months.index(m.group(1).lower()) + 1; d = int(m.group(2))
+        key = f'{mo:02d}-{d:02d}'
+        if body and key not in out:
+            out[key] = {'d': {'title': f'{MONTHS[mo - 1]} {d}', 'ref': '', 'text': '\n\n'.join(body)}}
+    REPORT.append(f"- Faith's Checkbook: {len(out)} days")
+    return out
+
+
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+
 # ---------------------------------------------------------------- output
 def spans(per, v11n):
     """Passage commentaries store a comment under its first verse; give each the range it covers:
@@ -297,17 +455,29 @@ def write_pack(out, s, per):
     d = os.path.join(out, s['id']); os.makedirs(d, exist_ok=True)
     size = 0
     for b, data in per.items():
+        if s.get('chapters'):   # big packs: one file per chapter, <id>/<book>/<chapter>.json
+            byc = collections.defaultdict(dict)
+            for k, t in data.items(): byc[int(k.split(':')[0])][k] = t
+            os.makedirs(os.path.join(d, b), exist_ok=True)
+            for c, part in byc.items():
+                p = os.path.join(d, b, f'{c}.json')
+                json.dump(part, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                size += os.path.getsize(p)
+            continue
         p = os.path.join(d, f'{b}.json')
         json.dump(data, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         size += os.path.getsize(p)
     meta = {k: s[k] for k in ('id', 'name', 'short', 'about', 'license') if k in s}
     if s.get('credit'): meta['credit'] = s['credit']
     import datetime
+    if s.get('chapters'): meta['split'] = 'chapter'
     meta.update(books=[b for b in IDS if b in per], bytes=size, entries=sum(len(v) for v in per.values()),
                 built=datetime.date.today().isoformat())
     json.dump(meta, open(os.path.join(d, 'meta.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     with zipfile.ZipFile(os.path.join(out, f"{s['id']}.zip"), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for fn in sorted(os.listdir(d)): z.write(os.path.join(d, fn), f"{s['id']}/{fn}")
+        for root, _, files in os.walk(d):
+            for fn in sorted(files):
+                full = os.path.join(root, fn); z.write(full, f"{s['id']}/{os.path.relpath(full, d)}")
     meta['zip_bytes'] = os.path.getsize(os.path.join(out, f"{s['id']}.zip"))
     REPORT.append(f"- **{s['id']}**: {meta['entries']:,} comments in {len(meta['books'])} books, "
                   f"{size / 1e6:.1f} MB JSON, {meta['zip_bytes'] / 1e6:.1f} MB zipped")
@@ -336,13 +506,15 @@ def main():
         if only and s['id'] not in only: continue
         try:
             per = {'helloao': lambda: helloao(s['src']), 'pillar': lambda: pillar(a.raw, s['src']),
-                   'sword': lambda: sword(a.raw, s['src'], v11n), 'tdavid': lambda: tdavid(a.raw, s['src'], v11n)}[s['kind']]()
+                   'sword': lambda: sword(a.raw, s['src'], v11n), 'tdavid': lambda: tdavid(a.raw, s['src'], v11n),
+                   'ccel_sermons': lambda: ccel_sermons(a.raw, v11n)}[s['kind']]()
+            if s.get('split') == 'markers': per = split_markers(per, v11n)
         except Exception as e:
             import traceback; REPORT.append(f"- **{s['id']}** FAILED: {e!r}\n```\n{traceback.format_exc()[-1500:]}\n```"); continue
         if not per: REPORT.append(f"- **{s['id']}**: nothing imported"); continue
         if s.get('span') == 'passage': per = spans(per, v11n)
         meta, per = write_pack(a.out, s, per); metas.append(meta)
-        for b, c, v in (('john', 3, 16), ('psalms', 23, 1), ('genesis', 1, 1), ('romans', 8, 28)):
+        for b, c, v in (('john', 3, 16), ('psalms', 23, 1), ('genesis', 1, 1), ('romans', 8, 28), ('matthew', 5, 13), ('malachi', 3, 6)):
             k, t = sample(per, b, c, v)
             if t: samples.append(f"### {s['id']} · {b} {k}\n```\n{t[:900]}\n```"); break
     json.dump(metas, open(os.path.join(a.out, 'packs.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -354,6 +526,12 @@ def main():
             samples.append('### Morning and Evening · 01-01\n```\n' + json.dumps(dv.get('01-01'), ensure_ascii=False)[:1200] + '\n```')
         except Exception as e:
             REPORT.append(f'- devotional FAILED: {e!r}')
+        try:
+            cb = checkbook(a.raw)
+            json.dump(cb, open(os.path.join(os.path.dirname(a.devotional), 'faiths-checkbook.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+            samples.append("### Faith's Checkbook · 03-01\n```\n" + json.dumps(cb.get('03-01'), ensure_ascii=False)[:1200] + '\n```')
+        except Exception as e:
+            import traceback; REPORT.append(f"- Faith's Checkbook FAILED: {e!r}\n```\n{traceback.format_exc()[-1200:]}\n```")
     rep = '# Commentary build report\n\n' + '\n'.join(REPORT) + '\n\n## Samples\n\n' + '\n\n'.join(samples) + '\n'
     print(rep)
     if a.report: open(a.report, 'w', encoding='utf-8').write(rep)

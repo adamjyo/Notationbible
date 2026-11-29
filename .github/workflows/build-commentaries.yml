@@ -24,7 +24,10 @@ jobs:
           mkdir -p /tmp/raw && cd /tmp/raw
           UA='Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
           for m in TDavid SME; do curl -sSfL -A "$UA" -o $m.zip https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/$m.zip; done
-          for m in sipoole sipulpit siellicott simaclaren; do curl -sSfL -A "$UA" -o $m.zip https://www.sermonindex.net/modules/sword/$m.zip; done
+          for m in sipoole sipulpit siellicott simaclaren sispurgeon; do curl -sSfL -A "$UA" -o $m.zip https://www.sermonindex.net/modules/sword/$m.zip; done
+          # Spurgeon from CCEL: 63 volumes of sermons and Faith's Checkbook (plain text)
+          mkdir -p ccel && for n in $(seq -w 1 63); do curl -sSfL -A "$UA" -o ccel/sermons$n.txt "https://ccel.org/ccel/s/spurgeon/sermons$n/cache/sermons$n.txt" || echo "sermons$n missing"; done
+          curl -sSfL -A "$UA" -o ccel/checkbook.txt https://ccel.org/ccel/s/spurgeon/checkbook/cache/checkbook.txt
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/thefrenchpressed/pillar-commentary-data.git pillar
           (cd pillar && git sparse-checkout set --no-cone '/c/fbmeyer/*')
           # Bible versions: Javascripture's Strong's-tagged SWORD exports; eBible's WEB as the master WEB text
@@ -48,7 +51,7 @@ jobs:
         run: |
           git config user.name "notationbible-bot"; git config user.email "actions@users.noreply.github.com"
           git add docs/COMMENTARY_BUILD_REPORT.md data/devotional
-          git commit -q -m "Commentary packs: build report and Morning and Evening" && git push || echo "nothing to commit"
+          git commit -q -m "Commentary packs: build report and devotionals" && git push || echo "nothing to commit"
       - name: Publish pack data to the resources branch
         run: |
           git checkout -q --orphan resources
