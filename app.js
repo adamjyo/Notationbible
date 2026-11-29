@@ -26,7 +26,7 @@ const PRESETS = {
 const KEY = 'notationbible:v1';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
-const SET_DEFAULTS = { bn: 'on', version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
+const SET_DEFAULTS = { addr: 'trad', version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
 S.set = Object.assign({}, SET_DEFAULTS, S.set || {});
 // appearance: dark by default; 'system' follows the device (and the claude.ai viewer's theme when previewed there)
 const applyTheme = () => { document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark'; };
@@ -119,11 +119,20 @@ const plain = toks => toks.map(t => typeof t === 'string' ? t : t[0]).join('');
 const nums = t => t[1].split(' ');
 
 /* ---------- references ---------- */
-const label = (b, c, v) => `${b === 'psalms' ? 'Psalm' : BY[b]?.name || b} ${c}${v ? ':' + v : ''}`;
+const tradLabel = (b, c, v) => `${b === 'psalms' ? 'Psalm' : BY[b]?.name || b} ${c}${v ? ':' + v : ''}`;
+// Every address in the app goes through label(): "John 3:16" traditionally, "43:003:016" with Bible Numbers on.
+// c may carry a range ("3:1–21", "3:16–4:2"); v may too ("16–18").
+function bnLabel(b, c, v) {
+  const m = (String(c) + (v != null && v !== '' ? ':' + v : '')).match(/^(\d+)(?::(\d+))?(?:\s*[–-]\s*(\d+)(?::(\d+))?)?$/);
+  if (!m) return tradLabel(b, c, v);
+  const [, c1, v1, x, y] = m;
+  return bnOf(b, +c1, v1 != null ? +v1 : null) + (y != null ? '-' + p3(x) + ':' + p3(y) : x != null ? '-' + p3(x) : '');
+}
+const label = (b, c, v) => showBN() ? bnLabel(b, c, v) : tradLabel(b, c, v);
 // Treasury of Scripture Knowledge references: "b.c.v", "b.c.v-w", "b.c.v-c2.w", joined with "+"
 const useTSK = () => S.set.xrefSrc !== 'openbible' && !!M.layers.tsk;
 const tskPart = r => { const m = r.match(/^([\w-]+)\.(\d+)\.(\d+)(?:-(\d+)(?:\.(\d+))?)?$/); if (!m) return null; const [, b, c, v, x, y] = m; return { b, c, v, txt: label(b, c, v + (y ? `–${x}:${y}` : x ? `–${x}` : '')) }; };
-const tskLabel = r => r.split('+').map(tskPart).filter(Boolean).map((p, i, a) => i && p.b === a[0].b && p.c === a[0].c ? p.txt.split(':').pop() : p.txt).join(', ');
+const tskLabel = r => showBN() ? r.split('+').map(tskPart).filter(Boolean).map(p => p.txt).join('; ') : r.split('+').map(tskPart).filter(Boolean).map((p, i, a) => i && p.b === a[0].b && p.c === a[0].c ? p.txt.split(':').pop() : p.txt).join(', ');
 const tskFirst = r => { const p = tskPart(r.split('+')[0]); return p ? `${p.b}.${p.c}.${p.v}` : null; };
 // cross references of one verse as plain "b.c.v" ids (markers and inline list)
 const xrefsOf = (ch, key) => useTSK() ? [...new Set((ch.tsk[key] || []).flatMap(([, refs]) => refs.map(tskFirst)).filter(Boolean))] : ch.xr[key] || [];
@@ -173,7 +182,7 @@ const p3 = n => String(n).padStart(3, '0');
 const bnOf = (b, c, v) => { const i = BOOKS.findIndex(x => x.id === b); return i < 0 ? '' : String(i + 1).padStart(2, '0') + (c != null ? ':' + p3(c) : '') + (v != null ? ':' + p3(v) : ''); };
 // a verse range in one chapter, shortened as the standard writes it: 43:003:016-018
 const bnRange = (b, c, v1, v2) => bnOf(b, c, v1) + (v2 && v2 > v1 ? '-' + p3(v2) : '');
-const showBN = () => S.set.bn !== 'off';
+const showBN = () => S.set.addr === 'bn';
 // "43:003:016", "43:003", "43", "43:003:016-018", "43003016" (the 8-digit form) -> { b, c, v }
 function parseBN(q) {
   q = String(q).trim();
@@ -397,7 +406,7 @@ const ICON = {
 async function render() {
   const { b, c } = cur, book = BY[b];
   { const full = label(b, c), name = BY[b]?.name || '', short = SHORT[name] ? full.replace(name, SHORT[name]) : full;
-    $('#reflabel').innerHTML = `<span class="lfull">${esc(full)}</span><span class="lshort" aria-hidden="true">${esc(short)}</span>`; }
+    document.documentElement.classList.toggle('bnmode', showBN()); $('#reflabel').title = showBN() ? tradLabel(b, c) : ''; $('#reflabel').innerHTML = `<span class="lfull">${esc(full)}</span><span class="lshort" aria-hidden="true">${esc(short)}</span>`; }
   setTitle();
   chap = await loadChapter(b, c);
   if (haveTTB()) await loadTTB();
@@ -506,6 +515,7 @@ function renderMenu() {
     <hr><h4>Show</h4>
     ${LAYERS.map(l => sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '') + (l.k === 'commentary' && myCms().length ? `<div class="mi msel"><span class="lab">Showing</span>${cmSelect()}</div>` : '')).join('')}
     ${sw('markup', S.set.markup, 'Highlights &amp; markup', '')}
+    ${sw('bnaddr', showBN(), 'Bible Numbers', showBN() ? '43:003:016' : 'John 3:16')}
     ${sw('darkmode', isDark(), 'Dark mode', S.set.theme === 'system' ? 'System' : '')}
     <button class="mi" role="menuitem" id="plansbtn">${MI.plan}<span class="lab">Reading plans</span>${S.plan ? `<span class="sub">day ${Math.max(1, dayIndex(S.plan.start) + 1)}</span>` : ''}</button>
     <button class="mi" role="menuitem" id="treesbtn">${MI.tree}<span class="lab">NoteTrees</span>${Object.keys(S.trees || {}).length ? `<span class="sub">${Object.keys(S.trees).length}</span>` : ''}</button>
@@ -516,6 +526,7 @@ function closeMenu(focus) { if (menu.hidden) return; menu.hidden = true; menuBtn
 function toggleLayer(k) {
   const L = S.set.layers;
   if (k === 'markup') S.set.markup = !S.set.markup;
+  else if (k === 'bnaddr') S.set.addr = showBN() ? 'trad' : 'bn';
   else if (k === 'darkmode') { S.set.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
   else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } }
   save(); render(); renderMenu();
@@ -632,7 +643,7 @@ async function versePanel(n) {
   const cms = chap.cm.filter(x => x.s <= n && x.e >= n), sts = chap.st.filter(x => x.v === n), nts = notesFor(id);
   let h = `<div class="row"><button class="btn" data-read="${n}">${ICON.play}Read from here</button><button class="btn" data-copy="${n}">Copy</button><button class="btn" data-newnote="${n}">${ICON.note}Note</button><button class="btn rec" data-voicenote="${n}">${ICON.mic}Dictate note</button>${canEditTrees() ? `<button class="btn" data-ntopen="${n}">${MI.tree}NoteTree</button>` : ''}${treeHas(b, c, n).map(([k]) => `<button class="btn" data-tree="${esc(k)}">${MI.tree}${canEditTrees() ? 'Open' : 'View'} NoteTree ${esc(treeLabel(k).split(' ').pop())}</button>`).join('')}</div>
   <p class="quote" style="margin-top:16px">${lord(plain(toks))}</p>
-  ${showBN() ? `<p class="bnrow"><span class="bn" title="Bible Number: book, chapter, verse">${bnOf(b, c, n)}</span><button class="linkbtn" data-copybn="${bnOf(b, c, n)}">Copy</button><a class="linkbtn" href="${BN_SPEC}" target="_blank" rel="noopener">What is this?</a></p>` : ''}`;
+  ${showBN() ? `<p class="bnrow"><span class="trad">${esc(tradLabel(b, c, n))}</span><span class="bn" title="Bible Number: book, chapter, verse">${bnOf(b, c, n)}</span><button class="linkbtn" data-copybn="${bnOf(b, c, n)}">Copy number</button><a class="linkbtn" href="${BN_SPEC}" target="_blank" rel="noopener">What is this?</a></p>` : ''}`;
   if (tagged.length) h += `<h3>Words · Strong's concordance</h3><div class="words">${tagged.map(t => { const x = LEX[nums(t)[0]] || [], w = ilv[wi++] || []; return `<button data-s="${esc(t[1])}"><span class="en">${lord(t[0])}</span><span class="og ${t[1][0] === 'H' ? 'he' : 'gr'}">${esc(w[0] || t[2] || x[0] || '')}</span><span class="gl">${esc(t[1])} · ${esc(w[1] || x[1] || '')}${w[2] ? ' · ' + esc(w[2]) : ''} · ${esc(x[2] || '')}</span></button>`; }).join('')}</div>`;
   if (fns.length) h += `<h3>${isBSB() ? 'Footnotes' : 'BSB footnotes'}</h3>${fns.map((f, j) => `<div class="prose"><b>${esc(f[2] ?? f[0])}:</b> <span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('')}`;
   if (tsk.length) h += `<h3>Cross references · Treasury of Scripture Knowledge</h3><div class="tsk">${tsk.map(([ph, refs]) => `<div class="tskg"><b>${esc(ph || 'Whole verse')}</b><span>${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</span></div>`).join('')}</div><p class="hint">${TSK_CREDIT}</p>`;
@@ -729,7 +740,7 @@ async function runSearch(q) {
   if (!q) { out.innerHTML = '<p class="hint fshint">Try <b>light</b>, <b>"grace and truth"</b>, <b>jn 1:14</b> or <b>G3056</b>.</p>'; return; }
   if (/^[GH]\d{1,4}$/i.test(q)) { out.innerHTML = `<button class="goto" data-lexq="${esc(q.toUpperCase())}">Look up ${esc(q.toUpperCase())} in the lexicon<span>→</span></button>`; return; }
   const ref = parseRef(q);
-  let h = ref ? `<a class="goto" href="${hashOf(ref.b, ref.c, ref.v)}">Go to ${esc(label(ref.b, ref.c, ref.v))}${showBN() ? ` <small class="bn">${bnOf(ref.b, ref.c, ref.v)}</small>` : ''}<span>→</span></a>` : '';
+  let h = ref ? `<a class="goto" href="${hashOf(ref.b, ref.c, ref.v)}">Go to ${esc(label(ref.b, ref.c, ref.v))} <small class="bn">${esc(showBN() ? tradLabel(ref.b, ref.c, ref.v) : bnOf(ref.b, ref.c, ref.v))}</small><span>→</span></a>` : '';
   const phrase = q.match(/^"(.+)"$/)?.[1]?.toLowerCase();
   const words = phrase ? [phrase] : q.toLowerCase().split(/\s+/).filter(w => w.length > 1);
   const hits = [], token = ++searchToken;
@@ -784,7 +795,7 @@ function openSaved(filter = 'all') {
 function where(a) {
   if (/^[\w-]+\.\d+\.\d+$/.test(a)) return anchorLabel(a);
   const p = a.split(':');
-  if (p[0] === 'cm') return `Commentary, ${BY[p[2]]?.name} ${p[3]}:${p[4]}`;
+  if (p[0] === 'cm') return `Commentary, ${label(p[2], p[3], p[4])}`;
   if (p[0] === 'st') return `Study: ${studyIdx.find(s => s.id === p[1])?.title || p[1]}`;
   if (p[0] === 'fn') return `Footnote, ${anchorLabel(p[1])}`;
   if (p[0] === 'nt') return 'In a note';
@@ -1082,8 +1093,10 @@ function copyText(tg) {
   const text = parts.join(' ').replace(/\s+/g, ' ').trim();
   const vs = tg.map(t => t.a.split('.')).filter(p => p.length === 3).map(p => +p[2]);
   const p0 = tg[0].a.split('.');
-  const ref = p0.length === 3 && vs.length ? `${label(p0[0], +p0[1])}:${Math.min(...vs)}${Math.max(...vs) > Math.min(...vs) ? '–' + Math.max(...vs) : ''}` : where(tg[0].a);
-  const bn = showBN() && p0.length === 3 && vs.length ? ` · ${bnRange(p0[0], +p0[1], Math.min(...vs), Math.max(...vs))}` : '';
+  const vr = vs.length ? Math.min(...vs) + (Math.max(...vs) > Math.min(...vs) ? '–' + Math.max(...vs) : '') : '';
+  const ref = p0.length === 3 && vs.length ? label(p0[0], +p0[1], vr) : where(tg[0].a);
+  // with Bible Numbers on, the traditional address rides along so anyone can read it
+  const bn = showBN() && p0.length === 3 && vs.length ? ` · ${tradLabel(p0[0], +p0[1], vr)}` : '';
   return text ? `“${text}”\n— ${ref} (${ver().abbr})${bn}` : '';
 }
 async function doCopy(txt) {
@@ -1413,7 +1426,7 @@ function openSettings() {
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
-    <div><label>Bible Numbers</label>${seg('bn', showBN() ? 'on' : 'off', [['on', 'Show'], ['off', 'Hide']])}<p class="hint">Numeric verse addresses: John 3:16 is <b>43:003:016</b> (book : chapter : verse). Shown in a verse's panel, the chapter heading and copied verses; links like <code>#43:003:016</code> and searches for them always work. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
+    <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
     <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
   </div>
     ${creditsHTML()}`);
@@ -1443,7 +1456,7 @@ const canEditTrees = () => matchMedia('(min-width: 700px)').matches; // desktops
 let nt = null, ntTool = 'pen', ntScale = 1, ntHist = [], ntFut = [], ntSaveT;
 S.trees = S.trees || {};
 const treeKey = (b, c, f, t) => `${b}.${c}.${f}-${t}`;
-const treeLabel = k => { const [b, c, r] = k.split('.'); const [f, t] = r.split('-'); return `${label(b, c)}:${f}${t !== f ? '–' + t : ''}`; };
+const treeLabel = k => { const [b, c, r] = k.split('.'); const [f, t] = r.split('-'); return label(b, c, f + (t !== f ? '–' + t : '')); };
 const treeHas = (b, c, v) => Object.entries(S.trees).filter(([k, x]) => k.startsWith(`${b}.${c}.`) && v >= x.from && v <= x.to && (x.strokes.length || x.boxes.length));
 function openNoteTree(from, to) {
   if (!chap?.verses) return toast('Open a chapter with text first');
@@ -1833,7 +1846,7 @@ document.addEventListener('click', async e => {
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
   if (q('[data-voicenote]')) return noteEditor({ verse: +q('[data-voicenote]').dataset.voicenote, listen: true });
-  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (${ver().abbr})${showBN() ? ` · ${bnOf(chap.b, chap.c, n)}` : ''}\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
+  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (${ver().abbr})${showBN() ? ` · ${tradLabel(chap.b, chap.c, n)}` : ''}\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
   if (q('a.ref') && sheet.contains(t)) return closeSheet();
   if (q('.list a') && sheet.contains(t)) return closeSheet();
   if (q('.sref, .words [data-s]')) { const s = q('[data-s]').dataset.s; const panelV = sheet.hidden ? null : $('#sheettitle').textContent; return lexPanel(s, panelV && /:\d+$/.test(panelV) ? () => versePanel(+panelV.split(':').pop()) : null); }
@@ -2073,7 +2086,7 @@ async function openReset(token) {
 }
 
 // A small handle for support and automated tests.
-window.NotationBible = { get state() { return S; }, get account() { return ACCT; }, save, push, pull, uid, version: 1 };
+window.NotationBible = { get state() { return S; }, get account() { return ACCT; }, save, push, pull, uid, label, tskLabel, parseBN, version: 1 };
 
 /* ---------- commentary packs ---------- */
 // Big commentaries come as packs. The catalogue is packs.json on the project's "resources" branch
