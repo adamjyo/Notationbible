@@ -23,47 +23,43 @@ jobs:
           UA='Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
           OUT=$GITHUB_WORKSPACE/docs/SPURGEON_SOURCES_REPORT.md
           {
-          echo "# Spurgeon sources report"; date -u
-          echo; echo "## SermonIndex"
-          for s in spurgeon spurgeon-verse-expositions spurgeons-verse-expositions; do
-            code=$(curl -sSL -A "$UA" -o p_$s.html -w '%{http_code}' "https://www.sermonindex.net/commentary/$s/")
-            echo "### /commentary/$s/ -> $code ($(stat -c %s p_$s.html 2>/dev/null) bytes)"
-            grep -oiE '<title>[^<]*' p_$s.html | head -1
-            grep -oiE '(href|src)="[^"]*(sword|\.zip)[^"]*"' p_$s.html | sort -u | head -10
-            grep -oiE '.{0,200}(expositions|sermons|compiled|copyright).{0,200}' p_$s.html | sed 's/<[^>]*>//g' | head -6
-          done
-          echo; echo "### SermonIndex commentary index: Spurgeon entries"
-          curl -sSL -A "$UA" https://www.sermonindex.net/commentary/ | grep -oiE '.{0,80}spurgeon.{0,120}' | sed 's/<[^>]*>/ /g' | head -20
-          for n in sispurgeon spurgeon sispurgeonexp sispe sispurgeonsermons; do
-            code=$(curl -s -o $n.zip -w '%{http_code}' -A "$UA" "https://www.sermonindex.net/modules/sword/$n.zip")
-            if [ "$code" = 200 ] && unzip -tq $n.zip >/dev/null 2>&1; then echo "module $n.zip ($(stat -c %s $n.zip) bytes)"; else rm -f $n.zip; fi
-          done
-          link=$(grep -ohiE '/modules/sword/[^"]+\.zip|https?://[^"]*modules/sword/[^"]+\.zip' p_*.html | head -1)
-          if [ -n "$link" ]; then case "$link" in http*) u=$link;; *) u=https://www.sermonindex.net$link;; esac; curl -sSfL -A "$UA" -o found.zip "$u" && echo "downloaded $u ($(stat -c %s found.zip) bytes)"; fi
-          echo; echo "### module probes"
-          ls *.zip >/dev/null 2>&1 && python3 $GITHUB_WORKSPACE/scripts/probe_modules.py $GITHUB_WORKSPACE/data/tr/kjv.json *.zip
-          for z in *.zip; do echo "#### $z conf"; echo '```'; unzip -p $z 'mods.d/*' | head -40; echo '```'; done
-          echo; echo "## CCEL Spurgeon works"
-          curl -sSL -A "$UA" https://ccel.org/s/spurgeon | grep -oiE 'href="/ccel/s/spurgeon/[a-z0-9_]+[^"]*"[^>]*>[^<]{0,120}' | sort -u | head -150
-          echo; echo "## CCEL candidate files"
-          for w in checkbook matthew kingdom gospel_kingdom sermons01 sermons02 sermons10 sermons30 sermons50 sermons63; do
-            for ext in xml txt; do
-              u="https://ccel.org/ccel/s/spurgeon/$w/cache/$w.$ext"
-              code=$(curl -s -o $w.$ext -w '%{http_code}' -A "$UA" "$u")
-              echo "$w.$ext -> $code $(stat -c %s $w.$ext 2>/dev/null)"
-            done
-          done
-          for w in checkbook sermons01; do
-            [ -s $w.xml ] || continue
-            echo; echo "### $w.xml head"; echo '```'; head -c 2500 $w.xml; echo; echo '```'
-            echo "### $w.xml structure samples"; echo '```'
-            grep -oE '<div[0-9]? [^>]*>' $w.xml | head -12
-            grep -oE '<scripRef[^>]*>[^<]{0,60}' $w.xml | head -8
-            grep -oE '<h[1-4][^>]*>[^<]{0,100}' $w.xml | head -10
+          echo "# Spurgeon sources report (2)"; date -u
+          echo; echo "## CCEL XML"
+          for w in checkbook sermons01 sermons63; do
+            curl -sSfL -A "$UA" -o $w.xml "https://ccel.org/ccel/spurgeon/$w/cache/$w.xml"; echo "### $w.xml $(stat -c %s $w.xml)"
+            echo '```'; head -c 1500 $w.xml | tail -c 900; echo
+            echo '--- divs'; grep -oE '<div[0-9]? [^>]*>' $w.xml | head -8; echo "count div2: $(grep -c '<div2' $w.xml) div3: $(grep -c '<div3' $w.xml)"
+            echo '--- scripRef'; grep -oE '<scripRef[^>]*>[^<]{0,50}' $w.xml | head -6; echo "count: $(grep -c '<scripRef' $w.xml)"
+            echo '--- one entry'; python3 - $w.xml <<'PY'
+          import re, sys
+          t = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+          m = re.search(r'<div2[^>]*>.*?</div2>', t, re.S)
+          print(m.group(0)[:2500] if m else t[3000:5500])
+          PY
             echo '```'
           done
-          echo; echo "## archive.org: Gospel of the Kingdom"
-          curl -sSL -A "$UA" "https://archive.org/advancedsearch.php?q=title%3A%28gospel+of+the+kingdom%29+AND+creator%3A%28spurgeon%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&rows=10&output=json" | head -c 2000
+          echo; echo "## archive.org Gospel of the Kingdom OCR"
+          for id in cu31924029340720 gospelofkingdomp0000chsp; do
+            code=$(curl -sSL -A "$UA" -o $id.txt -w '%{http_code}' "https://archive.org/download/$id/${id}_djvu.txt")
+            echo "### $id -> $code $(stat -c %s $id.txt)"
+            echo '```'; sed -n '200,260p' $id.txt | cut -c1-160; echo '...'; grep -n -m8 -E '^ *(CHAPTER|Chapter) [IVXL]+' $id.txt | head -8; grep -n -m6 -E '^ *[0-9]+[.,] ' $id.txt | head -6; echo '```'
+          done
+          echo; echo "## SermonIndex sispurgeon: Matthew"
+          curl -sSfL -A "$UA" -o sis.zip https://www.sermonindex.net/modules/sword/sispurgeon.zip
+          python3 - <<'PY'
+          import sys, re
+          sys.path.insert(0, '/home/runner/work/Notationbible/Notationbible/scripts')
+          import os; sys.path.insert(0, os.environ['GITHUB_WORKSPACE'] + '/scripts')
+          from sword import Module, kjv_v11n
+          v = kjv_v11n(os.environ['GITHUB_WORKSPACE'] + '/data/tr/kjv.json'); m = Module('sis.zip')
+          es = [e for e in m.entries(v) if e[0] == 'matthew']
+          print('matthew entries', len(es), 'chapters', sorted({e[1] for e in es}))
+          for e in es:
+              if e[1] in (5, 16): print(e[:4], repr(re.sub(r'<[^>]+>', '', e[4])[:700])); print()
+          bks = {}
+          for e in m.entries(v): bks[e[0]] = bks.get(e[0], 0) + 1
+          print(bks)
+          PY
           } > "$OUT" 2>&1
           wc -c "$OUT"
       - name: Commit report
