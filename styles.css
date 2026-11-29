@@ -60,8 +60,8 @@ a{color:var(--accent)}
 .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:9px;text-align:left;font-size:15px}
 .mi:hover,.mi:focus-visible{background:var(--chip);outline:0}
 .mi svg{width:19px;height:19px;flex:none;color:var(--soft)}
-.mi .lab{flex:1}
-.mi kbd,.mi .sub{font:12px var(--sans);color:var(--soft)}
+.mi .lab{flex:1 0 auto;white-space:nowrap}
+.mi kbd,.mi .sub{font:12px var(--sans);color:var(--soft);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .mi kbd{border:1px solid var(--rule);border-radius:5px;padding:1px 6px}
 .mi.live svg,.mi.live .lab{color:var(--accent)}
 .sw{position:relative;width:36px;height:22px;border-radius:999px;background:var(--rule);flex:none;transition:background .15s}
