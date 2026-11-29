@@ -1860,7 +1860,30 @@
    "id": "spurgeon-morning-evening",
    "name": "Spurgeon's Morning and Evening",
    "source": "C. H. Spurgeon, Morning and Evening (1865–68), public domain, CrossWire SWORD module SME"
-  }
+  },
+  "devotionals": [
+   {
+    "id": "spurgeon-morning-evening",
+    "name": "Spurgeon's Morning and Evening",
+    "short": "Morning & Evening",
+    "slots": [
+     "m",
+     "e"
+    ],
+    "about": "A morning and an evening reading for every day of the year (1865–68).",
+    "source": "C. H. Spurgeon, Morning and Evening: Daily Readings (1865–68). Public domain, from the CrossWire SWORD module."
+   },
+   {
+    "id": "faiths-checkbook",
+    "name": "Spurgeon's Faith's Checkbook",
+    "short": "Faith's Checkbook",
+    "slots": [
+     "d"
+    ],
+    "about": "A promise of God for each day of the year, with a short comment (1888).",
+    "source": "C. H. Spurgeon, Faith's Checkbook (1888). Public domain, text from the Christian Classics Ethereal Library."
+   }
+  ]
  },
  "packed": [
   "footnotes",

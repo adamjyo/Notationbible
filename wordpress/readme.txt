@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.13.1
+Stable tag: 1.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.14.0 =
+* Spurgeon in Resources: Spurgeon's Expositions (his verse-by-verse comments as he read Scripture to his congregation, with his Matthew commentary, The Gospel of the Kingdom), and Spurgeon's Sermons (2,231 sermons from the New Park Street and Metropolitan Tabernacle Pulpit, each under the verse it preaches on, loaded a chapter at a time).
+* A second devotional: Spurgeon's Faith's Checkbook, a promise for every day of the year. Each devotional added from Resources gets its own menu item.
+* Study resources: packs split by chapter install correctly, also as private packs.
 
 = 1.13.1 =
 * Private packs: Notation Bible → Study resources can upload a pack .zip that only logged-in WordPress users can read, for a staging site behind a login. The files are kept in a hidden folder and handed out by the plugin only to logged-in users, and the reader lists the pack only for them.

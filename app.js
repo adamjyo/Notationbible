@@ -329,7 +329,7 @@ function applyMarks() {
 async function loadChapter(b, c) {
   const [t, fn, xr, cms] = await Promise.all([
     getBook(b), lay('footnotes', b), useTSK() ? lay('tsk', b) : lay('xrefs', b),
-    Promise.all((M.layers.commentary || []).filter(s => s.id === activeCm()?.id).map(s => s.books.includes(b) ? (s.url ? getJSON(`${s.url}/${b}.json`) : bookData(`commentary/${s.id}`, b)).then(d => ({ s, d })) : null)),
+    Promise.all((M.layers.commentary || []).filter(s => s.id === activeCm()?.id).map(s => s.books.includes(b) ? (s.url ? getJSON(s.split === 'chapter' ? `${s.url}/${b}/${c}.json` : `${s.url}/${b}.json`) : bookData(`commentary/${s.id}`, b)).then(d => ({ s, d })) : null)),
   ]);
   const cm = [];
   for (const x of cms) if (x?.d) for (const [r, txt] of Object.entries(x.d)) {
@@ -478,7 +478,7 @@ function renderMenu() {
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading aloud' : 'Read aloud'}</span></button>
     <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Bible studies</span></button>
-    ${M.layers.devotional && (S.set.library || []).includes(M.layers.devotional.id) ? `<button class="mi" role="menuitem" id="devobtn">${MI.devo}<span class="lab">Morning &amp; Evening</span><span class="sub">Spurgeon</span></button>` : ''}
+    ${DEVOS().filter(d => (S.set.library || []).includes(d.id)).map(d => `<button class="mi" role="menuitem" data-devo="${esc(d.id)}||">${MI.devo}<span class="lab">${esc(d.short || d.name)}</span><span class="sub">Spurgeon</span></button>`).join('')}
     <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
@@ -1706,7 +1706,7 @@ document.addEventListener('click', async e => {
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
   if (q('[data-drop]')) return storeDrop(q('[data-drop]').dataset.drop);
   if (q('[data-cmsel]')) return; // a dropdown: its change event does the work
-  if (q('[data-devo]')) { const [dd, sl] = q('[data-devo]').dataset.devo.split('|'); return openDevotional(dd, sl); }
+  if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
   if (menu.contains(t) && q('[data-cmsel]')) return; // the commentary dropdown stays open in the menu
   if (menu.contains(t)) {
@@ -1715,7 +1715,6 @@ document.addEventListener('click', async e => {
     if (q('#playbtn')) return speech.on ? stopReading() : startReading(cur.v || 1);
     if (q('#treesbtn')) return openTreesList();
     if (q('#plansbtn')) return openPlans();
-    if (q('#devobtn')) return openDevotional();
     if (q('#storebtn')) return openStore();
     if (q('#acctbtn')) return openAccount();
   } else closeMenu();
@@ -2010,7 +2009,7 @@ const mb = n => n ? `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB` : '';
 function storeItems() {
   const cms = (M.layers.commentary || []).map(c => ({ ...c, kind: 'commentary', builtin: !c.url }));
   const bibles = allVersions().map(x => ({ ...x, kind: 'bible' }));
-  const dv = M.layers.devotional ? [{ id: M.layers.devotional.id, name: M.layers.devotional.name, kind: 'devotional', about: 'A morning and an evening reading for every day of the year (1865–68).', license: 'Public domain' }] : [];
+  const dv = DEVOS().map(d => ({ ...d, kind: 'devotional', license: d.license || 'Public domain' }));
   return { cms, dv, bibles };
 }
 function openStore(focus) {
@@ -2049,21 +2048,26 @@ document.addEventListener('change', e => {
   render().then(() => { if (!menu.hidden) renderMenu(); if (v && sel.closest('#sheet')) versePanel(v); });
 });
 
-/* ---------- Spurgeon's Morning and Evening ---------- */
+/* ---------- devotionals: Spurgeon's Morning and Evening, Faith's Checkbook ---------- */
+// manifest.layers.devotionals: [{ id, name, short, about, slots: ['m', 'e'] or ['d'], source }]
+const DEVOS = () => M.layers.devotionals || (M.layers.devotional ? [{ ...M.layers.devotional, short: 'Morning & Evening', slots: ['m', 'e'] }] : []);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dayName = k => { const [m, d] = k.split('-'); return `${MONTHS[+m - 1]} ${+d}`; };
-async function openDevotional(day, slot) {
-  const d = await getJSON(`data/devotional/${M.layers.devotional?.id || 'spurgeon-morning-evening'}.json`);
-  if (!d) return toast('Morning and Evening is not in this data set');
-  const now = new Date(), keys = Object.keys(d).sort();
+const SLOT = { m: 'Morning', e: 'Evening' };
+async function openDevotional(id, day, slot) {
+  const dv = DEVOS().find(x => x.id === id) || DEVOS()[0]; if (!dv) return;
+  const d = await getJSON(`data/devotional/${dv.id}.json`);
+  if (!d) return toast(`${dv.name} is not in this data set`);
+  const now = new Date(), keys = Object.keys(d).sort(), two = (dv.slots || ['m', 'e']).length > 1;
   day = day && d[day] ? day : `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  if (!d[day]) day = keys[0];
-  slot = slot || (now.getHours() < 17 ? 'm' : 'e'); if (!d[day][slot]) slot = d[day].m ? 'm' : 'e';
+  if (!d[day]) day = keys.find(k => k >= day) || keys[0];
+  if (two) { slot = slot || (now.getHours() < 17 ? 'm' : 'e'); if (!d[day][slot]) slot = d[day].m ? 'm' : 'e'; } else slot = Object.keys(d[day])[0];
   const r = d[day][slot], i = keys.indexOf(day), prev = keys[(i - 1 + keys.length) % keys.length], next = keys[(i + 1) % keys.length];
-  openSheet(r.title || `${slot === 'm' ? 'Morning' : 'Evening'}, ${dayName(day)}`, `<div class="seg" role="group">${[['m', 'Morning'], ['e', 'Evening']].map(([k, t]) => `<button data-devo="${day}|${k}" aria-pressed="${k === slot}"${d[day][k] ? '' : ' disabled'}>${t}</button>`).join('')}</div>
-    <div class="prose devo" data-anchor="dv:${day}:${slot}">${rich(r.text)}</div>
-    <div class="row devonav"><button class="btn" data-devo="${prev}|${slot}">‹ ${esc(dayName(prev))}</button><button class="btn" data-devo="|">Today</button><button class="btn" data-devo="${next}|${slot}">${esc(dayName(next))} ›</button></div>
-    <p class="hint">C. H. Spurgeon, Morning and Evening: Daily Readings (1865–68). Public domain, from the CrossWire SWORD module.</p>`);
+  const title = two ? r.title || `${SLOT[slot]}, ${dayName(day)}` : `${dv.short || dv.name} · ${dayName(day)}`;
+  openSheet(title, `${two ? `<div class="seg" role="group">${['m', 'e'].map(k => `<button data-devo="${dv.id}|${day}|${k}" aria-pressed="${k === slot}"${d[day][k] ? '' : ' disabled'}>${SLOT[k]}</button>`).join('')}</div>` : ''}
+    <div class="prose devo" data-anchor="dv:${dv.id}:${day}:${slot}">${rich(r.text)}</div>
+    <div class="row devonav"><button class="btn" data-devo="${dv.id}|${prev}|${two ? slot : ''}">‹ ${esc(dayName(prev))}</button><button class="btn" data-devo="${dv.id}||">Today</button><button class="btn" data-devo="${dv.id}|${next}|${two ? slot : ''}">${esc(dayName(next))} ›</button></div>
+    <p class="hint">${esc(dv.source || '')}</p>`);
   $('#sheetbody').scrollTop = 0;
 }
 

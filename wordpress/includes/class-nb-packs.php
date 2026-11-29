@@ -80,6 +80,29 @@ class NB_Packs {
 		}
 	}
 
+	/**
+	 * Keep only a pack's own files: <book>.json at the top, and for big packs split by chapter,
+	 * <book>/<chapter>.json. Everything else in the unzipped folder is deleted.
+	 */
+	private static function clean( $src ) {
+		global $wp_filesystem;
+		foreach ( (array) scandir( $src ) as $f ) {
+			if ( '.' === $f || '..' === $f ) {
+				continue;
+			}
+			$path = $src . '/' . $f;
+			if ( is_dir( $path ) && preg_match( '/^[a-z0-9-]+$/', $f ) ) {
+				foreach ( (array) scandir( $path ) as $g ) {
+					if ( '.' !== $g && '..' !== $g && ! preg_match( '/^\d{1,3}\.json$/', $g ) ) {
+						$wp_filesystem->delete( $path . '/' . $g, true );
+					}
+				}
+			} elseif ( is_dir( $path ) || ! preg_match( '/^[a-z0-9-]+\.json$/', $f ) ) {
+				$wp_filesystem->delete( $path, true );
+			}
+		}
+	}
+
 	/** Serve /nb-private-pack/<id>/<file>.json to logged-in users only. */
 	public static function serve_private() {
 		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched against a strict pattern below
@@ -88,7 +111,7 @@ class NB_Packs {
 			return;
 		}
 		nocache_headers();
-		if ( ! preg_match( '#^([a-z0-9-]+)/([a-z0-9-]+)\.json$#', substr( $path, strlen( $base ) ), $m ) ) {
+		if ( ! preg_match( '#^([a-z0-9-]+)/([a-z0-9-]+(?:/\d{1,3})?)\.json$#', substr( $path, strlen( $base ) ), $m ) ) {
 			status_header( 404 );
 			exit;
 		}
@@ -143,11 +166,7 @@ class NB_Packs {
 			$wp_filesystem->delete( $stage, true );
 			return new WP_Error( 'nb_pack', 'That zip is not a Notation Bible pack (no meta.json with an id and books).' );
 		}
-		foreach ( (array) scandir( $src ) as $f ) {
-			if ( '.' !== $f && '..' !== $f && ! preg_match( '/^[a-z0-9-]+\.json$/', $f ) ) {
-				$wp_filesystem->delete( $src . '/' . $f, true );
-			}
-		}
+		self::clean( $src );
 		$dest = self::priv_dir( $id );
 		if ( is_dir( $dest ) ) {
 			$wp_filesystem->delete( $dest, true );
@@ -210,7 +229,7 @@ class NB_Packs {
 				continue;
 			}
 			$row = array( 'url' => self::url( $id ) );
-			foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books' ) as $k ) {
+			foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books', 'split' ) as $k ) {
 				if ( isset( $m[ $k ] ) ) {
 					$row[ $k ] = $m[ $k ];
 				}
@@ -221,7 +240,7 @@ class NB_Packs {
 		if ( is_user_logged_in() ) {
 			foreach ( self::priv()['packs'] as $id => $m ) {
 				$row = array( 'url' => home_url( '/' . self::ROUTE . '/' . $id ), 'private' => true );
-				foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books', 'strongs' ) as $k ) {
+				foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books', 'strongs', 'split' ) as $k ) {
 					if ( isset( $m[ $k ] ) ) {
 						$row[ $k ] = $m[ $k ];
 					}
@@ -276,12 +295,7 @@ class NB_Packs {
 			$wp_filesystem->delete( $stage, true );
 			return new WP_Error( 'nb_pack', 'The download was not a Notation Bible pack.' );
 		}
-		// keep only the pack's own JSON files
-		foreach ( (array) scandir( $src ) as $f ) {
-			if ( '.' !== $f && '..' !== $f && ! preg_match( '/^[a-z0-9-]+\.json$/', $f ) ) {
-				$wp_filesystem->delete( $src . '/' . $f, true );
-			}
-		}
+		self::clean( $src ); // keep only the pack's own JSON files
 		$dest = self::dir( $id );
 		if ( is_dir( $dest ) ) {
 			$wp_filesystem->delete( $dest, true );
