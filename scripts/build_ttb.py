@@ -26,7 +26,7 @@ SLUG = {b: b for b in IDS}
 SLUG['psalms'] = 'psalm'
 
 # "John 10:1-10", "Genesis 1:1-2:3", "Psalm 23", "1 Corinthians 13"
-PASSAGE = re.compile(r'^\s*([1-3]?\s?[A-Za-z]+(?: of [A-Za-z]+)?)\s+(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?')
+PASSAGE = re.compile(r'^\s*([1-3]?\s?[A-Za-z]+(?: of [A-Za-z]+)?)\s+(\d+|Intro(?: \(cont\.\))?)(?::(\d+))?(?:\s*[-–—]\s*(?:[1-3]?\s?[A-Za-z]+\s+)?(\d+)(?::(\d+))?)?')
 
 
 def get(url):
@@ -42,6 +42,8 @@ def get(url):
 def parse(title, book):
     m = PASSAGE.match(title or '')
     if not m or book_id(m.group(1)) != book: return None
+    if m.group(2).startswith('Intro'):          # "Ruth Intro", "Ruth Intro—1:9": the start of chapter 1
+        return (1, 0, 1, 0) if not m.group(4) else (1, 0, int(m.group(4)), int(m.group(5) or 0))
     c, v = int(m.group(2)), int(m.group(3) or 0)
     a, b2 = m.group(4), m.group(5)
     if b2: c2, v2 = int(a), int(b2)          # 1:1-2:3
@@ -58,6 +60,8 @@ def main():
     for b in IDS:
         try:
             d = get(f'{BASE}/api/series-episodes?showId={SHOW_ID}&slug={SLUG[b]}')
+            if not (d or {}).get('episodes') and b == 'psalms':
+                d = get(f'{BASE}/api/series-episodes?showId={SHOW_ID}&slug=psalms')
         except Exception as e:
             rep.append(f'- {b}: failed ({e})'); continue
         if b == 'genesis': rep.append(f'- response keys for genesis: {list(d)[:12] if isinstance(d, dict) else type(d).__name__}')
