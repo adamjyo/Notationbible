@@ -437,7 +437,7 @@ function renderMenu() {
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading aloud' : 'Read aloud'}</span></button>
     <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Bible studies</span></button>
     ${M.layers.devotional && (S.set.library || []).includes(M.layers.devotional.id) ? `<button class="mi" role="menuitem" id="devobtn">${MI.devo}<span class="lab">Morning &amp; Evening</span><span class="sub">Spurgeon</span></button>` : ''}
-    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Store</span><span class="sub">free commentaries &amp; devotionals</span></button>
+    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Resources</span><span class="sub">free commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
     ${LAYERS.map(l => sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '') + (l.k === 'commentary' && myCms().length ? `<div class="mi msel"><span class="lab">Showing</span>${cmSelect()}</div>` : '')).join('')}
@@ -557,7 +557,7 @@ function commentaryBlock(b, n, cms) {
   const a = activeCm(); if (!a) return '';
   const here = cms.filter(x => x.src.id === a.id);
   return `<h3 class="cmrow">Commentary ${cmSelect()}</h3>${here.length ? here.map(x => cmBody(b, x)).join('') : `<p class="hint">${esc(a.name)} has no comment on this verse${a.books.includes(b) ? '' : ` or on ${esc(BY[b].name)}`}.</p>`}
-    <p class="hint"><button class="linkbtn" data-store>More commentaries in the Store</button></p>`;
+    <p class="hint"><button class="linkbtn" data-store>More commentaries in Resources</button></p>`;
 }
 async function versePanel(n) {
   if (!chap?.verses) return;
@@ -1276,7 +1276,7 @@ function openSettings() {
     ${LAYERS.map(l => `<div class="lrow"><span>${l.name}</span><small>${l.help}</small>${seg('layer:' + l.k, L[l.k], l.modes.map(m => [m, l.labels[m]]))}</div>`).join('')}
     <div><label>Appearance</label>${seg('theme', S.set.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']])}</div>
     ${(M.layers.translations || []).length ? `<div><label>Compare with</label>${seg('compareTr', S.set.compareTr, M.layers.translations.map(t => [t.id, t.abbr]))}<p class="hint">${esc(trName(S.set.compareTr)?.name || '')}. Turn on with the Compare layer.</p></div>` : ''}
-    ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store>Get more in the Store</button></p></div>` : ''}
+    ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store>Get more in Resources</button></p></div>` : ''}
     ${M.layers.tsk ? `<div><label>Cross references from</label>${seg('xrefSrc', useTSK() ? 'tsk' : 'openbible', [['tsk', 'Treasury of Scripture Knowledge'], ['openbible', 'OpenBible.info']])}<p class="hint">${useTSK() ? 'Grouped by the words in the verse they explain.' : 'A single list, ranked by readers’ votes.'}</p></div>` : ''}
     <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
@@ -1941,7 +1941,7 @@ window.NotationBible = { get state() { return S; }, get account() { return ACCT;
 /* ---------- commentary packs ---------- */
 // Big commentaries come as packs. The catalogue is packs.json on the project's "resources" branch
 // (manifest.packsBase); on WordPress, packs the site has installed (NB_CONFIG.packs) are read from
-// the site instead of GitHub. Readers add the ones they want to their library from the Store.
+// the site instead of GitHub. Readers add the ones they want to their library from Resources.
 async function loadPacks() {
   const site = window.NB_CONFIG && Array.isArray(window.NB_CONFIG.packs) ? window.NB_CONFIG.packs : [];
   const idx = M.packsBase ? await getJSON(M.packsBase + 'packs.json') : null;
@@ -1954,7 +1954,7 @@ async function loadPacks() {
   if (!Array.isArray(S.set.library)) S.set.library = ['jfb'];
 }
 
-/* ---------- Store: free commentaries and devotionals for the reader's library ---------- */
+/* ---------- Resources (the store): free commentaries and devotionals for the reader's library ---------- */
 const mb = n => n ? `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB` : '';
 function storeItems() {
   const cms = (M.layers.commentary || []).map(c => ({ ...c, kind: 'commentary', builtin: !c.url }));
@@ -1966,10 +1966,10 @@ function openStore() {
   const card = x => { const got = lib.has(x.id);
     return `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.about || '')}</span><small>${[x.books ? `${x.books.length} book${x.books.length === 1 ? '' : 's'}` : '', x.license, x.zip_bytes ? mb(x.zip_bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
       ${got ? `<span class="sgot">${x.id === 'jfb' ? 'Included' : 'In your library'}${x.id === 'jfb' ? '' : `<button class="linkbtn" data-drop="${esc(x.id)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">Free</button>`}</li>`; };
-  openSheet('Store', `<p class="hint" style="margin-top:0">Everything here is free. Tap <b>Free</b> to add it to your library; commentaries then appear in the Commentary list and devotionals in the menu.</p>
+  openSheet('Resources', `<p class="hint" style="margin-top:0">Everything here is free. Tap <b>Free</b> to add it to your library; commentaries then appear in the Commentary list and devotionals in the menu.</p>
     <h3>Commentaries</h3><ul class="store">${cms.map(card).join('')}</ul>
     ${dv.length ? `<h3>Devotionals</h3><ul class="store">${dv.map(card).join('')}</ul>` : ''}
-    ${M.packsBase && !cms.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open the Store again.</p>' : ''}`);
+    ${M.packsBase && !cms.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open Resources again.</p>' : ''}`);
 }
 function storeGet(id) {
   const { cms, dv } = storeItems(), x = [...cms, ...dv].find(i => i.id === id); if (!x) return;
