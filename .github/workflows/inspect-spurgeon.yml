@@ -1,0 +1,72 @@
+# Finds sources for Spurgeon's Verse Expositions, sermons, Faith's Checkbook and his Matthew
+# commentary on GitHub's servers and commits docs/SPURGEON_SOURCES_REPORT.md.
+name: Inspect Spurgeon sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/initial-reader]
+    paths: ['.github/workflows/inspect-spurgeon.yml']
+permissions:
+  contents: write
+concurrency: { group: inspect-spurgeon, cancel-in-progress: true }
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/initial-reader }
+      - name: Probe
+        run: |
+          set +e
+          mkdir -p /tmp/s && cd /tmp/s
+          UA='Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
+          OUT=$GITHUB_WORKSPACE/docs/SPURGEON_SOURCES_REPORT.md
+          {
+          echo "# Spurgeon sources report"; date -u
+          echo; echo "## SermonIndex"
+          for s in spurgeon spurgeon-verse-expositions spurgeons-verse-expositions; do
+            code=$(curl -sSL -A "$UA" -o p_$s.html -w '%{http_code}' "https://www.sermonindex.net/commentary/$s/")
+            echo "### /commentary/$s/ -> $code ($(stat -c %s p_$s.html 2>/dev/null) bytes)"
+            grep -oiE '<title>[^<]*' p_$s.html | head -1
+            grep -oiE '(href|src)="[^"]*(sword|\.zip)[^"]*"' p_$s.html | sort -u | head -10
+            grep -oiE '.{0,200}(expositions|sermons|compiled|copyright).{0,200}' p_$s.html | sed 's/<[^>]*>//g' | head -6
+          done
+          echo; echo "### SermonIndex commentary index: Spurgeon entries"
+          curl -sSL -A "$UA" https://www.sermonindex.net/commentary/ | grep -oiE '.{0,80}spurgeon.{0,120}' | sed 's/<[^>]*>/ /g' | head -20
+          for n in sispurgeon spurgeon sispurgeonexp sispe sispurgeonsermons; do
+            code=$(curl -s -o $n.zip -w '%{http_code}' -A "$UA" "https://www.sermonindex.net/modules/sword/$n.zip")
+            if [ "$code" = 200 ] && unzip -tq $n.zip >/dev/null 2>&1; then echo "module $n.zip ($(stat -c %s $n.zip) bytes)"; else rm -f $n.zip; fi
+          done
+          link=$(grep -ohiE '/modules/sword/[^"]+\.zip|https?://[^"]*modules/sword/[^"]+\.zip' p_*.html | head -1)
+          if [ -n "$link" ]; then case "$link" in http*) u=$link;; *) u=https://www.sermonindex.net$link;; esac; curl -sSfL -A "$UA" -o found.zip "$u" && echo "downloaded $u ($(stat -c %s found.zip) bytes)"; fi
+          echo; echo "### module probes"
+          ls *.zip >/dev/null 2>&1 && python3 $GITHUB_WORKSPACE/scripts/probe_modules.py $GITHUB_WORKSPACE/data/tr/kjv.json *.zip
+          for z in *.zip; do echo "#### $z conf"; echo '```'; unzip -p $z 'mods.d/*' | head -40; echo '```'; done
+          echo; echo "## CCEL Spurgeon works"
+          curl -sSL -A "$UA" https://ccel.org/s/spurgeon | grep -oiE 'href="/ccel/s/spurgeon/[a-z0-9_]+[^"]*"[^>]*>[^<]{0,120}' | sort -u | head -150
+          echo; echo "## CCEL candidate files"
+          for w in checkbook matthew kingdom gospel_kingdom sermons01 sermons02 sermons10 sermons30 sermons50 sermons63; do
+            for ext in xml txt; do
+              u="https://ccel.org/ccel/s/spurgeon/$w/cache/$w.$ext"
+              code=$(curl -s -o $w.$ext -w '%{http_code}' -A "$UA" "$u")
+              echo "$w.$ext -> $code $(stat -c %s $w.$ext 2>/dev/null)"
+            done
+          done
+          for w in checkbook sermons01; do
+            [ -s $w.xml ] || continue
+            echo; echo "### $w.xml head"; echo '```'; head -c 2500 $w.xml; echo; echo '```'
+            echo "### $w.xml structure samples"; echo '```'
+            grep -oE '<div[0-9]? [^>]*>' $w.xml | head -12
+            grep -oE '<scripRef[^>]*>[^<]{0,60}' $w.xml | head -8
+            grep -oE '<h[1-4][^>]*>[^<]{0,100}' $w.xml | head -10
+            echo '```'
+          done
+          echo; echo "## archive.org: Gospel of the Kingdom"
+          curl -sSL -A "$UA" "https://archive.org/advancedsearch.php?q=title%3A%28gospel+of+the+kingdom%29+AND+creator%3A%28spurgeon%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&rows=10&output=json" | head -c 2000
+          } > "$OUT" 2>&1
+          wc -c "$OUT"
+      - name: Commit report
+        run: |
+          git config user.name "notationbible-bot"; git config user.email "actions@users.noreply.github.com"
+          git add docs/SPURGEON_SOURCES_REPORT.md && git commit -q -m "Spurgeon sources report" && git push || echo "nothing to commit"
