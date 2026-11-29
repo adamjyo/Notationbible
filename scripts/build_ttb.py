@@ -60,8 +60,11 @@ def main():
             d = get(f'{BASE}/api/series-episodes?showId={SHOW_ID}&slug={SLUG[b]}')
         except Exception as e:
             rep.append(f'- {b}: failed ({e})'); continue
+        if b == 'genesis': rep.append(f'- response keys for genesis: {list(d)[:12] if isinstance(d, dict) else type(d).__name__}')
         rows = []
-        for ep in d.get('episodes', []):
+        eps = (d.get('episodes') if isinstance(d, dict) else d) or []
+        if not eps: rep.append(f'- {b}: no episodes'); continue
+        for ep in eps:
             m = re.search(r'/listen/(.+-(\d+))\.html$', ep.get('url', ''))
             if not m: continue
             p = parse(ep.get('title', ''), b)
