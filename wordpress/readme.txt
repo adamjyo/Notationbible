@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.14.0
+Stable tag: 1.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.15.0 =
+* Thru the Bible with Dr. J. Vernon McGee, in Resources under Audio: once added, the radio episodes that teach a chapter show under its heading (and on a verse's panel) and play in a small player, straight from Thru the Bible's own podcast feed, with a link to the episode on OnePlace. About 1,280 episodes; the index is rebuilt weekly.
+* Settings → Credits: every translator, author, editor, data source and font the app uses, with licences and links.
 
 = 1.14.0 =
 * Spurgeon in Resources: Spurgeon's Expositions (his verse-by-verse comments as he read Scripture to his congregation, with his Matthew commentary, The Gospel of the Kingdom), and Spurgeon's Sermons (2,231 sermons from the New Park Street and Metropolitan Tabernacle Pulpit, each under the verse it preaches on, loaded a chapter at a time).

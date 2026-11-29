@@ -381,12 +381,13 @@ async function render() {
     $('#reflabel').innerHTML = `<span class="lfull">${esc(full)}</span><span class="lshort" aria-hidden="true">${esc(short)}</span>`; }
   setTitle();
   chap = await loadChapter(b, c);
+  if (haveTTB()) await loadTTB();
   const L = S.set.layers;
   const pr = prevOf(b, c), nx = nextOf(b, c);
   $('#pprev').textContent = pr ? '← ' + label(pr.b, pr.c) : ''; $('#pprev').href = pr ? hashOf(pr.b, pr.c) : '#';
   $('#pnext').textContent = nx ? label(nx.b, nx.c) + ' →' : ''; $('#pnext').href = nx ? hashOf(nx.b, nx.c) : '#';
   const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${myVersions().length > 1 ? ` <span class="cver">${esc(ver().abbr)}</span>` : ''}</p></header>` +
-    (M.demoNote ? `<p class="sample">${esc(M.demoNote)}</p>` : '') + (M.sample ? `<p class="sample">Preview data: a few sample chapters with hand-entered Strong's tags. Footnotes, commentary and the study here are samples; the import scripts bring in the full BSB and real sources.</p>` : '');
+    ttbBar(b, c) + (M.demoNote ? `<p class="sample">${esc(M.demoNote)}</p>` : '') + (M.sample ? `<p class="sample">Preview data: a few sample chapters with hand-entered Strong's tags. Footnotes, commentary and the study here are samples; the import scripts bring in the full BSB and real sources.</p>` : '');
   if (!chap.verses) {
     const have = Object.entries(M.books).flatMap(([bk, chs]) => Object.keys(chs).map(ch => `<a href="${hashOf(bk, ch)}">${label(bk, ch)}</a>`));
     reader.className = 'reader';
@@ -469,6 +470,8 @@ const MI = {
   plan: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13.5l2.2 2.2L16 12"/></svg>',
   tree: '<svg viewBox="0 0 24 24"><rect x="7.5" y="4" width="9" height="12" rx="1"/><path d="M3 8c2 0 3 1 4.5 2M21 8c-2 0-3 1-4.5 2M3 15c1.5 0 3-.5 4.5-1.5M21 15c-1.5 0-3-.5-4.5-1.5"/></svg>',
   store: '<svg viewBox="0 0 24 24"><path d="M4.5 8.5h15l-1.2 11h-12.6z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></svg>',
+  listen: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="14.5" width="4" height="6" rx="1.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
   devo: '<svg viewBox="0 0 24 24"><path d="M3.5 17.5h17M7 17.5a5 5 0 0 1 10 0M12 6.5V4M5.6 9.6 4 8M18.4 9.6 20 8"/></svg>',
   set: '<svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></svg>',
 };
@@ -615,6 +618,7 @@ async function versePanel(n) {
   if (tsk.length) h += `<h3>Cross references · Treasury of Scripture Knowledge</h3><div class="tsk">${tsk.map(([ph, refs]) => `<div class="tskg"><b>${esc(ph || 'Whole verse')}</b><span>${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</span></div>`).join('')}</div><p class="hint">${TSK_CREDIT}</p>`;
   else if (xrs.length) h += `<h3>Cross references</h3><ul class="list">${xrs.map(r => `<li><a href="${hashOf(...r.split('.'))}"><b>${esc(anchorLabel(r))}</b><span class="xprev" data-ref="${r}"></span></a></li>`).join('')}</ul>`;
   if (myCms().length) h += commentaryBlock(b, n, cms);
+  if (haveTTB()) { const eps = ttbFor(b, c, n); if (eps.length) h += `<h3>Listen · Dr. J. Vernon McGee</h3><div class="chips">${eps.map(ttbChip).join('')}</div>`; }
   if (sts.length) h += sts.map(x => `<h3>Study · ${esc(x.d.title)}</h3><div class="prose"><b>${esc(x.sec.heading)}</b><div data-anchor="${x.anchor}">${rich(x.sec.body)}</div></div><button class="btn" data-study="${x.s.id}">Open the full study</button>`).join('');
   h += `<div id="vpx" data-b="${b}" data-c="${c}" data-v="${n}"></div>`;
   if (nts.length) h += `<h3>My notes</h3>${nts.map(g => `<div class="ib mynote" style="margin-left:0;--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('')}`;
@@ -1308,6 +1312,63 @@ $('#aprev').onclick = () => jump(-1); $('#anext').onclick = () => jump(1);
 $('#arate').onchange = e => { S.set.rate = +e.target.value; save(); if (speech.on) jump(0); };
 
 /* ---------- settings ---------- */
+/* ---------- Credits: every author, text and data source the app uses ---------- */
+const VIA = {
+  helloao: ['HelloAO Free Use Bible API', 'https://bible.helloao.org'],
+  crosswire: ['CrossWire Bible Society SWORD modules', 'https://crosswire.org/sword/'],
+  sermonindex: ['SermonIndex.net', 'https://www.sermonindex.net/commentary/'],
+  ccel: ['Christian Classics Ethereal Library', 'https://ccel.org'],
+  pillar: ['pillar-commentary-data (MIT licence)', 'https://github.com/thefrenchpressed/pillar-commentary-data'],
+};
+const CM_VIA = { jfb: 'helloao', 'matthew-henry': 'helloao', tyndale: 'helloao', calvin: 'helloao', gill: 'helloao', barnes: 'helloao', geneva: 'helloao',
+  meyer: 'pillar', 'treasury-of-david': 'crosswire', 'spurgeon-expositions': 'sermonindex', poole: 'sermonindex', pulpit: 'sermonindex',
+  ellicott: 'sermonindex', maclaren: 'sermonindex', 'spurgeon-sermons': 'ccel' };
+// every commentary pack, so Credits are complete even when the catalogue cannot be reached
+const PACK_CREDITS = {"matthew-henry": {"name": "Matthew Henry", "about": "Commentary on the Whole Bible (1706–21). Warm, devotional and practical.", "license": "Public domain"}, "tyndale": {"name": "Tyndale Open Study Notes", "about": "Modern study-Bible notes.", "license": "CC BY-SA 4.0", "credit": "Tyndale Open Study Notes © 2022 Tyndale House Publishers, licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Free at tyndaleopenresources.com."}, "calvin": {"name": "John Calvin", "about": "Calvin's Commentaries (1540s–1560s), on the books he wrote about.", "license": "Public domain"}, "gill": {"name": "John Gill", "about": "Exposition of the Entire Bible (1746–63). A Baptist scholar's verse-by-verse commentary, rich in Hebrew, Greek and rabbinic learning.", "license": "Public domain"}, "barnes": {"name": "Barnes' Notes", "about": "Albert Barnes, Notes on the New Testament (1832–51). Plain and clear.", "license": "Public domain"}, "geneva": {"name": "Geneva Bible Notes (1599)", "about": "The marginal notes of the 1599 Geneva Bible.", "license": "Public domain"}, "meyer": {"name": "F. B. Meyer", "about": "Through the Bible Day by Day (1914–18). Short devotional readings.", "license": "Public domain"}, "treasury-of-david": {"name": "Spurgeon's Treasury of David", "about": "C. H. Spurgeon's exposition of the Psalms (1869–85).", "license": "Public domain"}, "spurgeon-expositions": {"name": "Spurgeon's Expositions", "about": "C. H. Spurgeon's comments as he read Scripture aloud to his congregation, verse by verse, with his commentary on Matthew, The Gospel of the Kingdom (1893). Compiled by SermonIndex.", "license": "Public domain"}, "spurgeon-sermons": {"name": "Spurgeon's Sermons", "about": "The New Park Street and Metropolitan Tabernacle Pulpit (1855–1917): every sermon, under the verse it preaches on. Text from CCEL.", "license": "Public domain"}, "poole": {"name": "Matthew Poole", "about": "Annotations upon the Holy Bible (1683–85).", "license": "Public domain"}, "pulpit": {"name": "Pulpit Commentary", "about": "The Pulpit Commentary (1880–1919), exposition.", "license": "Public domain"}, "ellicott": {"name": "Ellicott's Commentary", "about": "Commentary for English Readers (1878–84).", "license": "Public domain"}, "maclaren": {"name": "MacLaren's Expositions", "about": "Alexander MacLaren, Expositions of Holy Scripture (1904–10): sermons on passages.", "license": "Public domain"}};
+const DV_VIA = { 'spurgeon-morning-evening': 'crosswire', 'faiths-checkbook': 'ccel' };
+const ext = (t, u) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+const via = k => VIA[k] ? ` Text via ${ext(...VIA[k])}.` : '';
+function creditsHTML() {
+  const li = (name, body) => `<li><b>${esc(name)}</b> ${body}</li>`;
+  const grp = (title, items) => items.length ? `<h4>${title}</h4><ul class="credits">${items.join('')}</ul>` : '';
+  const versions = typeof allVersions === 'function' ? allVersions().filter(v => v.id !== 'bsb') : [];
+  const have = new Set((M.layers.commentary || []).map(c => c.id));
+  const cms = [...(M.layers.commentary || []), ...Object.entries(PACK_CREDITS).filter(([id]) => !have.has(id)).map(([id, c]) => ({ id, ...c }))];
+  return `<details class="creditsbox" id="credits"><summary><h3>Credits</h3></summary>
+  <p class="hint">Notation Bible is built on the work of many people. Thank you to every translator, author, editor and project below.</p>
+  ${grp('The Bible', [
+    li('Berean Standard Bible (BSB)', `The Holy Bible, Berean Standard Bible, BSB, is produced in cooperation with Bible Hub, Discovery Bible, OpenBible.com and the Berean Bible Translation Committee. Dedicated to the public domain on April 30, 2023. Text, headings, footnotes and the interlinear translation tables from ${ext('BereanBible.com', 'https://berean.bible')}.`),
+    ...versions.map(v => li(v.name, esc(v.credit || v.license || ''))),
+  ])}
+  ${grp('Original languages', [
+    li('Greek and Hebrew lexicons', `STEPBible.org brief lexicons (TBESG, TBESH) by Tyndale House, Cambridge, licensed ${ext('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')}. ${ext('stepbible.org', 'https://www.stepbible.org')}`),
+    li("Strong's numbers", 'James Strong, Exhaustive Concordance of the Bible (1890), public domain.'),
+  ])}
+  ${grp('Cross references', [
+    li('Treasury of Scripture Knowledge', `Compiled in the 19th century (R. A. Torrey edition), public domain; matched phrase by phrase to the BSB by ${ext('CrossReferences.org', 'https://github.com/CrossReferences-org/bible-cross-references')}, licensed CC BY 4.0.`),
+    li('OpenBible.info cross references', `By ${ext('OpenBible.info', 'https://www.openbible.info/labs/cross-references/')}, licensed CC BY.`),
+  ])}
+  ${grp('Commentaries', cms.map(c => li(c.name, `${esc(c.about || '')} ${esc(c.credit || c.license || '')}.${via(CM_VIA[c.id])}`.replace(/\.\./g, '.'))))}
+  ${grp('Devotionals', DEVOS().map(d => li(d.name, `${esc(d.about || '')} Public domain.${via(DV_VIA[d.id])}`)))}
+  ${M.ttb ? grp('Audio', [li('Thru the Bible with Dr. J. Vernon McGee', `© Thru the Bible Radio Network, ${ext('ttb.org', 'https://ttb.org')}. Episodes are listed by ${ext('OnePlace', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/')} and play from Thru the Bible's own podcast feed; nothing is copied. The way to list them follows ${ext('optio50/Thru-The-Bible', 'https://github.com/optio50/Thru-The-Bible')}.`)]) : ''}
+  ${grp('Study tools', [
+    li("Easton's Bible Dictionary", `M. G. Easton (1897), public domain; data from ${ext('eastons-bible-dictionary-json', 'https://github.com/garydavenport73/eastons-bible-dictionary-json')} (MIT licence).`),
+    li("Nave's Topical Bible and Torrey's New Topical Textbook", `Orville J. Nave (1896) and R. A. Torrey (1897), public domain; data from ${ext('topical-bible-search', 'https://github.com/j86schroeder/topical-bible-search')} (MIT licence).`),
+    li('Bible places', `${ext('OpenBible.info Bible Geocoding Data', 'https://github.com/openbibleinfo/Bible-Geocoding-Data')}, licensed CC BY 4.0.`),
+    li('Parallel texts (KJV, ASV, WEB, YLT)', `Public domain; text via ${ext('scrollmapper/bible_databases', 'https://github.com/scrollmapper/bible_databases')} (MIT licence).`),
+  ])}
+  ${grp('Fonts', [
+    li('Source Serif 4 and Source Sans 3', 'Frank Grießhammer and Paul D. Hunt for Adobe.'),
+    li('IBM Plex Sans', 'Mike Abbink and Bold Monday for IBM.'),
+    li('Gentium Book Plus', 'Victor Gaultney and SIL International.'),
+    li('Noto Serif Hebrew', 'Google.'),
+    li('Architects Daughter', 'Kimberly Geswein.'),
+    li('Caveat', 'Impallari Type.'),
+    `<li class="hint">All under the SIL Open Font License 1.1, served by Google Fonts.</li>`,
+  ])}
+  ${grp('Collections that made the texts available', Object.values(VIA).map(([t, u]) => `<li>${ext(t, u)}</li>`))}
+  </details>`;
+}
 function openSettings() {
   const L = S.set.layers;
   const preset = Object.entries(PRESETS).find(([, p]) => LAYERS.every(l => p[l.k] === L[l.k]))?.[0];
@@ -1330,8 +1391,9 @@ function openSettings() {
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
-    <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Cross references: ${TSK_CREDIT} OpenBible.info (CC BY). Lexicon from STEPBible (CC BY 4.0).</p>
-  </div>`);
+    <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
+  </div>
+    ${creditsHTML()}`);
   $('#sz').oninput = e => { S.set.size = +e.target.value; $('#szo').textContent = S.set.size + 'px'; reader.style.setProperty('--size', S.set.size + 'px'); save(); };
   $('#voice').onchange = e => { S.set.voice = e.target.value; save(); };
   $('#bver').onchange = e => setVersion(e.target.value, true);
@@ -1706,6 +1768,8 @@ document.addEventListener('click', async e => {
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
   if (q('[data-drop]')) return storeDrop(q('[data-drop]').dataset.drop);
   if (q('[data-cmsel]')) return; // a dropdown: its change event does the work
+  if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
+  if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
   if (menu.contains(t) && q('[data-cmsel]')) return; // the commentary dropdown stays open in the menu
@@ -2010,10 +2074,11 @@ function storeItems() {
   const cms = (M.layers.commentary || []).map(c => ({ ...c, kind: 'commentary', builtin: !c.url }));
   const bibles = allVersions().map(x => ({ ...x, kind: 'bible' }));
   const dv = DEVOS().map(d => ({ ...d, kind: 'devotional', license: d.license || 'Public domain' }));
-  return { cms, dv, bibles };
+  const audio = M.ttb ? [{ id: 'ttb', kind: 'audio', name: M.ttb.name, about: M.ttb.about, license: M.ttb.license }] : [];
+  return { cms, dv, bibles, audio };
 }
 function openStore(focus) {
-  const { cms, dv, bibles } = storeItems(), lib = new Set(S.set.library || ['jfb']);
+  const { cms, dv, bibles, audio } = storeItems(), lib = new Set(S.set.library || ['jfb']);
   const card = x => { const got = x.builtin && x.kind === 'bible' || lib.has(x.id), incl = x.id === 'jfb' || x.kind === 'bible' && x.builtin;
     return `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.about || '')}</span><small>${[x.books ? `${x.books.length} book${x.books.length === 1 ? '' : 's'}` : '', x.license, x.zip_bytes ? mb(x.zip_bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
       ${got ? `<span class="sgot">${incl ? 'Included' : 'In your library'}${incl ? '' : `<button class="linkbtn" data-drop="${esc(x.id)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">${x.kind === 'bible' ? 'Download' : 'Free'}</button>`}</li>`; };
@@ -2023,15 +2088,16 @@ function openStore(focus) {
   openSheet('Resources', `<p class="hint" style="margin-top:0">Add what you want to your library: Bible versions then appear under Bible version in settings, commentaries in the Commentary list and devotionals in the menu.</p>
     ${order.map(k => parts[k]).join('')}
     ${dv.length ? `<h3>Devotionals</h3><ul class="store">${dv.map(card).join('')}</ul>` : ''}
+    ${audio.length ? `<h3>Audio</h3><ul class="store">${audio.map(card).join('')}</ul>` : ''}
     ${M.packsBase && !cms.some(c => c.url) && !bibles.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open Resources again.</p>' : ''}`);
 }
 function storeGet(id) {
-  const { cms, dv, bibles } = storeItems(), x = [...bibles, ...cms, ...dv].find(i => i.id === id); if (!x) return;
+  const { cms, dv, bibles, audio } = storeItems(), x = [...bibles, ...cms, ...dv, ...audio].find(i => i.id === id); if (!x) return;
   S.set.library = [...new Set([...(S.set.library || ['jfb']), id])];
   if (x.kind === 'commentary') { S.set.cmActive = id; S.set.layers.commentary = 'inline'; }
   if (x.kind === 'bible') S.set.version = id;
   save(); render(); openStore(x.kind);
-  toast(x.kind === 'bible' ? `${x.abbr || x.name} added. You are reading it now; switch versions in settings.` : x.kind === 'commentary' ? `${x.name} added. It is now the commentary shown.` : `${x.name} added to the menu.`);
+  toast(x.kind === 'audio' ? `${x.name} added. Episodes show under each chapter's heading.` : x.kind === 'bible' ? `${x.abbr || x.name} added. You are reading it now; switch versions in settings.` : x.kind === 'commentary' ? `${x.name} added. It is now the commentary shown.` : `${x.name} added to the menu.`);
 }
 function storeDrop(id) {
   const x = storeItems().bibles.find(i => i.id === id);
@@ -2047,6 +2113,30 @@ document.addEventListener('change', e => {
   const v = !sheet.hidden && /:\d+$/.test($('#sheettitle').textContent) ? +$('#sheettitle').textContent.split(':').pop() : 0;
   render().then(() => { if (!menu.hidden) renderMenu(); if (v && sel.closest('#sheet')) versePanel(v); });
 });
+
+/* ---------- Thru the Bible with Dr. J. Vernon McGee: radio episodes by passage ---------- */
+// data/ttb/episodes.json (scripts/build_ttb.py) lists each episode's passage, title, OnePlace page and
+// MP3 name on Thru the Bible's own podcast feed. Nothing is copied: episodes play from that feed.
+let TTB = null;
+const haveTTB = () => !!M.ttb && (S.set.library || []).includes('ttb');
+async function loadTTB() { if (!TTB) TTB = (await getJSON(M.ttb.path)) || { books: {} }; return TTB; }
+// episodes covering chapter c (and verse v, if given): rows are [c1, v1, c2, v2, title, page, mp3 name, date]
+const ttbFor = (b, c, v) => (TTB?.books?.[b] || []).filter(([c1, v1, c2, v2]) => c >= c1 && c <= c2
+  && (!v || ((c > c1 || !v1 || v >= v1) && (c < c2 || !v2 || v <= v2))));
+const ttbChip = e => `<button class="chip" data-ttb="${esc(e[6])}" title="Play: ${esc(e[4])}">${MI.play}${esc(e[4])}</button>`;
+function ttbBar(b, c) {
+  if (!haveTTB()) return '';
+  const eps = ttbFor(b, c); if (!eps.length) return '';
+  return `<div class="ttbbar"><span class="ttblab">${MI.listen}Dr. McGee · Thru the Bible</span>${eps.map(ttbChip).join('')}</div>`;
+}
+function playTTB(slug) {
+  const e = Object.values(TTB?.books || {}).flat().find(x => x[6] === slug); if (!e) return;
+  let p = $('#ttbplayer'); if (!p) { p = document.createElement('div'); p.id = 'ttbplayer'; p.setAttribute('role', 'region'); p.setAttribute('aria-label', 'Thru the Bible player'); document.body.append(p); }
+  p.innerHTML = `<div class="ttbinfo"><b>${esc(e[4])}</b><small>Thru the Bible with Dr. J. Vernon McGee${e[7] ? ` · aired ${esc(e[7])}` : ''}</small></div>
+    <audio controls autoplay preload="none" src="${esc(TTB.feed + e[6] + '.mp3')}"></audio>
+    <a class="ttblink" href="${esc(e[5])}" target="_blank" rel="noopener" title="Open on OnePlace">OnePlace ↗</a>
+    <button class="ico" data-ttbclose aria-label="Close the player">${ICON.x}</button>`;
+}
 
 /* ---------- devotionals: Spurgeon's Morning and Evening, Faith's Checkbook ---------- */
 // manifest.layers.devotionals: [{ id, name, short, about, slots: ['m', 'e'] or ['d'], source }]

@@ -1893,5 +1893,11 @@
   "tr/kjv",
   "tr/ylt"
  ],
- "packsBase": "https://raw.githubusercontent.com/adamjyo/Notationbible/resources/"
+ "packsBase": "https://raw.githubusercontent.com/adamjyo/Notationbible/resources/",
+ "ttb": {
+  "path": "data/ttb/episodes.json",
+  "name": "Thru the Bible with Dr. J. Vernon McGee",
+  "about": "Dr. McGee's five-year radio journey through the whole Bible: about 1,200 half-hour episodes, shown under the chapters they teach. Plays from Thru the Bible's own podcast feed.",
+  "license": "© Thru the Bible Radio Network, free to listen"
+ }
 }
