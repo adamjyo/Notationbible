@@ -12,6 +12,21 @@ Resource importing is **paused**. The importer (`scripts/build_resources.py`) an
 | Nave's + Torrey's topical Bibles | j86schroeder/topical-bible-search `dist/` | MIT; texts public domain | 5,941 topics, 181,879 verse links |
 | Bible places | openbibleinfo/Bible-Geocoding-Data `data/` | CC BY 4.0 (attribution shown in the app) | 1,342 places, 1,335 with coordinates |
 
+## Resources packs: Bible versions
+| Version | Source | License | Result |
+|---|---|---|---|
+| KJV | javascripture/javascripture `bibles/KJV.json` (CrossWire KJV module) | Public domain | 31,102 verses, 348,153 Strong's-tagged phrases; 2.0 MB zipped |
+| WEB | text: eBible.org USFX via seven1m/open-bibles `eng-web.usfx.xml`; Strong's: javascripture `bibles/WEB.json` | Public domain | 31,098 verses, 333,088 tagged words (NT ~68%, OT ~39% in the source); 23 verses untagged; own paragraph breaks |
+
+| ASV | `data/tr/asv.json` (scrollmapper) | Public domain | 31,086 verses; Strong's inferred from KJV/WEB/BSB, 90% of words |
+| YLT | `data/tr/ylt.json` (scrollmapper); `...'` quotes and `--` converted | Public domain | 31,102 verses; Strong's inferred, 62% of words (wording far from the KJV) |
+| Darby (DBY) | seven1m/open-bibles `eng-darby.zefania.xml`; `[ ]`, `{ }`, `*` removed | Public domain | 31,102 verses; Strong's inferred, 83% of words |
+| Literal Text (ULT) | unfoldingWord `en_ult` USFM (git.door43.org, or the openbible-io/en_ult `upstream` mirror) | CC BY-SA 4.0; derivative, so named without the unfoldingWord® trademark, with the required attribution and list of changes | 31,103 verses; Strong's from the hand alignment (exact); own paragraphs |
+
+Built by `scripts/build_version.py` in the **Build commentary packs** workflow and published with the commentary packs (`resources` branch and pre-release, `kind: "bible"` in packs.json).
+Javascripture's WEB is damaged in places (Zechariah 2 is mixed with Haggai, Romans 16:25-27 missing, curly quotes lost), so eBible's text is the master and Strong's numbers are copied only onto identical words.
+Other candidates: unfoldingWord ULT (CC BY-SA, word-aligned to Hebrew/Greek, USFM on git.door43.org), OEB (CC0, unfinished OT), OET (CC BY-SA, unfinished), ASV/YLT/Darby/BBE as full versions (public domain, no Strong's). Not free to redistribute: ESV, LEB, NET, GW, JUB.
+
 ## Where it stopped / next steps
 
 Note: after any import, `scripts/pack_data.py` merges small per-book folders into single files (the workflows run it). Artifacts hold at most 512 files; the app is ~313.

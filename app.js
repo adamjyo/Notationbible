@@ -26,7 +26,7 @@ const PRESETS = {
 const KEY = 'notationbible:v1';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
-const SET_DEFAULTS = { compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
+const SET_DEFAULTS = { version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
 S.set = Object.assign({}, SET_DEFAULTS, S.set || {});
 // appearance: dark by default; 'system' follows the device (and the claude.ai viewer's theme when previewed there)
 const applyTheme = () => { document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark'; };
@@ -55,8 +55,16 @@ function parseVerse(v, pre) {
   if (i < v.length) out.push(v.slice(i));
   return out;
 }
+// Bible versions: the BSB is built in; others (KJV, WEB) are Resources packs of the same format that a reader adds to their library.
+const BSB = { id: 'bsb', abbr: 'BSB', name: 'Berean Standard Bible', about: 'Built in, with the interlinear, section headings and footnotes.', license: 'Public domain (dedicated April 30, 2023)', builtin: true };
+const allVersions = () => [{ ...BSB, ...(M.translation || {}), id: 'bsb', builtin: true }, ...(M.versions || [])];
+const myVersions = () => allVersions().filter(x => x.builtin || (S.set.library || []).includes(x.id));
+const ver = () => myVersions().find(x => x.id === S.set.version) || myVersions()[0];
+const isBSB = () => ver().id === 'bsb';
+const verseAnchor = a => /^[\w-]+\.\d+\.\d+$/.test(a);
+const trOf = a => a.tr || 'bsb'; // highlights and ink on verses belong to the version they were made in
 const bookCache = {};
-const getBook = b => bookCache[b] ??= getJSON(`data/bsb/${b}.json`).then(d => {
+const getBook = (b, vid = ver().id) => bookCache[vid + '/' + b] ??= getJSON(vid === 'bsb' ? `data/bsb/${b}.json` : `${allVersions().find(x => x.id === vid)?.url}/${b}.json`).then(d => {
   if (!d || d.fmt !== 2) return d && { chapters: d.chapters, h: {}, p: {} };
   const chapters = {}; for (const [c, vs] of Object.entries(d.chapters)) chapters[c] = vs.map(v => parseVerse(v, d.t));
   return { chapters, h: d.h || {}, p: d.p || {} };
@@ -67,10 +75,42 @@ const getIL = b => ilCache[b] ??= getJSON(`data/il/${b}.json`).then(d => {
   for (const [c, vs] of Object.entries(d.chapters)) out[c] = vs.map(v => v ? v.split('~').map(w => w.split('¦')) : []);
   return out;
 });
+// The interlinear follows the version being read. data/il/ lists the original word, transliteration and parsing for
+// each BSB tagged phrase; for another version each of its tagged words takes the original word with the same Strong's
+// number from that verse (each used once, in order). Words with no match show the lexicon's dictionary form.
+// older Strong's numbers for word forms (the SWORD modules') -> the lemma number the BSB uses
+const IL_ALIAS = Object.entries({ G1510: '2076 2258 2071 5607 1488 2070 2075 2252 2468 5600 5604 5605 5606 2277 1498 1511 3801', G4771: '5213 5209 5216 5210 4675 4671 4571',
+  G1473: '3450 3427 3165 1691 1698 1700 2257 2254 2248 2249', G846: '848', G3004: '2036 2046 4483', G3708: '3700 1492', H1980: '3212' })
+  .reduce((o, [lem, forms]) => { forms.split(' ').forEach(f => { o[lem[0] + f] = lem; }); return o; }, {});
+async function ilFor(b, c) {
+  const il = (await getIL(b))?.[c]; if (!il || isBSB()) return il || null;
+  const [mine, base] = await Promise.all([getBook(b), getBook(b, 'bsb')]);
+  const vs = mine?.chapters?.[c], bv = base?.chapters?.[c]; if (!vs || !bv) return null;
+  return vs.map((toks, i) => {
+    const pool = (bv[i] || []).filter(t => typeof t !== 'string').map((t, k) => ({ n: nums(t), w: il[i]?.[k] })).filter(x => x.w);
+    return toks.filter(t => typeof t !== 'string').map(t => {
+      // try the content word first: the KJV often tags "the world" with the article (G3588) and the noun
+      const ns = nums(t).flatMap(n => IL_ALIAS[n] ? [n, IL_ALIAS[n]] : [n]).sort((a, b) => (a === 'G3588') - (b === 'G3588'));
+      let k = -1; for (const n of ns) { k = pool.findIndex(x => x.n.includes(n)); if (k >= 0) break; }
+      return k < 0 ? [] : pool.splice(k, 1)[0].w;
+    });
+  });
+}
 // Small layers are packed into one file per folder (manifest.packed); big ones stay one file per book.
 const bookData = (path, b) => (M.packed || []).includes(path) ? getJSON(`data/${path}.json`).then(d => d?.[b] ?? null) : getJSON(`data/${path}/${b}.json`);
-const getTr = (id, b) => (M.layers.translations || []).some(t => t.id === id && t.books.includes(b)) ? bookData(`tr/${id}`, b).then(d => d?.chapters) : Promise.resolve(null);
-const trName = id => (M.layers.translations || []).find(t => t.id === id);
+// the translations to compare with: the reader's other Bible versions, then the KJV, ASV and YLT
+const compareList = () => {
+  const mine = myVersions(), ids = new Set(mine.map(x => x.id)); // a downloaded version replaces the built-in Compare copy of the same text (KJV)
+  return [...mine.filter(x => x.id !== ver().id).map(x => ({ ...x, books: x.books || BOOKS.map(y => y.id), version: true })), ...(M.layers.translations || []).filter(t => !ids.has(t.id))];
+};
+const getTr = (id, b) => {
+  const t = compareList().find(x => x.id === id);
+  if (!t || !t.books.includes(b)) return Promise.resolve(null);
+  if (t.version) return getBook(b, id).then(d => d && Object.fromEntries(Object.entries(d.chapters).map(([c, vs]) => [c, vs.map(v => plain(v))])));
+  return bookData(`tr/${id}`, b).then(d => d?.chapters);
+};
+const trName = id => compareList().find(t => t.id === id);
+const compareId = () => trName(S.set.compareTr) ? S.set.compareTr : compareList()[0]?.id;
 const lay = (name, b) => (M.layers[name]?.books || []).includes(b) ? bookData(name, b) : null;
 const lexFile = n => getJSON(n[0] === 'H' ? 'data/lexicon/hebrew.json' : 'data/lexicon/greek.json');
 let LEX = {};
@@ -143,7 +183,7 @@ function rich(t) {
     .replace(/\b([GH]\d{1,4})\b/g, '<button class="sref" data-s="$1">$1</button>')
     .replace(/\n/g, '<br>') + '</p>').join('');
 }
-const lord = s => esc(s).replace(/\bLORD\b/g, '<span class="sc">Lord</span>');
+const lord = s => esc(s).replace(/\bLORD\b/g, '<span class="sc">Lord</span>').replace(/\bGOD\b/g, '<span class="sc">God</span>');
 
 // The browser tab's title. Safari can leave a tab "Untitled" after the address's #part changes
 // (each change is a new history entry) when the title text stays the same, because it only
@@ -266,8 +306,10 @@ function applyMarks() {
   const showNotes = S.set.layers.notes !== 'off';
   for (const el of $$('[data-anchor]')) {
     const list = (byA[el.dataset.anchor] || []).slice().sort((x, y) => order(x) - order(y));
+    const own = !verseAnchor(el.dataset.anchor) || null;
     for (const a of list) {
-      if (a.e > a.s) {
+      const here = own || trOf(a) === ver().id; // made in another version: the words differ, so only its note shows, at the verse end
+      if (a.e > a.s && here) {
         const ms = wrap(el, a.s, a.e, annCls(a), a.id);
         if (ms.length && kindOf(a) === 'hl') { ms[0].classList.add('hs'); ms[ms.length - 1].classList.add('he'); }
       }
@@ -275,7 +317,7 @@ function applyMarks() {
         const st = document.createElement('span');
         st.className = 'sticky'; st.dataset.skip = ''; st.dataset.note = a.g; st.style.setProperty('--nc', `var(--sw-${noteColor({ g: a.g, hg: a.hg, c: a.c })})`); st.setAttribute('role', 'button'); st.tabIndex = 0;
         st.title = 'Note: ' + (a.n || '').slice(0, 80); st.setAttribute('aria-label', st.title);
-        insertAt(el, a.e, st);
+        insertAt(el, here ? a.e : plainLen(el), st);
       }
     }
   }
@@ -299,8 +341,8 @@ async function loadChapter(b, c) {
     const d = await getJSON(`data/studies/${s.id}.json`);
     d?.sections.forEach((sec, i) => { const p = sec.ref.split('.'); if (p[0] === b && +p[1] === c) st.push({ s, d, sec, i, v: +p[2], anchor: `st:${s.id}:${i}` }); });
   }
-  const il = S.set.layers.interlinear === 'inline' ? (await getIL(b))?.[c] : null;
-  const tr = S.set.layers.compare === 'inline' ? (await getTr(S.set.compareTr, b))?.[c] : null;
+  const il = S.set.layers.interlinear === 'inline' ? await ilFor(b, c) : null;
+  const tr = S.set.layers.compare === 'inline' ? (await getTr(compareId(), b))?.[c] : null;
   return { b, c, verses: t?.chapters?.[c] || null, h: t?.h || {}, p: t?.p?.[c] || [], il, tr, fn: fn || {}, xr: useTSK() ? {} : xr || {}, tsk: useTSK() ? xr || {} : {}, cm, st };
 }
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L8.5 19.5 3.8 20.2l.7-4.7z"/><path d="M13.5 6.5l4 4"/></svg>';
@@ -343,7 +385,7 @@ async function render() {
   const pr = prevOf(b, c), nx = nextOf(b, c);
   $('#pprev').textContent = pr ? '← ' + label(pr.b, pr.c) : ''; $('#pprev').href = pr ? hashOf(pr.b, pr.c) : '#';
   $('#pnext').textContent = nx ? label(nx.b, nx.c) + ' →' : ''; $('#pnext').href = nx ? hashOf(nx.b, nx.c) : '#';
-  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span></p></header>` +
+  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${myVersions().length > 1 ? ` <span class="cver">${esc(ver().abbr)}</span>` : ''}</p></header>` +
     (M.demoNote ? `<p class="sample">${esc(M.demoNote)}</p>` : '') + (M.sample ? `<p class="sample">Preview data: a few sample chapters with hand-entered Strong's tags. Footnotes, commentary and the study here are samples; the import scripts bring in the full BSB and real sources.</p>` : '');
   if (!chap.verses) {
     const have = Object.entries(M.books).flatMap(([bk, chs]) => Object.keys(chs).map(ch => `<a href="${hashOf(bk, ch)}">${label(bk, ch)}</a>`));
@@ -379,14 +421,14 @@ async function render() {
     if (L.commentary === 'markers' && cmStart.length) mk += `<span class="mk" role="button" tabindex="0" data-skip data-panel="${n}" title="Commentary" aria-label="Commentary">${MK_ICON.book}</span>`;
     if (L.studies === 'markers' && sts.length) mk += `<span class="mk" role="button" tabindex="0" data-skip data-panel="${n}" title="Study">S</span>`;
     let ib = '';
-    if (L.footnotes === 'inline' && fns.length) ib += fns.map((f, j) => `<div class="ib fn"><h4>Footnote ${String.fromCharCode(97 + fnLetter + j)} · ${esc(label(b, c, n))}</h4><span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('');
+    if (L.footnotes === 'inline' && fns.length) ib += fns.map((f, j) => `<div class="ib fn"><h4>${isBSB() ? 'Footnote' : 'BSB footnote'} ${String.fromCharCode(97 + fnLetter + j)} · ${esc(label(b, c, n))}</h4><span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('');
     if (L.footnotes !== 'off') fnLetter += fns.length;
     if (L.xrefs === 'inline' && xrs.length) ib += useTSK() && chap.tsk[key]
       ? `<div class="ib xr tskx"><h4>Cross references · ${esc(label(b, c, n))}</h4>${chap.tsk[key].map(([ph, refs]) => `<p><b>${esc(ph || 'Whole verse')}</b> ${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</p>`).join('')}</div>`
       : `<div class="ib xr"><h4>Cross references · ${esc(label(b, c, n))}</h4>${xrs.map(r => `<a href="${hashOf(...r.split('.'))}">${esc(anchorLabel(r))}</a>`).join('')}</div>`;
     if (L.commentary === 'inline') ib += cmEnd.map(x => `<section class="ib cm"><h4>Commentary · ${esc(label(b, x.r.replace('-', '–')))} · ${esc(x.src.short || x.src.name)}</h4><div class="cmtext" data-anchor="${x.anchor}">${rich(x.txt)}</div>${x.src.credit ? `<p class="hint">${esc(x.src.credit)}</p>` : ''}</section>`).join('');
     if (L.studies === 'inline') ib += sts.map(x => `<section class="ib st"><h4>Study · ${esc(x.d.title)} · ${esc(x.sec.heading)}</h4><div data-anchor="${x.anchor}">${rich(x.sec.body)}</div><button class="lnk" data-study="${x.s.id}">Open the full study</button></section>`).join('');
-    if (L.compare === 'inline' && chap.tr?.[i]) ib += `<div class="ib trc"><h4>${esc(trName(S.set.compareTr)?.abbr || '')} · ${esc(label(b, c, n))}</h4><span class="trt">${lord(chap.tr[i])}</span></div>`;
+    if (L.compare === 'inline' && chap.tr?.[i]) ib += `<div class="ib trc"><h4>${esc(trName(compareId())?.abbr || '')} · ${esc(label(b, c, n))}</h4><span class="trt">${lord(chap.tr[i])}</span></div>`;
     if (L.notes === 'inline') ib += nts.map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
     const hd = chap.h[key], pstart = n > 1 && chap.p.includes(n) && !hd;
     const pre = (hd ? `<h3 class="shd">${esc(hd[0])}${hd[1] ? `<small>${rich(hd[1]).replace(/^<p>|<\/p>$/g, '')}</small>` : ''}</h3>` : '') + (pstart && !verseMode ? '<span class="pbr"></span>' : '');
@@ -399,10 +441,10 @@ async function render() {
     chap.verses.forEach((toks, i) => {
       const n = i + 1, fns = chap.fn[`${c}:${n}`] || []; const el = reader.querySelector(`#v${n} .v`);
       fns.forEach(f => {
-        const at = typeof f[0] === 'number' ? f[0] : plain(toks).indexOf(f[0]);
+        const at = typeof f[0] === 'number' ? (isBSB() ? f[0] : -1) : plain(toks).indexOf(f[0]); // BSB notes: in another version, by phrase or at the verse end
         const btn = document.createElement('span'); btn.className = 'fm'; btn.setAttribute('role', 'button'); btn.tabIndex = 0; btn.dataset.skip = ''; btn.dataset.panel = n; btn.title = f[1];
         btn.textContent = String.fromCharCode(97 + k++);
-        insertAt(el, typeof f[0] === 'number' ? at : at < 0 ? plainLen(el) : at + f[0].length, btn);
+        insertAt(el, at < 0 ? plainLen(el) : typeof f[0] === 'number' ? at : at + f[0].length, btn);
       });
     });
   }
@@ -437,7 +479,7 @@ function renderMenu() {
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading aloud' : 'Read aloud'}</span></button>
     <button class="mi" role="menuitem" id="studybtn">${MI.study}<span class="lab">Bible studies</span></button>
     ${M.layers.devotional && (S.set.library || []).includes(M.layers.devotional.id) ? `<button class="mi" role="menuitem" id="devobtn">${MI.devo}<span class="lab">Morning &amp; Evening</span><span class="sub">Spurgeon</span></button>` : ''}
-    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Resources</span><span class="sub">free commentaries &amp; devotionals</span></button>
+    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
     ${LAYERS.map(l => sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '') + (l.k === 'commentary' && myCms().length ? `<div class="mi msel"><span class="lab">Showing</span>${cmSelect()}</div>` : '')).join('')}
@@ -557,11 +599,11 @@ function commentaryBlock(b, n, cms) {
   const a = activeCm(); if (!a) return '';
   const here = cms.filter(x => x.src.id === a.id);
   return `<h3 class="cmrow">Commentary ${cmSelect()}</h3>${here.length ? here.map(x => cmBody(b, x)).join('') : `<p class="hint">${esc(a.name)} has no comment on this verse${a.books.includes(b) ? '' : ` or on ${esc(BY[b].name)}`}.</p>`}
-    <p class="hint"><button class="linkbtn" data-store>More commentaries in Resources</button></p>`;
+    <p class="hint"><button class="linkbtn" data-store="commentary">More commentaries in Resources</button></p>`;
 }
 async function versePanel(n) {
   if (!chap?.verses) return;
-  const ilv = (await getIL(chap.b))?.[chap.c]?.[n - 1] || []; let wi = 0;
+  const ilv = (await ilFor(chap.b, chap.c))?.[n - 1] || []; let wi = 0;
   const { b, c } = chap, id = `${b}.${c}.${n}`, key = `${c}:${n}`, toks = chap.verses[n - 1];
   const tagged = toks.filter(t => typeof t !== 'string');
   const fns = chap.fn[key] || [], xrs = xrefsOf(chap, key), tsk = useTSK() ? chap.tsk[key] || [] : [];
@@ -569,7 +611,7 @@ async function versePanel(n) {
   let h = `<div class="row"><button class="btn" data-read="${n}">${ICON.play}Read from here</button><button class="btn" data-copy="${n}">Copy</button><button class="btn" data-newnote="${n}">${ICON.note}Note</button><button class="btn rec" data-voicenote="${n}">${ICON.mic}Dictate note</button>${canEditTrees() ? `<button class="btn" data-ntopen="${n}">${MI.tree}NoteTree</button>` : ''}${treeHas(b, c, n).map(([k]) => `<button class="btn" data-tree="${esc(k)}">${MI.tree}${canEditTrees() ? 'Open' : 'View'} NoteTree ${esc(treeLabel(k).split(' ').pop())}</button>`).join('')}</div>
   <p class="quote" style="margin-top:16px">${lord(plain(toks))}</p>`;
   if (tagged.length) h += `<h3>Words · Strong's concordance</h3><div class="words">${tagged.map(t => { const x = LEX[nums(t)[0]] || [], w = ilv[wi++] || []; return `<button data-s="${esc(t[1])}"><span class="en">${lord(t[0])}</span><span class="og ${t[1][0] === 'H' ? 'he' : 'gr'}">${esc(w[0] || t[2] || x[0] || '')}</span><span class="gl">${esc(t[1])} · ${esc(w[1] || x[1] || '')}${w[2] ? ' · ' + esc(w[2]) : ''} · ${esc(x[2] || '')}</span></button>`; }).join('')}</div>`;
-  if (fns.length) h += `<h3>Footnotes</h3>${fns.map((f, j) => `<div class="prose"><b>${esc(f[2] ?? f[0])}:</b> <span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('')}`;
+  if (fns.length) h += `<h3>${isBSB() ? 'Footnotes' : 'BSB footnotes'}</h3>${fns.map((f, j) => `<div class="prose"><b>${esc(f[2] ?? f[0])}:</b> <span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('')}`;
   if (tsk.length) h += `<h3>Cross references · Treasury of Scripture Knowledge</h3><div class="tsk">${tsk.map(([ph, refs]) => `<div class="tskg"><b>${esc(ph || 'Whole verse')}</b><span>${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</span></div>`).join('')}</div><p class="hint">${TSK_CREDIT}</p>`;
   else if (xrs.length) h += `<h3>Cross references</h3><ul class="list">${xrs.map(r => `<li><a href="${hashOf(...r.split('.'))}"><b>${esc(anchorLabel(r))}</b><span class="xprev" data-ref="${r}"></span></a></li>`).join('')}</ul>`;
   if (myCms().length) h += commentaryBlock(b, n, cms);
@@ -605,7 +647,7 @@ async function lexPanel(s, back) {
   const lang = n[0] === 'H' ? 'he' : 'gr';
   const h = x ? `<div class="lexhead"><span class="og ${lang}">${esc(x[0])}</span><span class="tl">${esc(x[1])}</span><span class="snl">${n}</span></div>
     <p class="gloss">${esc(x[2])}</p><div class="prose" data-anchor="lx:${n}">${rich(x[3])}</div><p class="hint">${esc(M.layers.lexicon?.source || '')}</p>` : `<p class="empty">No lexicon entry for ${esc(n)} in this data set.</p>`;
-  openSheet(n, h + `<h3>Translated in the BSB as</h3><div class="tally">${Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([w, k]) => `<span>${esc(w)}<b>${k}</b></span>`).join('')}</div>
+  openSheet(n, h + `<h3>Translated in the ${esc(ver().abbr)} as</h3><div class="tally">${Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([w, k]) => `<span>${esc(w)}<b>${k}</b></span>`).join('')}</div>
     <h3>Concordance · ${occ.length} verse${occ.length === 1 ? '' : 's'}${M.sample ? ' in the preview chapters' : ''}${occ.length > SHOW ? ` · first ${SHOW} shown` : ''}</h3>
     <ul class="list">${occ.slice(0, SHOW).map(o => `<li><a href="${hashOf(o.b, o.c, o.v)}"><b>${esc(label(o.b, o.c, o.v))}</b><span>${o.toks.map(t => typeof t === 'string' ? esc(t) : nums(t).includes(n) ? `<mark>${lord(t[0])}</mark>` : lord(t[0])).join('')}</span></a></li>`).join('')}</ul>`, back);
 }
@@ -757,7 +799,7 @@ function selTargets() {
   out.q = sel.toString().replace(/\s+/g, ' ').trim().slice(0, 280);
   return out;
 }
-function addInk(kind, tg, color) { const g = uid(); for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, q: tg.q, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
+function addInk(kind, tg, color) { const g = uid(); for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, q: tg.q, tr: ver().id, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
 let lastHl = null;
 // Erases only the rubbed-over part. With an eraser colour set, only marks of that colour go.
 // With no colour set (all colours), rubbing over a note's words or its sticky deletes the note, with Undo.
@@ -1017,7 +1059,7 @@ function copyText(tg) {
   const vs = tg.map(t => t.a.split('.')).filter(p => p.length === 3).map(p => +p[2]);
   const p0 = tg[0].a.split('.');
   const ref = p0.length === 3 && vs.length ? `${label(p0[0], +p0[1])}:${Math.min(...vs)}${Math.max(...vs) > Math.min(...vs) ? '–' + Math.max(...vs) : ''}` : where(tg[0].a);
-  return text ? `“${text}”\n— ${ref} (BSB)` : '';
+  return text ? `“${text}”\n— ${ref} (${ver().abbr})` : '';
 }
 async function doCopy(txt) {
   try { await navigator.clipboard.writeText(txt); return true; } catch {}
@@ -1066,7 +1108,7 @@ function drawInk() {
   inkLayer.setAttribute('width', reader.scrollWidth); inkLayer.setAttribute('height', reader.scrollHeight);
   const em = readerEm(); inkGeom.clear(); let h = '';
   for (const a of S.ann) {
-    if (a.k !== 'ink') continue;
+    if (a.k !== 'ink' || (verseAnchor(a.a) && trOf(a) !== ver().id)) continue;
     const ref = refPoint(a.a, a.s); if (!ref) continue;
     const pts = a.p.map(([x, y, pr]) => [ref.x + x * em, ref.y + y * em, pr]);
     inkGeom.set(a.id, pts);
@@ -1099,7 +1141,7 @@ function finishStroke() {
   const anc = inkAnchor(cx, cy); if (!anc) return drawInk();
   const ref = refPoint(anc.a, anc.s); if (!ref) return drawInk();
   const em = readerEm(), r3 = v => Math.round(v * 1000) / 1000;
-  S.ann.push({ id: cur.id, g: cur.id, k: 'ink', a: anc.a, s: anc.s, c: cur.c, w: r3(PEN_W / em), p: cur.pts.map(([x, y, pr]) => [r3((x - ref.x) / em), r3((y - ref.y) / em), Math.round(pr * 100) / 100]), t: Date.now() });
+  S.ann.push({ id: cur.id, g: cur.id, k: 'ink', tr: ver().id, a: anc.a, s: anc.s, c: cur.c, w: r3(PEN_W / em), p: cur.pts.map(([x, y, pr]) => [r3((x - ref.x) / em), r3((y - ref.y) / em), Math.round(pr * 100) / 100]), t: Date.now() });
   save(); drawInk(); bumpIdle(); nudgeSignIn();
 }
 function eraseInkAt(pt) {
@@ -1176,7 +1218,7 @@ function offerNote(g) {
   el.querySelector('[data-save]').onclick = () => {
     const n = ta.value.trim(); if (!n) return ta.focus();
     const ng = uid();
-    for (const a of items) S.ann.push({ id: uid(), g: ng, a: a.a, s: a.s, e: a.e, k: 'note', n, c, q: a.q, hg: g, t: Date.now() });
+    for (const a of items) S.ann.push({ id: uid(), g: ng, a: a.a, s: a.s, e: a.e, k: 'note', n, c, q: a.q, hg: g, tr: a.tr || ver().id, t: Date.now() });
     closeNotePop(); save(); render(); toast('Note saved');
   };
   ta.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotePop(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el.querySelector('[data-save]').click(); });
@@ -1271,12 +1313,15 @@ function openSettings() {
   const preset = Object.entries(PRESETS).find(([, p]) => LAYERS.every(l => p[l.k] === L[l.k]))?.[0];
   const seg = (name, val, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-set="${name}" data-val="${v}" aria-pressed="${String(val) === String(v)}">${t}</button>`).join('')}</div>`;
   const vs = voices();
+  const vers = myVersions(), more = allVersions().length > vers.length;
   openSheet('Layers & settings', `<div class="set">
+    <div><label for="bver">Bible version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
+      <p class="hint">${ver().strongs === 'inferred' ? `Strong’s numbers in the ${esc(ver().abbr)} are inferred word by word from the KJV and WEB, so a few may be missing or approximate. ` : ''}${isBSB() ? '' : 'Strong’s numbers, the concordance and search use this version. The interlinear lines up the Greek or Hebrew under this version’s words; footnotes are the BSB’s. Highlights stay with the version they were made in; notes show in every version. '}<button class="linkbtn" data-store="bible">${more ? 'Get more versions in Resources' : 'Bible versions in Resources'}</button></p></div>
+    ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store="commentary">Get more commentaries in Resources</button></p></div>` : ''}
     <div><label>Preset</label>${seg('preset', preset || '', [['reading', 'Reading'], ['study', 'Study'], ['original', 'Original language']])}${preset ? '' : '<p class="hint">Custom mix</p>'}</div>
     ${LAYERS.map(l => `<div class="lrow"><span>${l.name}</span><small>${l.help}</small>${seg('layer:' + l.k, L[l.k], l.modes.map(m => [m, l.labels[m]]))}</div>`).join('')}
     <div><label>Appearance</label>${seg('theme', S.set.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']])}</div>
-    ${(M.layers.translations || []).length ? `<div><label>Compare with</label>${seg('compareTr', S.set.compareTr, M.layers.translations.map(t => [t.id, t.abbr]))}<p class="hint">${esc(trName(S.set.compareTr)?.name || '')}. Turn on with the Compare layer.</p></div>` : ''}
-    ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store>Get more in Resources</button></p></div>` : ''}
+    ${compareList().length ? `<div><label>Compare with</label>${seg('compareTr', compareId(), compareList().map(t => [t.id, t.abbr]))}<p class="hint">${esc(trName(compareId())?.name || '')}. Turn on with the Compare layer.</p></div>` : ''}
     ${M.layers.tsk ? `<div><label>Cross references from</label>${seg('xrefSrc', useTSK() ? 'tsk' : 'openbible', [['tsk', 'Treasury of Scripture Knowledge'], ['openbible', 'OpenBible.info']])}<p class="hint">${useTSK() ? 'Grouped by the words in the verse they explain.' : 'A single list, ranked by readers’ votes.'}</p></div>` : ''}
     <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
@@ -1285,10 +1330,15 @@ function openSettings() {
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
-    <p class="hint">${esc(M.translation?.name || '')}: ${esc(M.translation?.license || '')}. Cross references: ${TSK_CREDIT} OpenBible.info (CC BY). Lexicon from STEPBible (CC BY 4.0).</p>
+    <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Cross references: ${TSK_CREDIT} OpenBible.info (CC BY). Lexicon from STEPBible (CC BY 4.0).</p>
   </div>`);
   $('#sz').oninput = e => { S.set.size = +e.target.value; $('#szo').textContent = S.set.size + 'px'; reader.style.setProperty('--size', S.set.size + 'px'); save(); };
   $('#voice').onchange = e => { S.set.voice = e.target.value; save(); };
+  $('#bver').onchange = e => setVersion(e.target.value, true);
+}
+function setVersion(id, reopen) {
+  S.set.version = id; save();
+  render().then(() => { if (!menu.hidden) renderMenu(); if (reopen) openSettings(); });
 }
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b) return;
@@ -1554,7 +1604,7 @@ async function versePanelExtras(b, c, n, text) {
   const box = $('#vpx'); if (!box) return;
   const key = `${c}:${n}`, parts = [];
   // the verse in every other translation
-  const trs = (M.layers.translations || []).filter(t => t.books.includes(b));
+  const trs = compareList().filter(t => t.books.includes(b));
   if (trs.length) {
     const vs = await Promise.all(trs.map(async t => [t, (await getTr(t.id, b))?.[c]?.[n - 1]]));
     const rows = vs.filter(([, v]) => v).map(([t, v]) => `<div class="cmp"><b title="${esc(t.name)}">${esc(t.abbr)}</b><span>${lord(v)}</span></div>`).join('');
@@ -1652,7 +1702,7 @@ document.addEventListener('click', async e => {
   const q = s => t.closest(s);
   if (q('#nt')) return; // NoteTree handles its own clicks
   if (q('[data-more]')) { const m = q('[data-more]'); m.previousElementSibling?.classList.remove('long'); m.remove(); return; }
-  if (q('[data-store]')) { closeMenu(); return openStore(); }
+  if (q('[data-store]')) { closeMenu(); return openStore(q('[data-store]').dataset.store); }
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
   if (q('[data-drop]')) return storeDrop(q('[data-drop]').dataset.drop);
   if (q('[data-cmsel]')) return; // a dropdown: its change event does the work
@@ -1696,7 +1746,7 @@ document.addEventListener('click', async e => {
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
   if (q('[data-voicenote]')) return noteEditor({ verse: +q('[data-voicenote]').dataset.voicenote, listen: true });
-  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (BSB)\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
+  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (${ver().abbr})\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
   if (q('a.ref') && sheet.contains(t)) return closeSheet();
   if (q('.list a') && sheet.contains(t)) return closeSheet();
   if (q('.sref, .words [data-s]')) { const s = q('[data-s]').dataset.s; const panelV = sheet.hidden ? null : $('#sheettitle').textContent; return lexPanel(s, panelV && /:\d+$/.test(panelV) ? () => versePanel(+panelV.split(':').pop()) : null); }
@@ -1948,8 +1998,9 @@ async function loadPacks() {
   const remote = Array.isArray(idx) ? idx.map(p => ({ ...p, url: M.packsBase + p.id })) : [];
   const local = new Map(site.filter(p => p && p.id && p.url).map(p => [p.id, p]));
   const list = [...remote.map(p => local.has(p.id) ? { ...p, ...local.get(p.id) } : p), ...[...local.values()].filter(p => !remote.some(r => r.id === p.id))];
-  const have = new Set((M.layers.commentary || []).map(c => c.id));
-  M.layers.commentary = [...(M.layers.commentary || []), ...list.filter(p => Array.isArray(p.books) && !have.has(p.id))];
+  const have = new Set((M.layers.commentary || []).map(c => c.id)), ok = list.filter(p => Array.isArray(p.books));
+  M.layers.commentary = [...(M.layers.commentary || []), ...ok.filter(p => p.kind !== 'bible' && !have.has(p.id))];
+  M.versions = ok.filter(p => p.kind === 'bible' && p.id !== 'bsb');
   // older settings kept a list of switched-on commentaries; the library starts from it
   if (!Array.isArray(S.set.library)) S.set.library = ['jfb'];
 }
@@ -1958,30 +2009,37 @@ async function loadPacks() {
 const mb = n => n ? `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB` : '';
 function storeItems() {
   const cms = (M.layers.commentary || []).map(c => ({ ...c, kind: 'commentary', builtin: !c.url }));
+  const bibles = allVersions().map(x => ({ ...x, kind: 'bible' }));
   const dv = M.layers.devotional ? [{ id: M.layers.devotional.id, name: M.layers.devotional.name, kind: 'devotional', about: 'A morning and an evening reading for every day of the year (1865–68).', license: 'Public domain' }] : [];
-  return { cms, dv };
+  return { cms, dv, bibles };
 }
-function openStore() {
-  const { cms, dv } = storeItems(), lib = new Set(S.set.library || ['jfb']);
-  const card = x => { const got = lib.has(x.id);
+function openStore(focus) {
+  const { cms, dv, bibles } = storeItems(), lib = new Set(S.set.library || ['jfb']);
+  const card = x => { const got = x.builtin && x.kind === 'bible' || lib.has(x.id), incl = x.id === 'jfb' || x.kind === 'bible' && x.builtin;
     return `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.about || '')}</span><small>${[x.books ? `${x.books.length} book${x.books.length === 1 ? '' : 's'}` : '', x.license, x.zip_bytes ? mb(x.zip_bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
-      ${got ? `<span class="sgot">${x.id === 'jfb' ? 'Included' : 'In your library'}${x.id === 'jfb' ? '' : `<button class="linkbtn" data-drop="${esc(x.id)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">Free</button>`}</li>`; };
-  openSheet('Resources', `<p class="hint" style="margin-top:0">Everything here is free. Tap <b>Free</b> to add it to your library; commentaries then appear in the Commentary list and devotionals in the menu.</p>
-    <h3>Commentaries</h3><ul class="store">${cms.map(card).join('')}</ul>
+      ${got ? `<span class="sgot">${incl ? 'Included' : 'In your library'}${incl ? '' : `<button class="linkbtn" data-drop="${esc(x.id)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">${x.kind === 'bible' ? 'Download' : 'Free'}</button>`}</li>`; };
+  const sec = (k, title, items) => items.length ? `<h3 id="store-${k}">${title}</h3><ul class="store">${items.map(card).join('')}</ul>` : '';
+  const order = focus === 'commentary' ? ['commentary', 'bible'] : ['bible', 'commentary'];
+  const parts = { bible: sec('bible', 'Bible versions', bibles), commentary: sec('commentary', 'Commentaries', cms) };
+  openSheet('Resources', `<p class="hint" style="margin-top:0">Add what you want to your library: Bible versions then appear under Bible version in settings, commentaries in the Commentary list and devotionals in the menu.</p>
+    ${order.map(k => parts[k]).join('')}
     ${dv.length ? `<h3>Devotionals</h3><ul class="store">${dv.map(card).join('')}</ul>` : ''}
-    ${M.packsBase && !cms.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open Resources again.</p>' : ''}`);
+    ${M.packsBase && !cms.some(c => c.url) && !bibles.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open Resources again.</p>' : ''}`);
 }
 function storeGet(id) {
-  const { cms, dv } = storeItems(), x = [...cms, ...dv].find(i => i.id === id); if (!x) return;
+  const { cms, dv, bibles } = storeItems(), x = [...bibles, ...cms, ...dv].find(i => i.id === id); if (!x) return;
   S.set.library = [...new Set([...(S.set.library || ['jfb']), id])];
   if (x.kind === 'commentary') { S.set.cmActive = id; S.set.layers.commentary = 'inline'; }
-  save(); render(); openStore();
-  toast(x.kind === 'commentary' ? `${x.name} added. It is now the commentary shown.` : `${x.name} added to the menu.`);
+  if (x.kind === 'bible') S.set.version = id;
+  save(); render(); openStore(x.kind);
+  toast(x.kind === 'bible' ? `${x.abbr || x.name} added. You are reading it now; switch versions in settings.` : x.kind === 'commentary' ? `${x.name} added. It is now the commentary shown.` : `${x.name} added to the menu.`);
 }
 function storeDrop(id) {
+  const x = storeItems().bibles.find(i => i.id === id);
   S.set.library = (S.set.library || ['jfb']).filter(i => i !== id || i === 'jfb');
   if (S.set.cmActive === id) S.set.cmActive = 'jfb';
-  save(); render(); openStore();
+  if (S.set.version === id) S.set.version = 'bsb';
+  save(); render(); openStore(x ? 'bible' : 'commentary');
 }
 document.addEventListener('change', e => {
   const sel = e.target.closest('[data-cmsel]'); if (!sel) return;
