@@ -16,6 +16,7 @@ Resource importing is **paused**. The importer (`scripts/build_resources.py`) an
 | Version | Source | License | Result |
 |---|---|---|---|
 | KJV | javascripture/javascripture `bibles/KJV.json` (CrossWire KJV module) | Public domain | 31,102 verses, 348,153 Strong's-tagged phrases; 2.0 MB zipped |
+| ESV (2011 text) | lguenth/mdbible `json/ESV.json` (Javascripture, from the CrossWire ESV2011 module) | © Crossway, all rights reserved; the source repo has no license. Publish only with Crossway's permission | 31,086 verses, 368,444 tagged phrases; 2.1 MB zipped. Source has lost the ESV's quotation marks and has no ESV footnotes or headings |
 | WEB | text: eBible.org USFX via seven1m/open-bibles `eng-web.usfx.xml`; Strong's: javascripture `bibles/WEB.json` | Public domain | 31,098 verses, 333,088 tagged words (NT ~68%, OT ~39% in the source); 23 verses untagged; own paragraph breaks |
 
 | ASV | `data/tr/asv.json` (scrollmapper) | Public domain | 31,086 verses; Strong's inferred from KJV/WEB/BSB, 90% of words |
@@ -25,7 +26,7 @@ Resource importing is **paused**. The importer (`scripts/build_resources.py`) an
 
 Built by `scripts/build_version.py` in the **Build commentary packs** workflow and published with the commentary packs (`resources` branch and pre-release, `kind: "bible"` in packs.json).
 Javascripture's WEB is damaged in places (Zechariah 2 is mixed with Haggai, Romans 16:25-27 missing, curly quotes lost), so eBible's text is the master and Strong's numbers are copied only onto identical words.
-Other candidates: unfoldingWord ULT (CC BY-SA, word-aligned to Hebrew/Greek, USFM on git.door43.org), OEB (CC0, unfinished OT), OET (CC BY-SA, unfinished), ASV/YLT/Darby/BBE as full versions (public domain, no Strong's). Not free to redistribute: ESV, LEB, NET, GW, JUB.
+Other candidates: unfoldingWord ULT (CC BY-SA, word-aligned to Hebrew/Greek, USFM on git.door43.org), OEB (CC0, unfinished OT), OET (CC BY-SA, unfinished), ASV/YLT/Darby/BBE as full versions (public domain, no Strong's). Not free to redistribute: LEB, NET, GW, JUB (and the ESV above, without permission).
 
 ## Where it stopped / next steps
 
