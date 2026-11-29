@@ -1,6 +1,6 @@
 <?php
 /**
- * Notation Bible → Study resources: commentary packs.
+ * Notation Bible → Study resources: Bible-version and commentary packs.
  *
  * The big commentaries are not inside the plugin (they would make every update a very large
  * download). Each is a zip on the GitHub pre-release "resources"; the site owner installs the
@@ -77,7 +77,7 @@ class NB_Packs {
 				continue;
 			}
 			$row = array( 'url' => self::url( $id ) );
-			foreach ( array( 'id', 'name', 'short', 'about', 'license', 'credit', 'books' ) as $k ) {
+			foreach ( array( 'id', 'kind', 'name', 'short', 'abbr', 'about', 'license', 'credit', 'books' ) as $k ) {
 				if ( isset( $m[ $k ] ) ) {
 					$row[ $k ] = $m[ $k ];
 				}
@@ -231,7 +231,7 @@ class NB_Packs {
 			<?php elseif ( $msg ) : ?>
 				<div class="notice notice-success is-dismissible"><p>Done.</p></div>
 			<?php endif; ?>
-			<p>Readers add these free commentaries to their own library from the <strong>Store</strong> in the reader's menu. Without anything installed here, a reader's copy is read from GitHub. <strong>Optional:</strong> install packs here to serve them from this site instead (faster, and readers' browsers then never contact GitHub). Installed packs are stored in <code><?php echo esc_html( str_replace( ABSPATH, '', self::dir() ) ); ?></code>.</p>
+			<p>Readers add these Bible versions and commentaries to their own library from <strong>Resources</strong> in the reader's menu. Without anything installed here, a reader's copy is read from GitHub. <strong>Optional:</strong> install packs here to serve them from this site instead (faster, and readers' browsers then never contact GitHub). Installed packs are stored in <code><?php echo esc_html( str_replace( ABSPATH, '', self::dir() ) ); ?></code>.</p>
 			<p>Included with the plugin itself: Jamieson-Fausset-Brown, the Treasury of Scripture Knowledge cross references and Spurgeon's Morning and Evening.</p>
 			<?php if ( ! $cat ) : ?>
 				<div class="notice notice-warning inline"><p>Could not read the list of packs from GitHub. Check that this site can reach github.com, then try again.</p></div>

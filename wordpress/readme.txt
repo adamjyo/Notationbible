@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.12.1
+Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.13.0 =
+* Bible versions: the KJV and the WEB are downloads in Resources, and settings has a Bible version menu. Strong's numbers, the concordance and search work in each version; the interlinear lines up the Greek or Hebrew under that version's own words; commentary, cross references, studies and notes follow the verse in any version. Highlights stay with the version they were made in.
+* Resources and settings list Bible versions and commentaries separately.
+* Install the Bible versions for the whole site from Notation Bible → Study resources.
 
 = 1.12.1 =
 * Switching Commentary on shows the comments in the text, in full, instead of as icons. Readers who had it on as icons are moved over once; Markers can still be chosen in settings.
