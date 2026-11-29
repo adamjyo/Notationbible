@@ -23,43 +23,20 @@ jobs:
           UA='Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
           OUT=$GITHUB_WORKSPACE/docs/SPURGEON_SOURCES_REPORT.md
           {
-          echo "# Spurgeon sources report (2)"; date -u
-          echo; echo "## CCEL XML"
-          for w in checkbook sermons01 sermons63; do
-            curl -sSfL -A "$UA" -o $w.xml "https://ccel.org/ccel/spurgeon/$w/cache/$w.xml"; echo "### $w.xml $(stat -c %s $w.xml)"
-            echo '```'; head -c 1500 $w.xml | tail -c 900; echo
-            echo '--- divs'; grep -oE '<div[0-9]? [^>]*>' $w.xml | head -8; echo "count div2: $(grep -c '<div2' $w.xml) div3: $(grep -c '<div3' $w.xml)"
-            echo '--- scripRef'; grep -oE '<scripRef[^>]*>[^<]{0,50}' $w.xml | head -6; echo "count: $(grep -c '<scripRef' $w.xml)"
-            echo '--- one entry'; python3 - $w.xml <<'PY'
-          import re, sys
-          t = open(sys.argv[1], encoding='utf-8', errors='replace').read()
-          m = re.search(r'<div2[^>]*>.*?</div2>', t, re.S)
-          print(m.group(0)[:2500] if m else t[3000:5500])
-          PY
-            echo '```'
+          echo "# Spurgeon sources report (3)"; date -u
+          echo; echo "## CCEL sermon volumes available"
+          for n in $(seq -w 1 63); do code=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" -L "https://ccel.org/ccel/s/spurgeon/sermons$n/cache/sermons$n.txt"); printf "%s:%s " $n $code; done; echo
+          for w in checkbook sermons01 sermons40; do
+            curl -sSfL -A "$UA" -o $w.txt "https://ccel.org/ccel/s/spurgeon/$w/cache/$w.txt"
+            echo; echo "### $w.txt $(stat -c %s $w.txt) bytes, $(wc -l < $w.txt) lines"
+            echo '```'; sed -n '1,40p' $w.txt | cut -c1-200; echo '.....'; awk 'NR>400 && NR<=520' $w.txt | cut -c1-200; echo '```'
           done
-          echo; echo "## archive.org Gospel of the Kingdom OCR"
-          for id in cu31924029340720 gospelofkingdomp0000chsp; do
-            code=$(curl -sSL -A "$UA" -o $id.txt -w '%{http_code}' "https://archive.org/download/$id/${id}_djvu.txt")
-            echo "### $id -> $code $(stat -c %s $id.txt)"
-            echo '```'; sed -n '200,260p' $id.txt | cut -c1-160; echo '...'; grep -n -m8 -E '^ *(CHAPTER|Chapter) [IVXL]+' $id.txt | head -8; grep -n -m6 -E '^ *[0-9]+[.,] ' $id.txt | head -6; echo '```'
-          done
-          echo; echo "## SermonIndex sispurgeon: Matthew"
-          curl -sSfL -A "$UA" -o sis.zip https://www.sermonindex.net/modules/sword/sispurgeon.zip
-          python3 - <<'PY'
-          import sys, re
-          sys.path.insert(0, '/home/runner/work/Notationbible/Notationbible/scripts')
-          import os; sys.path.insert(0, os.environ['GITHUB_WORKSPACE'] + '/scripts')
-          from sword import Module, kjv_v11n
-          v = kjv_v11n(os.environ['GITHUB_WORKSPACE'] + '/data/tr/kjv.json'); m = Module('sis.zip')
-          es = [e for e in m.entries(v) if e[0] == 'matthew']
-          print('matthew entries', len(es), 'chapters', sorted({e[1] for e in es}))
-          for e in es:
-              if e[1] in (5, 16): print(e[:4], repr(re.sub(r'<[^>]+>', '', e[4])[:700])); print()
-          bks = {}
-          for e in m.entries(v): bks[e[0]] = bks.get(e[0], 0) + 1
-          print(bks)
-          PY
+          echo; echo "### sermons01: lines that look like sermon starts / texts"
+          echo '```'; grep -n -m30 -iE '^ *(A Sermon|Sermon No|No\. [0-9]+|DELIVERED ON|^[A-Z][A-Z ,;:!?.’-]{8,}$)' sermons01.txt | cut -c1-160; echo '```'
+          echo '```'; grep -n -m20 -E '—[1-3]? ?[A-Z][a-z]+\.? [0-9]+:[0-9]+' sermons01.txt | cut -c1-200; echo '```'
+          echo '```'; grep -n -m20 -E '—[1-3]? ?[A-Z][a-z]+\.? [0-9]+:[0-9]+' sermons40.txt | cut -c1-200; echo '```'
+          echo; echo "### checkbook: date lines"
+          echo '```'; grep -n -m12 -E '^ *(January|February|March) [0-9]+' checkbook.txt | cut -c1-160; echo '```'
           } > "$OUT" 2>&1
           wc -c "$OUT"
       - name: Commit report
