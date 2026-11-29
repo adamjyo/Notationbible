@@ -22,21 +22,25 @@ jobs:
           mkdir -p /tmp/s && cd /tmp/s
           UA='Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
           OUT=$GITHUB_WORKSPACE/docs/SPURGEON_SOURCES_REPORT.md
+          for n in 05 10 20 30 40 50 60 63; do curl -sSfL -A "$UA" -o s$n.txt "https://ccel.org/ccel/s/spurgeon/sermons$n/cache/sermons$n.txt"; done
+          curl -sSfL -A "$UA" -o checkbook.txt https://ccel.org/ccel/s/spurgeon/checkbook/cache/checkbook.txt
           {
-          echo "# Spurgeon sources report (3)"; date -u
-          echo; echo "## CCEL sermon volumes available"
-          for n in $(seq -w 1 63); do code=$(curl -s -o /dev/null -w '%{http_code}' -A "$UA" -L "https://ccel.org/ccel/s/spurgeon/sermons$n/cache/sermons$n.txt"); printf "%s:%s " $n $code; done; echo
-          for w in checkbook sermons01 sermons40; do
-            curl -sSfL -A "$UA" -o $w.txt "https://ccel.org/ccel/s/spurgeon/$w/cache/$w.txt"
-            echo; echo "### $w.txt $(stat -c %s $w.txt) bytes, $(wc -l < $w.txt) lines"
-            echo '```'; sed -n '1,40p' $w.txt | cut -c1-200; echo '.....'; awk 'NR>400 && NR<=520' $w.txt | cut -c1-200; echo '```'
+          echo "# Spurgeon sources report (4)"; date -u
+          for n in 05 10 20 30 40 50 60 63; do
+            echo; echo "## sermons$n: $(grep -c . s$n.txt) lines; 'A Sermon' lines: $(grep -cE '^\s*A Sermon\s*$' s$n.txt); '(No.' lines: $(grep -cE '\(No\.' s$n.txt); 'No. ' starts: $(grep -cE '^\s*(Sermon )?No\. [0-9]' s$n.txt)"
+            echo '```'
+            grep -n -m3 -B8 -A12 -E '\(No\. *[0-9,]+\)|^\s*(Sermon )?No\. [0-9]' s$n.txt | sed -n '1,70p' | cut -c1-150
+            echo '```'
           done
-          echo; echo "### sermons01: lines that look like sermon starts / texts"
-          echo '```'; grep -n -m30 -iE '^ *(A Sermon|Sermon No|No\. [0-9]+|DELIVERED ON|^[A-Z][A-Z ,;:!?.’-]{8,}$)' sermons01.txt | cut -c1-160; echo '```'
-          echo '```'; grep -n -m20 -E '—[1-3]? ?[A-Z][a-z]+\.? [0-9]+:[0-9]+' sermons01.txt | cut -c1-200; echo '```'
-          echo '```'; grep -n -m20 -E '—[1-3]? ?[A-Z][a-z]+\.? [0-9]+:[0-9]+' sermons40.txt | cut -c1-200; echo '```'
-          echo; echo "### checkbook: date lines"
-          echo '```'; grep -n -m12 -E '^ *(January|February|March) [0-9]+' checkbook.txt | cut -c1-160; echo '```'
+          echo; echo "## checkbook headings"
+          echo '```'
+          grep -n -iE '^\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? *[0-9]{1,2}' checkbook.txt | awk -F: '{print $2}' | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head -30
+          echo '```'
+          echo '```'
+          n=$(grep -n -m1 -i 'january' checkbook.txt | cut -d: -f1); sed -n "$((n)),$((n+5))p" checkbook.txt | cut -c1-120
+          grep -n -iE '^ *(january|february) ' checkbook.txt | head -8
+          awk 'NR>=1500 && NR<=1560' checkbook.txt | cut -c1-140
+          echo '```'
           } > "$OUT" 2>&1
           wc -c "$OUT"
       - name: Commit report
