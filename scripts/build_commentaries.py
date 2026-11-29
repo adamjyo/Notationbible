@@ -8,7 +8,7 @@ light markup: paragraphs separated by blank lines, **bold**, *italic*, and Bible
 written out in full ("Isaiah 40:12-14") so the reader links them.
 
 Sources (all public domain except Tyndale, CC BY-SA 4.0):
-  HelloAO Free Use Bible API     matthew-henry, tyndale, john-calvin, barnes, geneva
+  HelloAO Free Use Bible API     matthew-henry, tyndale, john-calvin, john-gill, barnes, geneva
   pillar-commentary-data (MIT)   fbmeyer
   CrossWire SWORD modules        TDavid (Treasury of David), SME (Morning and Evening)
   SermonIndex SWORD modules      sipoole, sipulpit, siellicott, simaclaren
@@ -42,6 +42,8 @@ SOURCES = [
                 '(creativecommons.org/licenses/by-sa/4.0). Free at tyndaleopenresources.com.'),
     dict(id='calvin', span='passage', name='John Calvin', short='Calvin', kind='helloao', src='john-calvin',
          about="Calvin's Commentaries (1540s–1560s), on the books he wrote about.", license=PD),
+    dict(id='gill', name="John Gill", short='Gill', kind='helloao', src='john-gill',
+         about="Exposition of the Entire Bible (1746–63). A Baptist scholar's verse-by-verse commentary, rich in Hebrew, Greek and rabbinic learning.", license=PD),
     dict(id='barnes', name="Barnes' Notes", short='Barnes', kind='helloao', src='barnes',
          about="Albert Barnes, Notes on the New Testament (1832–51). Plain and clear.", license=PD),
     dict(id='geneva', name='Geneva Bible Notes (1599)', short='Geneva', kind='helloao', src='geneva',
