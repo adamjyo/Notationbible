@@ -573,3 +573,9 @@ ul.credits a{color:var(--accent)}
 .ttblink{font:600 12px var(--sans);color:var(--accent);white-space:nowrap;text-decoration:none}
 @media (max-width:640px){#ttbplayer{flex-wrap:wrap}#ttbplayer audio{order:3;flex-basis:100%}.ttbinfo{flex:1}}
 .ttbbar [data-ttb] svg,.chips [data-ttb] svg{fill:currentColor;stroke:none}
+/* Bible Numbers */
+.bn{font:600 13px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.02em;color:var(--soft);background:var(--chip);border:1px solid var(--rule);border-radius:6px;padding:4px 7px}
+.bnrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
+.bnrow .linkbtn{font-size:13px}
+.cbn{font:500 13px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft);margin-left:8px;vertical-align:.15em}
+.goto small.bn{margin-left:6px;padding:2px 5px;font-size:12px}

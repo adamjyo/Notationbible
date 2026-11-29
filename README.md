@@ -120,3 +120,7 @@ Cross-references, once imported: OpenBible.info, CC BY.
 3. Sites pick it up within about 12 hours (WordPress checks twice a day), or straight away with **Check for updates now** in Notation Bible → Settings.
 
 Changes to the app or Bible data reach WordPress sites only when the plugin version is raised.
+
+## Bible Numbers
+
+Verse addresses also follow **[Bible Numbers](https://github.com/adamjyo/biblenumbers)**, the numeric standard made for this project: John 3:16 is `43:003:016` (book : chapter : verse). Links like `notationbible.com/#43:003:016` or `#43003016` open the verse, searches accept them, and a verse's panel, the chapter heading and copied verses show them (Settings → Bible Numbers).

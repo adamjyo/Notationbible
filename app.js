@@ -26,7 +26,7 @@ const PRESETS = {
 const KEY = 'notationbible:v1';
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
-const SET_DEFAULTS = { version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
+const SET_DEFAULTS = { bn: 'on', version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
 S.set = Object.assign({}, SET_DEFAULTS, S.set || {});
 // appearance: dark by default; 'system' follows the device (and the claude.ai viewer's theme when previewed there)
 const applyTheme = () => { document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark'; };
@@ -148,6 +148,7 @@ const REF_NAMES = [...BOOKS.map(b => b.name), 'Psalm'].map(n => n.replace(/ /g, 
   .concat(Object.keys(REF_ABBR).map(a => (/^[1-3]/.test(a) ? a[0] + '\\s?' + a[1].toUpperCase() + a.slice(2) : a[0].toUpperCase() + a.slice(1)) + '\\.?'));
 const REF_RE = new RegExp(`(?<![\\w-])(${REF_NAMES.sort((a, b) => b.length - a.length).join('|')})\\s*(\\d+):(\\d+)(?:[–-](\\d+))?`, 'g');
 function parseRef(q) {
+  if (/^\s*\d{2}(:|\d{5,6}\b)|^\s*\d{2}\s*$/.test(q)) { const bn = parseBN(q); if (bn) return bn; }
   const m = q.trim().toLowerCase().match(/^((?:[1-3]\s*)?[a-z][a-z .]*?)\s*(\d+)?(?:\s*[:.]\s*(\d+))?$/);
   if (!m) return null;
   const key = m[1].replace(/[\s.]/g, '');
@@ -166,8 +167,26 @@ const MK_ICON = {
   xref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>',
 };
 const hashOf = (b, c, v) => `#${b}-${c}${v ? '-' + v : ''}`;
+/* ---------- Bible Numbers 1.0 (github.com/adamjyo/biblenumbers): John 3:16 = 43:003:016 ---------- */
+const BN_SPEC = 'https://github.com/adamjyo/biblenumbers';
+const p3 = n => String(n).padStart(3, '0');
+const bnOf = (b, c, v) => { const i = BOOKS.findIndex(x => x.id === b); return i < 0 ? '' : String(i + 1).padStart(2, '0') + (c != null ? ':' + p3(c) : '') + (v != null ? ':' + p3(v) : ''); };
+// a verse range in one chapter, shortened as the standard writes it: 43:003:016-018
+const bnRange = (b, c, v1, v2) => bnOf(b, c, v1) + (v2 && v2 > v1 ? '-' + p3(v2) : '');
+const showBN = () => S.set.bn !== 'off';
+// "43:003:016", "43:003", "43", "43:003:016-018", "43003016" (the 8-digit form) -> { b, c, v }
+function parseBN(q) {
+  q = String(q).trim();
+  let m = q.match(/^(\d{2})(?::(\d{3})(?::(\d{3}))?)?(?:-[\d:]+)?(?:;.*)?$/) || q.match(/^(\d{1,2})(\d{3})(\d{3})(?:-\d{7,8})?$/);
+  if (!m) return null;
+  const bk = BOOKS[+m[1] - 1]; if (!bk || +m[1] < 1) return null;
+  const c = m[2] === undefined ? 1 : +m[2], v = m[3] === undefined ? null : +m[3];
+  if (c > bk.ch) return null;
+  return { b: bk.id, c: Math.max(1, c), v: v || null };
+}
 function parseHash(h) {
   h = h.replace(/^#/, '');
+  const bn = /^\d/.test(h) ? parseBN(decodeURIComponent(h)) : null; if (bn) return bn;
   let m = h.match(/^(.+)-(\d+)-(\d+)$/);
   if (m && BY[m[1]]) return { b: m[1], c: +m[2], v: +m[3] };
   m = h.match(/^(.+)-(\d+)$/);
@@ -386,7 +405,7 @@ async function render() {
   const pr = prevOf(b, c), nx = nextOf(b, c);
   $('#pprev').textContent = pr ? '← ' + label(pr.b, pr.c) : ''; $('#pprev').href = pr ? hashOf(pr.b, pr.c) : '#';
   $('#pnext').textContent = nx ? label(nx.b, nx.c) + ' →' : ''; $('#pnext').href = nx ? hashOf(nx.b, nx.c) : '#';
-  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${myVersions().length > 1 ? ` <span class="cver">${esc(ver().abbr)}</span>` : ''}</p></header>` +
+  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${showBN() ? ` <span class="cbn" title="Bible Number">${bnOf(b, c)}</span>` : ''}${myVersions().length > 1 ? ` <span class="cver">${esc(ver().abbr)}</span>` : ''}</p></header>` +
     ttbBar(b, c) + (M.demoNote ? `<p class="sample">${esc(M.demoNote)}</p>` : '') + (M.sample ? `<p class="sample">Preview data: a few sample chapters with hand-entered Strong's tags. Footnotes, commentary and the study here are samples; the import scripts bring in the full BSB and real sources.</p>` : '');
   if (!chap.verses) {
     const have = Object.entries(M.books).flatMap(([bk, chs]) => Object.keys(chs).map(ch => `<a href="${hashOf(bk, ch)}">${label(bk, ch)}</a>`));
@@ -612,7 +631,8 @@ async function versePanel(n) {
   const fns = chap.fn[key] || [], xrs = xrefsOf(chap, key), tsk = useTSK() ? chap.tsk[key] || [] : [];
   const cms = chap.cm.filter(x => x.s <= n && x.e >= n), sts = chap.st.filter(x => x.v === n), nts = notesFor(id);
   let h = `<div class="row"><button class="btn" data-read="${n}">${ICON.play}Read from here</button><button class="btn" data-copy="${n}">Copy</button><button class="btn" data-newnote="${n}">${ICON.note}Note</button><button class="btn rec" data-voicenote="${n}">${ICON.mic}Dictate note</button>${canEditTrees() ? `<button class="btn" data-ntopen="${n}">${MI.tree}NoteTree</button>` : ''}${treeHas(b, c, n).map(([k]) => `<button class="btn" data-tree="${esc(k)}">${MI.tree}${canEditTrees() ? 'Open' : 'View'} NoteTree ${esc(treeLabel(k).split(' ').pop())}</button>`).join('')}</div>
-  <p class="quote" style="margin-top:16px">${lord(plain(toks))}</p>`;
+  <p class="quote" style="margin-top:16px">${lord(plain(toks))}</p>
+  ${showBN() ? `<p class="bnrow"><span class="bn" title="Bible Number: book, chapter, verse">${bnOf(b, c, n)}</span><button class="linkbtn" data-copybn="${bnOf(b, c, n)}">Copy</button><a class="linkbtn" href="${BN_SPEC}" target="_blank" rel="noopener">What is this?</a></p>` : ''}`;
   if (tagged.length) h += `<h3>Words · Strong's concordance</h3><div class="words">${tagged.map(t => { const x = LEX[nums(t)[0]] || [], w = ilv[wi++] || []; return `<button data-s="${esc(t[1])}"><span class="en">${lord(t[0])}</span><span class="og ${t[1][0] === 'H' ? 'he' : 'gr'}">${esc(w[0] || t[2] || x[0] || '')}</span><span class="gl">${esc(t[1])} · ${esc(w[1] || x[1] || '')}${w[2] ? ' · ' + esc(w[2]) : ''} · ${esc(x[2] || '')}</span></button>`; }).join('')}</div>`;
   if (fns.length) h += `<h3>${isBSB() ? 'Footnotes' : 'BSB footnotes'}</h3>${fns.map((f, j) => `<div class="prose"><b>${esc(f[2] ?? f[0])}:</b> <span data-anchor="fn:${id}:${j}">${rich(f[1])}</span></div>`).join('')}`;
   if (tsk.length) h += `<h3>Cross references · Treasury of Scripture Knowledge</h3><div class="tsk">${tsk.map(([ph, refs]) => `<div class="tskg"><b>${esc(ph || 'Whole verse')}</b><span>${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</span></div>`).join('')}</div><p class="hint">${TSK_CREDIT}</p>`;
@@ -709,7 +729,7 @@ async function runSearch(q) {
   if (!q) { out.innerHTML = '<p class="hint fshint">Try <b>light</b>, <b>"grace and truth"</b>, <b>jn 1:14</b> or <b>G3056</b>.</p>'; return; }
   if (/^[GH]\d{1,4}$/i.test(q)) { out.innerHTML = `<button class="goto" data-lexq="${esc(q.toUpperCase())}">Look up ${esc(q.toUpperCase())} in the lexicon<span>→</span></button>`; return; }
   const ref = parseRef(q);
-  let h = ref ? `<a class="goto" href="${hashOf(ref.b, ref.c, ref.v)}">Go to ${esc(label(ref.b, ref.c, ref.v))}<span>→</span></a>` : '';
+  let h = ref ? `<a class="goto" href="${hashOf(ref.b, ref.c, ref.v)}">Go to ${esc(label(ref.b, ref.c, ref.v))}${showBN() ? ` <small class="bn">${bnOf(ref.b, ref.c, ref.v)}</small>` : ''}<span>→</span></a>` : '';
   const phrase = q.match(/^"(.+)"$/)?.[1]?.toLowerCase();
   const words = phrase ? [phrase] : q.toLowerCase().split(/\s+/).filter(w => w.length > 1);
   const hits = [], token = ++searchToken;
@@ -1063,7 +1083,8 @@ function copyText(tg) {
   const vs = tg.map(t => t.a.split('.')).filter(p => p.length === 3).map(p => +p[2]);
   const p0 = tg[0].a.split('.');
   const ref = p0.length === 3 && vs.length ? `${label(p0[0], +p0[1])}:${Math.min(...vs)}${Math.max(...vs) > Math.min(...vs) ? '–' + Math.max(...vs) : ''}` : where(tg[0].a);
-  return text ? `“${text}”\n— ${ref} (${ver().abbr})` : '';
+  const bn = showBN() && p0.length === 3 && vs.length ? ` · ${bnRange(p0[0], +p0[1], Math.min(...vs), Math.max(...vs))}` : '';
+  return text ? `“${text}”\n— ${ref} (${ver().abbr})${bn}` : '';
 }
 async function doCopy(txt) {
   try { await navigator.clipboard.writeText(txt); return true; } catch {}
@@ -1351,6 +1372,7 @@ function creditsHTML() {
   ${grp('Commentaries', cms.map(c => li(c.name, `${esc(c.about || '')} ${esc(c.credit || c.license || '')}.${via(CM_VIA[c.id])}`.replace(/\.\./g, '.'))))}
   ${grp('Devotionals', DEVOS().map(d => li(d.name, `${esc(d.about || '')} Public domain.${via(DV_VIA[d.id])}`)))}
   ${M.ttb ? grp('Audio', [li('Thru the Bible with Dr. J. Vernon McGee', `© Thru the Bible Radio Network, ${ext('ttb.org', 'https://ttb.org')}. Episodes are listed by ${ext('OnePlace', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/')} and play from Thru the Bible's own podcast feed; nothing is copied. The way to list them follows ${ext('optio50/Thru-The-Bible', 'https://github.com/optio50/Thru-The-Bible')}.`)]) : ''}
+  ${grp('Verse addresses', [li('Bible Numbers 1.0', `The numeric verse address standard used here (John 3:16 = 43:003:016), by Adam (adamjyo) for Notation Bible. Specification and data dedicated to the public domain (CC0 1.0). ${ext('github.com/adamjyo/biblenumbers', BN_SPEC)}`)])}
   ${grp('Study tools', [
     li("Easton's Bible Dictionary", `M. G. Easton (1897), public domain; data from ${ext('eastons-bible-dictionary-json', 'https://github.com/garydavenport73/eastons-bible-dictionary-json')} (MIT licence).`),
     li("Nave's Topical Bible and Torrey's New Topical Textbook", `Orville J. Nave (1896) and R. A. Torrey (1897), public domain; data from ${ext('topical-bible-search', 'https://github.com/j86schroeder/topical-bible-search')} (MIT licence).`),
@@ -1391,6 +1413,7 @@ function openSettings() {
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
+    <div><label>Bible Numbers</label>${seg('bn', showBN() ? 'on' : 'off', [['on', 'Show'], ['off', 'Hide']])}<p class="hint">Numeric verse addresses: John 3:16 is <b>43:003:016</b> (book : chapter : verse). Shown in a verse's panel, the chapter heading and copied verses; links like <code>#43:003:016</code> and searches for them always work. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
     <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
   </div>
     ${creditsHTML()}`);
@@ -1768,6 +1791,7 @@ document.addEventListener('click', async e => {
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
   if (q('[data-drop]')) return storeDrop(q('[data-drop]').dataset.drop);
   if (q('[data-cmsel]')) return; // a dropdown: its change event does the work
+  if (q('[data-copybn]')) { const n = q('[data-copybn]').dataset.copybn; return doCopy(n).then(ok => toast(ok ? `Copied ${n}` : 'Could not copy')); }
   if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
   if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
@@ -1809,7 +1833,7 @@ document.addEventListener('click', async e => {
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
   if (q('[data-voicenote]')) return noteEditor({ verse: +q('[data-voicenote]').dataset.voicenote, listen: true });
-  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (${ver().abbr})\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
+  if (q('[data-copy]')) { const n = +q('[data-copy]').dataset.copy; const txt = `${label(chap.b, chap.c, n)} (${ver().abbr})${showBN() ? ` · ${bnOf(chap.b, chap.c, n)}` : ''}\n${plain(chap.verses[n - 1])}`; try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast('Copying is blocked here. Select the text and copy it instead.'); } return; }
   if (q('a.ref') && sheet.contains(t)) return closeSheet();
   if (q('.list a') && sheet.contains(t)) return closeSheet();
   if (q('.sref, .words [data-s]')) { const s = q('[data-s]').dataset.s; const panelV = sheet.hidden ? null : $('#sheettitle').textContent; return lexPanel(s, panelV && /:\d+$/.test(panelV) ? () => versePanel(+panelV.split(':').pop()) : null); }
