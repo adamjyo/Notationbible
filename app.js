@@ -293,34 +293,30 @@ function annCls(a) {
   const HLOP = .9;
   const HL = { black: ['20,20,20', .14, .0], red: ['240,120,120', .55, .5], inkblue: ['120,150,235', .5, .5], yellow: ['255,226,110', HLOP, HLOP], green: ['140,226,176', HLOP, HLOP], blue: ['150,206,242', HLOP, HLOP], pink: ['246,172,200', HLOP, HLOP], orange: ['246,182,160', HLOP, HLOP], purple: ['208,178,236', HLOP, HLOP] };
   const PEN = { black: ['#1a1a1a', '#f1efea'], red: ['#d6202f', '#ff6b6b'], inkblue: ['#1f3fbf', '#91a7ff'], yellow: ['#b08800', '#ffd43b'], green: ['#2b8a3e', '#69db7c'], blue: ['#1971c2', '#74c0fc'], pink: ['#d6336c', '#f783ac'], orange: ['#e8590c', '#ffa94d'], purple: ['#6741d9', '#b197fc'] };
-  // A real-life brush highlighter, built from three pieces so long marks never look stretched:
-  // a body that repeats along the line (wandering edges, dry-brush gaps where the paper shows through),
-  // a ragged, bristly start (.hs) and an end that feathers out into streaks (.he).
+  // A real-life brush highlighter: one even coat across the words (solid, so the pieces of a highlight
+  // that wrap separate words join without seams), a ragged, bristly start (.hs) and an end that
+  // feathers out into streaks (.he) just outside the first and last word.
   const svgOf = (w, x) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} 20' preserveAspectRatio='none'>${x}</svg>`)}")`;
   const svg = x => svgOf(100, x);
-  const BODY = `M0 2.4C8 1.2 15 3.4 24 2.6S39 .9 48 2.2S56 3 60 2.4L60 18C53 19.1 45 17 36 18.3S20 19.4 12 17.8S4 18.3 0 18Z`
-    + `M6 5.6C16 5 25 5.8 33 5.2C25 6.3 16 6.1 6 5.6Z` + `M28 15.2C39 14.7 49 15.3 57 15C49 16 39 15.9 28 15.2Z` + `M38 9.6C43 9.3 48 9.8 53 9.4C48 10.2 43 10.1 38 9.6Z` + `M2 12.4C7 12.1 11 12.6 16 12.3C11 13.1 7 12.9 2 12.4Z` + `M44 4.2C49 4 53 4.3 57 4.1C53 4.7 49 4.6 44 4.2Z`;
-  const START = `M20 2.4L10.5 2C5.5 2.1 2.4 3.1 3.6 4.4L8.6 5L1.8 6.4L6.8 7.8L.4 9.4C-.4 10.8 2.2 11.5 5.6 11.6L1.2 13.2L7 14.3L.8 16.1C.4 17.6 4.6 18.6 10.6 18.6L20 18Z`;
-  const END = `M0 2.4C6 2.2 11 2.6 15.5 3.5L29.4 3.9L16.2 5.5L29.8 7.1L15.6 8.6L28.2 10.2L15.2 11.8L29 13.5L14.2 15C10 16.8 5.6 18 0 18Z`
-    + `M13 6.3L29.9 6.5L13 7.1Z` + `M12.4 12.5L27.8 12.4L12.4 13.1Z` + `M11 16.4L24.5 16.6L10.6 17.1Z`;
+  const START = `M20 0C12.4 0 6.6 .5 4 2.4C1.4 4.4.6 7.8.8 11C1 14.6 2.2 17.5 5.2 18.9C8.2 20.1 13 20 20 20Z`; // a soft, slightly lopsided round start
+  const END = `M0 0C7.2 0 13 .7 16.2 2.8C18.8 4.6 19.7 8 19.4 11.4C19.1 14.9 17.8 17.8 14.4 19.1C11 20.2 5.4 20 0 20Z`; // and a rounder end where the pen lifts
   const fill = (d, rgb, op) => `<path d='${d}' fill='rgb(${rgb})' fill-opacity='${op}' fill-rule='evenodd'/>`;
-  const SHAPE = { '': [0, 0], '.hs': [1, 0], '.he': [0, 1], '.hs.he': [1, 1] };
+  // the coat itself is one even layer on every piece of a highlight (so pieces join with no seam);
+  // the rounded start and end are drawn just outside the first and last word (see .hl::before/::after)
   const hlLayers = ([a, b], rgb, op) => {
-    const imgs = [], pos = [], size = [], clip = [];
-    if (a) { imgs.push(svgOf(20, fill(START, rgb, op))); pos.push('left top'); size.push('var(--hsw) 100%'); clip.push('border-box'); }
-    if (b) { imgs.push(svgOf(30, fill(END, rgb, op))); pos.push('right top'); size.push('var(--hew) 100%'); clip.push('border-box'); }
-    imgs.push(svgOf(60, fill(BODY, rgb, op))); pos.push('left top'); size.push('3.4em 100%'); clip.push('content-box');
-    return `background-image:${imgs.join(',')};background-position:${pos.join(',')};background-size:${size.join(',')};background-clip:${clip.join(',')};background-repeat:${imgs.map((_, i) => i === imgs.length - 1 ? 'repeat-x' : 'no-repeat').join(',')}`;
+    const e = Math.min(1, op + .06).toFixed(2), m = (op - .04).toFixed(2);
+    const al = x => `calc(${x} * var(--hp, 1))`; // --hp: how firmly this highlight went on
+    let css = `background-image:linear-gradient(rgba(${rgb},${al(e)}),rgba(${rgb},${al(m)}) 22%,rgba(${rgb},${al(m)}) 78%,rgba(${rgb},${al(e)}))}`;
+    return css;
   };
+  const capCss = (pre, rgb, op) => `${pre}.hs::before{background-image:${svgOf(20, fill(START, rgb, op))}}${pre}.he::after{background-image:${svgOf(20, fill(END, rgb, op))}}`;
   const pen = col => svg(`<path d='M0 15.3C22 14.7 38 15.9 56 15.1S86 14.9 100 15.5' fill='none' stroke='${col}' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/>`);
   let light = '', dark = '';
   for (const c of COLORS) {
     const [rgb, lo, dk] = HL[c];
-    for (const [sel, d] of Object.entries(SHAPE)) {
-      light += `.hl.c-${c}${sel}{${hlLayers(d, rgb, lo)}}`;
-      const night = c === 'black' ? ['255,255,255', .18] : [rgb, dk]; // black highlighter reads as a grey wash at night
-      dark += `.hl.c-${c}${sel}{${hlLayers(d, night[0], night[1])}}`;
-    }
+    const night = c === 'black' ? ['255,255,255', .18] : [rgb, dk]; // black highlighter reads as a grey wash at night
+    light += `.hl.c-${c}{${hlLayers([0, 0], rgb, lo)}` + capCss(`.hl.c-${c}`, rgb, lo);
+    dark += `.hl.c-${c}{${hlLayers([0, 0], night[0], night[1])}` + capCss(`.hl.c-${c}`, night[0], night[1]);
     light += `.pen.p-${c}{background-image:${pen(PEN[c][0])}}.tc-${c}{color:${PEN[c][0]}}`; dark += `.pen.p-${c}{background-image:${pen(PEN[c][1])}}.tc-${c}{color:${PEN[c][1]}}`;
   }
   const scope = (css, pre) => css.replace(/(^|})\./g, `$1${pre} .`);
@@ -346,7 +342,7 @@ function applyMarks() {
       const here = own || trOf(a) === ver().id; // made in another version: the words differ, so only its note shows, at the verse end
       if (a.e > a.s && here) {
         const ms = wrap(el, a.s, a.e, annCls(a), a.id);
-        if (ms.length && kindOf(a) === 'hl') { ms[0].classList.add('hs'); ms[ms.length - 1].classList.add('he'); }
+        if (ms.length && kindOf(a) === 'hl') { ms[0].classList.add('hs'); ms[ms.length - 1].classList.add('he'); if (a.p) ms.forEach(m => m.style.setProperty('--hp', a.p)); }
       }
       if (kindOf(a) === 'note' && showNotes && lastOfGroup[a.g] === a.id) {
         const st = document.createElement('span');
@@ -852,7 +848,23 @@ function selTargets() {
   out.q = sel.toString().replace(/\s+/g, ' ').trim().slice(0, 280);
   return out;
 }
-function addInk(kind, tg, color) { const g = uid(); for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, q: tg.q, tr: ver().id, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
+// How firmly a highlight goes on (thickness and depth of colour, 0–1): with an Apple Pencil or other stylus,
+// from how hard it pressed while marking; with a finger or mouse, a little different each time (80–100%),
+// as a real highlighter never lays down two strokes alike. One value per highlight, so its words join evenly.
+let inkPtr = { type: '', pr: [] };
+document.addEventListener('pointerdown', e => { inkPtr = { type: e.pointerType, pr: e.pointerType === 'pen' && e.pressure > 0 ? [e.pressure] : [] }; }, true);
+document.addEventListener('pointermove', e => {
+  if (!e.buttons || e.pointerType !== 'pen' || inkPtr.pr.length > 600) return;
+  for (const c of e.getCoalescedEvents?.() || [e]) if (c.pressure > 0) inkPtr.pr.push(c.pressure);
+}, true);
+function inkStrength() {
+  if (inkPtr.type === 'pen' && inkPtr.pr.length) {
+    const p = inkPtr.pr.reduce((x, y) => x + y, 0) / inkPtr.pr.length; // light touch ≈ .2, firm ≈ .7, hard 1
+    return Math.round(Math.min(1, Math.max(.55, .5 + .65 * p)) * 100) / 100;
+  }
+  return Math.round((.8 + Math.random() * .2) * 100) / 100;
+}
+function addInk(kind, tg, color) { const g = uid(), p = kind === 'hl' ? inkStrength() : undefined; for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, ...(p ? { p } : {}), q: tg.q, tr: ver().id, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
 let lastHl = null;
 // Erases only the rubbed-over part. With an eraser colour set, only marks of that colour go.
 // With no colour set (all colours), rubbing over a note's words or its sticky deletes the note, with Undo.
