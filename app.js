@@ -373,7 +373,9 @@ function applyMarks() {
           if (a.p) $$(`mark[data-aid="${a.id}"]`, el).forEach(m => m.style.setProperty('--hp', a.p));
         }
       }
-      if (kindOf(a) === 'note' && showNotes && lastOfGroup[a.g] === a.id) {
+      // notes on verses and book paragraphs show as boxes in the text (with their own pencil), so no icon there;
+      // a note elsewhere (on commentary, a study…) keeps its icon so it can be found and opened
+      if (kindOf(a) === 'note' && showNotes && lastOfGroup[a.g] === a.id && !verseAnchor(el.dataset.anchor) && !el.dataset.anchor.startsWith('bk:')) {
         const st = document.createElement('span');
         st.className = 'sticky'; st.dataset.skip = ''; st.dataset.note = a.g; st.style.setProperty('--nc', `var(--sw-${noteColor({ g: a.g, hg: a.hg, c: a.c })})`); st.setAttribute('role', 'button'); st.tabIndex = 0;
         st.title = 'Note: ' + (a.n || '').slice(0, 80); st.setAttribute('aria-label', st.title);
@@ -1829,7 +1831,7 @@ function openSettings() {
   const vs = voices();
   const vers = myVersions(), more = allVersions().length > vers.length;
   openSheet('Layers & settings', `<div class="set">
-    <div><label for="bver">Bible version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
+    <div><label for="bver">Version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
       <p class="hint">${ver().strongs === 'inferred' ? `Strong’s numbers in the ${esc(ver().abbr)} are inferred word by word from the KJV and WEB, so a few may be missing or approximate. ` : ''}${isBSB() ? '' : 'Strong’s numbers, the concordance and search use this version. The interlinear lines up the Greek or Hebrew under this version’s words; footnotes are the BSB’s. Highlights stay with the version they were made in; notes show in every version. '}<button class="linkbtn" data-store="bible">${more ? 'Get more versions in Resources' : 'Bible versions in Resources'}</button></p></div>
     ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store="commentary">Get more commentaries in Resources</button></p></div>` : ''}
     <div><label>Preset</label>${seg('preset', preset || '', [['reading', 'Reading'], ['study', 'Study'], ['original', 'Original language']])}${preset ? '' : '<p class="hint">Custom mix</p>'}</div>
