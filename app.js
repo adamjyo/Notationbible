@@ -1356,6 +1356,23 @@ let dragSel = false;
     if (!dragSel && matchMedia('(pointer: coarse)').matches && el?.closest?.('#reader')) e.preventDefault();
   });
 })();
+// Press and hold a word (about half a second) to open its Strong's number and lexicon entry, even with the Strong's layer off.
+(function longPressStrongs() {
+  let timer = null, x0 = 0, y0 = 0, fired = false;
+  const clear = () => { clearTimeout(timer); timer = null; };
+  reader.addEventListener('pointerdown', e => {
+    clear(); fired = false;
+    if (e.button > 0 || tool || !e.isPrimary) return;
+    const w = e.target.closest?.('.w[data-s], .sn[data-s]'); if (!w || !w.dataset.s || !reader.contains(w)) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { timer = null; fired = true; getSelection().removeAllRanges(); lexPanel(w.dataset.s); }, 550);
+  });
+  reader.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) clear(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) reader.addEventListener(t, clear);
+  addEventListener('scroll', clear, { passive: true });
+  reader.addEventListener('click', e => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true); // the release after a long press is not a tap
+  reader.addEventListener('contextmenu', e => { if ((timer || fired) && e.target.closest?.('.w[data-s], .sn[data-s]')) e.preventDefault(); });
+})();
 markbar.addEventListener('pointerdown', e => e.preventDefault()); // keep the text selection alive
 markbar.addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b || !targets.length) return;
