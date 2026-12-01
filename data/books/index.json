@@ -1,5 +1,115 @@
 [
  {
+  "id": "confessions",
+  "title": "The Confessions of Saint Augustine",
+  "author": "Saint, Bishop of Hippo Augustine",
+  "about": "Augustine, tr. E. B. Pusey",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #3296 (Gutenberg notices removed)",
+  "n": 14,
+  "bytes": 613681
+ },
+ {
+  "id": "grace-abounding",
+  "title": "Grace Abounding to the Chief of Sinners",
+  "author": "John Bunyan",
+  "about": "Bunyan's own story, 1666",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #654 (Gutenberg notices removed)",
+  "n": 9,
+  "bytes": 325781
+ },
+ {
+  "id": "holy-war",
+  "title": "The Holy War, Made by King Shaddai Upon Diabolus, for the Regaining of the Metropolis of the World; Or, The Losing and Taking Again of the Town of Mansoul",
+  "author": "John Bunyan",
+  "about": "John Bunyan, 1682",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #395 (Gutenberg notices removed)",
+  "n": 6,
+  "bytes": 552991
+ },
+ {
+  "id": "humility",
+  "title": "Humility: The Beauty of Holiness",
+  "author": "Andrew Murray",
+  "about": "Andrew Murray",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #57121 (Gutenberg notices removed)",
+  "n": 3,
+  "bytes": 118951
+ },
+ {
+  "id": "imitation-of-christ",
+  "title": "The Imitation of Christ",
+  "author": "à Kempis Thomas",
+  "about": "Thomas à Kempis",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #1653 (Gutenberg notices removed)",
+  "n": 7,
+  "bytes": 349324
+ },
+ {
+  "id": "orthodoxy",
+  "title": "Orthodoxy",
+  "author": "G. K. Chesterton",
+  "about": "G. K. Chesterton, 1908",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #16769 (Gutenberg notices removed)",
+  "n": 10,
+  "bytes": 361478
+ },
+ {
+  "id": "pilgrims-progress",
+  "title": "The Pilgrim's Progress in Words of One Syllable",
+  "author": "John Bunyan",
+  "about": "John Bunyan, 1678",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #7088 (Gutenberg notices removed)",
+  "n": 4,
+  "bytes": 138270
+ },
+ {
+  "id": "practice-of-the-presence",
+  "title": "The Practice of the Presence of God",
+  "author": "of the Resurrection, Brother Lawrence",
+  "about": "Brother Lawrence",
+  "group": "classics",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #5657 (Gutenberg notices removed)",
+  "n": 5,
+  "bytes": 63466
+ },
+ {
+  "id": "around-the-wicket-gate",
+  "title": "Around the Wicket Gate",
+  "author": "C. H. Spurgeon",
+  "about": "A friendly talk with seekers",
+  "group": "spurgeon",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #60669 (Gutenberg notices removed)",
+  "n": 15,
+  "bytes": 121826
+ },
+ {
+  "id": "gleanings-among-the-sheaves",
+  "title": "Gleanings among the Sheaves",
+  "author": "C. H. Spurgeon",
+  "about": "Short readings",
+  "group": "spurgeon",
+  "license": "Public domain",
+  "source": "Public-domain text, Project Gutenberg eBook #42657 (Gutenberg notices removed)",
+  "n": 2,
+  "bytes": 197042
+ },
+ {
   "id": "london-baptist-1689",
   "title": "The 1689 London Baptist Confession of Faith",
   "author": "Andrew Gifford, Benjamin Keach and others",
