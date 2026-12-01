@@ -130,27 +130,35 @@ GUTENBERG = [  # (id, title must contain, author must contain, group, about)
     ('pilgrims-progress', "pilgrim's progress", 'bunyan', 'classics', 'John Bunyan, 1678'),
     ('grace-abounding', 'grace abounding', 'bunyan', 'classics', "Bunyan's own story, 1666"),
     ('holy-war', 'holy war', 'bunyan', 'classics', 'John Bunyan, 1682'),
-    ('confessions', 'confessions of saint augustine', 'augustine', 'classics', "Augustine, tr. E. B. Pusey"),
-    ('imitation-of-christ', 'imitation of christ', 'kempis', 'classics', 'Thomas à Kempis'),
-    ('practice-of-the-presence', 'practice of the presence of god', 'lawrence', 'classics', 'Brother Lawrence'),
-    ('orthodoxy', 'orthodoxy', 'chesterton', 'classics', 'G. K. Chesterton, 1908'),
-    ('abide-in-christ', 'abide in christ', 'murray', 'classics', 'Andrew Murray'),
-    ('humility', 'humility', 'murray', 'classics', 'Andrew Murray'),
-    ('with-christ-in-prayer', 'with christ in the school of prayer', 'murray', 'classics', 'Andrew Murray'),
-    ('saints-everlasting-rest', "saints' everlasting rest", 'baxter', 'classics', 'Richard Baxter'),
-    ('foxes-book-of-martyrs', "foxe's book of martyrs", 'foxe', 'classics', 'John Foxe'),
-    ('all-of-grace', 'all of grace', 'spurgeon', 'spurgeon', 'An earnest word with those seeking salvation'),
+    ('jerusalem-sinner-saved', 'jerusalem sinner saved', 'bunyan', 'classics', 'Good news for the vilest of men'),
+    ('heavenly-footman', 'heavenly footman', 'bunyan', 'classics', 'John Bunyan'),
+    ('confessions', 'confessions of saint augustine', 'augustine', 'classics', 'Tr. E. B. Pusey'),
+    ('imitation-of-christ', 'imitation of christ', 'kempis', 'classics', ''),
+    ('practice-of-the-presence', 'practice of the presence of god', 'lawrence', 'classics', 'Conversations and letters'),
+    ('orthodoxy', 'orthodoxy', 'chesterton', 'classics', '1908'),
+    ('saints-everlasting-rest', "everlasting rest", 'baxter', 'classics', 'Richard Baxter, 1650'),
+    ('foxes-book-of-martyrs', "book of martyrs", 'fox', 'classics', 'John Foxe'),
+    ('humility', 'humility', 'murray, andrew', 'classics', 'Andrew Murray'),
+    ('lord-teach-us-to-pray', 'lord, teach us to pray', 'murray, andrew', 'classics', 'Andrew Murray'),
+    ('spirit-filled-life', 'spirit-filled life', 'murray, andrew', 'classics', 'Andrew Murray'),
+    ('holy-in-christ', 'holy in christ', 'murray, andrew', 'classics', 'Andrew Murray'),
+    ('ministry-of-intercession', 'ministry of intercession', 'murray, andrew', 'classics', 'Andrew Murray'),
+    ('masters-indwelling', "master's indwelling", 'murray, andrew', 'classics', 'Andrew Murray'),
     ('around-the-wicket-gate', 'around the wicket gate', 'spurgeon', 'spurgeon', 'A friendly talk with seekers'),
-    ('according-to-promise', 'according to promise', 'spurgeon', 'spurgeon', 'The Lord’s method of dealing with his people'),
-    ('john-ploughmans-talk', "john ploughman's talk", 'spurgeon', 'spurgeon', 'Plain advice for plain people'),
-    ('john-ploughmans-pictures', "john ploughman's pictures", 'spurgeon', 'spurgeon', 'More plain talk'),
     ('gleanings-among-the-sheaves', 'gleanings among the sheaves', 'spurgeon', 'spurgeon', 'Short readings'),
-    ('lectures-to-my-students', 'lectures to my students', 'spurgeon', 'spurgeon', 'On preaching'),
-    ('the-soul-winner', 'soul winner', 'spurgeon', 'spurgeon', 'How to lead sinners to the Saviour'),
-    ('till-he-come', 'till he come', 'spurgeon', 'spurgeon', "Communion meditations"),
-    ('eccentric-preachers', 'eccentric preachers', 'spurgeon', 'spurgeon', ''),
-    ('commenting-and-commentaries', 'commenting and commentaries', 'spurgeon', 'spurgeon', 'His guide to commentaries'),
-    ('words-of-counsel', 'words of counsel', 'spurgeon', 'spurgeon', 'For Christian workers'),
+    ('talks-to-farmers', 'talks to farmers', 'spurgeon', 'spurgeon', 'Sermons from the farm'),
+    ('art-of-illustration', 'art of illustration', 'spurgeon', 'spurgeon', 'Lectures to his students'),
+]
+# Spurgeon's best-known books are not on Gutenberg; the Christian Classics Ethereal Library has them.
+# (id, title, CCEL book codes to try, about)
+CCEL = [
+    ('all-of-grace', 'All of Grace', ['grace'], 'An earnest word with those seeking salvation'),
+    ('lectures-to-my-students', 'Lectures to My Students', ['lectures', 'lecturesstudents', 'lectures1'], 'On preaching'),
+    ('according-to-promise', 'According to Promise', ['promise', 'according'], 'The Lord’s method of dealing with his people'),
+    ('the-soul-winner', 'The Soul Winner', ['soulwinner', 'soul_winner', 'winner'], 'How to lead sinners to the Saviour'),
+    ('john-ploughmans-talk', "John Ploughman's Talk", ['ploughman', 'talk', 'jpt'], 'Plain advice for plain people'),
+    ('till-he-come', 'Till He Come', ['tillhecome', 'till', 'come'], 'Communion meditations'),
+    ('commenting-and-commentaries', 'Commenting and Commentaries', ['commenting', 'commentaries'], 'His guide to commentaries'),
 ]
 
 def get(url, path, tries=3):
@@ -167,7 +175,9 @@ def get(url, path, tries=3):
 
 # Gutenberg often refuses cloud servers, so its official mirrors are tried too
 HOSTS = ['https://www.gutenberg.org', 'https://gutenberg.pglaf.org', 'https://aleph.gutenberg.org', 'https://mirrors.xmission.com/gutenberg']
-KNOWN = {'pilgrims-progress': (131, "The Pilgrim's Progress from this world to that which is to come", 'Bunyan, John'),
+KNOWN = {'saints-everlasting-rest': (58135, "The Saint's Everlasting Rest", 'Baxter, Richard'),
+         'foxes-book-of-martyrs': (22400, "Fox's Book of Martyrs", 'Foxe, John'),
+         'pilgrims-progress': (131, "The Pilgrim's Progress from this world to that which is to come", 'Bunyan, John'),
          'confessions': (3296, 'The Confessions of Saint Augustine', 'Augustine, Saint, Bishop of Hippo'),
          'imitation-of-christ': (1653, 'The Imitation of Christ', 'Thomas, à Kempis'),
          'around-the-wicket-gate': (60669, 'Around the Wicket Gate', 'Spurgeon, C. H. (Charles Haddon)'),
@@ -219,6 +229,15 @@ def fetch(dest):
         time.sleep(1)
     json.dump(picks, open(os.path.join(dest, 'picks.json'), 'w'), indent=1)
     print(f'{len(picks)} of {len(GUTENBERG)} found')
+    got = {}
+    for bid, title, codes, _ in CCEL:
+        for c in codes:
+            if get_any([f'https://ccel.org/ccel/s/spurgeon/{c}/cache/{c}.html', f'https://www.ccel.org/ccel/s/spurgeon/{c}/cache/{c}.html'], os.path.join(dest, f'{bid}.html')):
+                got[bid] = c; break
+        else: print('not on CCEL:', bid)
+        time.sleep(1)
+    json.dump(got, open(os.path.join(dest, 'ccel.json'), 'w'), indent=1)
+    print(f'CCEL: {len(got)} of {len(CCEL)} found')
 
 class Blocks(HTMLParser):
     """Gutenberg's HTML as a list of blocks: (tag, inner html), headings as h1..h6. Notices are skipped."""
@@ -335,6 +354,20 @@ def build_gutenberg(src, out, index):
         if n < 20: print('too little text, skipped:', spec[0], n); continue
         write(out, b, index)
 
+def build_ccel(src, out, index):
+    cp = os.path.join(src, 'ccel.json')
+    if not os.path.exists(cp): return
+    got = json.load(open(cp))
+    for bid, title, codes, about in CCEL:
+        if bid not in got: continue
+        b = gutenberg_book(os.path.join(src, bid + '.html'), {'pg': 0, 'title': title, 'authors': 'Spurgeon, C. H.'}, (bid, '', '', 'spurgeon', about))
+        # CCEL's indexes (of Scripture, Greek words, pages) are for its own site
+        keep = [i for i, t in enumerate(b['toc']) if not re.match(r'^(indexes?|index of|title page|preface to the electronic)', t, re.I)]
+        b['toc'], b['ch'] = [b['toc'][i] for i in keep], [b['ch'][i] for i in keep]
+        b['source'] = f'Public-domain text from the Christian Classics Ethereal Library (ccel.org/ccel/spurgeon/{got[bid]})'
+        if sum(len(c) for c in b['ch']) < 20: print('too little text, skipped:', bid); continue
+        write(out, b, index)
+
 def write(out, b, index):
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, b['id'] + '.json')
@@ -352,7 +385,7 @@ def main():
     ip = os.path.join(a.out, 'index.json')
     index = {x['id']: x for x in json.load(open(ip))} if os.path.exists(ip) else {}
     if a.creeds: build_creeds(a.creeds, a.out, index)
-    if a.gutenberg: build_gutenberg(a.gutenberg, a.out, index)
+    if a.gutenberg: build_gutenberg(a.gutenberg, a.out, index); build_ccel(a.gutenberg, a.out, index)
     order = {g: i for i, g in enumerate(['classics', 'spurgeon', 'creeds'])}
     keep = [x for x in index.values() if os.path.exists(os.path.join(a.out, x['id'] + '.json'))]
     json.dump(sorted(keep, key=lambda x: (order.get(x['group'], 9), re.sub(r'^the ', '', x['title'].lower()))), open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
