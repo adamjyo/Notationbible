@@ -1462,6 +1462,7 @@ function renderToolbar() {
     $('#toolhint').hidden = false;
   }
   document.body.dataset.activeTool = tool || '';
+  if (tool === 'pen' || tool === 'eraser') getSelection().removeAllRanges(); // a selection left over from before would make the first stroke select text
 }
 function setTool(t) {
   tool = tool === t ? null : t; hideCopy();
@@ -1685,6 +1686,12 @@ const inkUp = e => {
   if (inkCur && tool === 'pen') finishStroke();
 };
 reader.addEventListener('pointerup', inkUp); reader.addEventListener('pointercancel', inkUp);
+// With the pen (or eraser) in hand a drag draws, it never selects text: Safari starts the selection on the mouse press,
+// which cancelling the pointer event does not stop, so the mouse press, the selection and the drag are stopped too.
+const inking = e => (tool === 'pen' || tool === 'eraser') && !e.target.closest?.('a, button, [role=button], textarea, input');
+reader.addEventListener('mousedown', e => { if (e.button === 0 && inking(e)) { e.preventDefault(); getSelection().removeAllRanges(); } });
+reader.addEventListener('selectstart', e => { if (tool === 'pen' || tool === 'eraser') e.preventDefault(); });
+reader.addEventListener('dragstart', e => { if (tool === 'pen' || tool === 'eraser') e.preventDefault(); });
 let inkResizeT; addEventListener('resize', () => { clearTimeout(inkResizeT); inkResizeT = setTimeout(drawInk, 120); });
 document.fonts?.ready.then(() => drawInk());
 
