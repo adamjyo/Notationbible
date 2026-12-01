@@ -202,15 +202,16 @@ def fetch(dest):
     os.makedirs(dest, exist_ok=True)
     rows = catalogue(dest)
     print(f'catalogue: {len(rows)} entries')
+    for who in ('spurgeon', 'murray, andrew', 'bunyan', 'baxter', 'foxe'):  # what the catalogue has, to match titles by
+        print(f'-- {who}:', ' | '.join(f"{r['Text#']} {r['Title'].splitlines()[0][:70]}" for r in rows if who in r['Authors'].lower()))
     picks = {}
     for bid, t, a, *_ in GUTENBERG:
-        best = None
-        for r in rows:
+        best = (None, *KNOWN[bid]) if bid in KNOWN else None
+        for r in ([] if best else rows):
             title = r['Title'].lower().replace('’', "'")
             if t in title and a in r['Authors'].lower():
                 n = int(r['Text#']); key = (len(title), -n)  # the plain work (shortest title), then the newest edition
                 if best is None or key < best[0]: best = (key, n, r['Title'], r['Authors'])
-        if not best and bid in KNOWN: best = (None, *KNOWN[bid])
         if not best: print('not found:', bid); continue
         if get_any(book_urls(best[1]), os.path.join(dest, f'{bid}.html')):
             picks[bid] = {'pg': best[1], 'title': best[2], 'authors': best[3]}
@@ -263,6 +264,8 @@ class Blocks(HTMLParser):
         self.buf.append(esc(d))
 
 PG_NOISE = re.compile(r'project gutenberg|gutenberg\.org|gutenberg-tm|\*\*\* ?(start|end) of', re.I)
+AUTHORS = {'confessions': 'Saint Augustine', 'imitation-of-christ': 'Thomas à Kempis', 'practice-of-the-presence': 'Brother Lawrence'}
+TITLES = {'pilgrims-progress': "The Pilgrim's Progress", 'holy-war': 'The Holy War', 'humility': 'Humility: The Beauty of Holiness'}
 SMALL = {'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor', 'of', 'on', 'or', 'the', 'to', 'up', 'with'}
 def nice_title(t):
     t = re.sub(r'\s+', ' ', t).strip().rstrip('.').strip()
@@ -293,13 +296,30 @@ def gutenberg_book(path, meta, spec):
     # the printed contents and index pages: the app has its own
     keep = [i for i, t in enumerate(toc) if not re.match(r'^(table of )?contents\.?$|^index\.?$|^list of illustrations', t, re.I)]
     toc, ch = [nice_title(toc[i]) for i in keep], [ch[i] for i in keep]
-    if not split:  # no headings: 40 paragraphs a chapter
-        flat = [list(x) for c in ch for x in c]; toc, ch = [], []
-        for i in range(0, len(flat), 40): toc.append(f'Part {i // 40 + 1}'); ch.append(flat[i:i + 40])
+    if not split:  # no headings at all
+        flat = [list(x) for c in ch for x in c]; toc, ch = ['Text'], [flat]
+    # a long chapter with headings inside it is split at them ("Book I · Chapter 3")
+    t2, c2 = [], []
+    for t, c in zip(toc, ch):
+        heads = [i for i, x in enumerate(c) if x[0] == 'h']
+        if len(c) > 60 and len(heads) >= 3:
+            if heads[0] > 0: t2.append(t); c2.append(c[:heads[0]])
+            for k, i in enumerate(heads):
+                part = c[i + 1:heads[k + 1] if k + 1 < len(heads) else len(c)]
+                if part: t2.append(f"{t} · {nice_title(re.sub(r'<[^>]+>', '', html.unescape(c[i][1])))}"); c2.append(part)
+        else: t2.append(t); c2.append(c)
+    # and a long stretch with no headings is cut into readable parts
+    toc, ch = [], []
+    for t, c in zip(t2, c2):
+        if len(c) > 90:
+            n = -(-len(c) // 45)
+            for k in range(n): toc.append(f'{t} ({k + 1} of {n})'); ch.append(c[k * len(c) // n:(k + 1) * len(c) // n])
+        else: toc.append(t); ch.append(c)
     author = re.sub(r',\s*\d{3,4}-?\d{0,4}.*$', '', meta['authors'].split(';')[0]).strip()
     author = re.sub(r'\s*\([^)]*\)', '', author)
     if ',' in author: last, first = [x.strip() for x in author.split(',', 1)]; author = f'{first} {last}'
-    title = re.sub(r'\s+', ' ', meta['title'].split('\n')[0]).strip()
+    author = AUTHORS.get(spec[0], author)
+    title = TITLES.get(spec[0]) or re.sub(r'\s+', ' ', meta['title'].split('\n')[0]).strip()
     return dict(id=spec[0], title=title, author=author, about=spec[4], group=spec[3], toc=toc, ch=ch,
                 license='Public domain', source=f'Public-domain text, Project Gutenberg eBook #{meta["pg"]} (Gutenberg notices removed)')
 
