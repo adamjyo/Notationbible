@@ -196,6 +196,7 @@ function parseBN(q) {
 }
 function parseHash(h) {
   h = h.replace(/^#/, '');
+  const bkm = h.match(/^book\/([\w-]+)\/(\d+)(?:\/(\d+))?$/); if (bkm) return { bk: bkm[1], c: +bkm[2], v: bkm[3] ? +bkm[3] : null };
   const bn = /^\d/.test(h) ? parseBN(decodeURIComponent(h)) : null; if (bn) return bn;
   let m = h.match(/^(.+)-(\d+)-(\d+)$/);
   if (m && BY[m[1]]) return { b: m[1], c: +m[2], v: +m[3] };
@@ -435,6 +436,7 @@ const ICON = {
 };
 
 async function render() {
+  if (cur.bk) return renderBook();
   const { b, c } = cur, book = BY[b];
   { const full = label(b, c), name = BY[b]?.name || '', short = SHORT[name] ? full.replace(name, SHORT[name]) : full;
     document.documentElement.classList.toggle('bnmode', showBN()); $('#reflabel').title = showBN() ? tradLabel(b, c) : ''; $('#reflabel').innerHTML = `<span class="lfull">${esc(full)}</span><span class="lshort" aria-hidden="true">${esc(short)}</span>`; }
@@ -517,6 +519,307 @@ const prevOf = (b, c) => c > 1 ? { b, c: c - 1 } : BY[b].i > 0 ? { b: BOOKS[BY[b
 const nextOf = (b, c) => c < BY[b].ch ? { b, c: c + 1 } : BY[b].i < 65 ? { b: BOOKS[BY[b].i + 1].id, c: 1 } : null;
 const go = (b, c, v) => { const h = hashOf(b, c, v); if (location.hash === h) { cur = { b, c: +c, v: v ? +v : null }; render(); } else location.hash = h; };
 
+/* ---------- books: other books, read and marked up like the Bible ----------
+   A book is { id, title, author, kind: 'store' | 'epub' | 'pdf', toc: [chapter titles], ch: [[[tag, html], …], …] }
+   (tags: p paragraph, h heading, q quotation, li list item, r Scripture proofs as plain text), plus for PDFs
+   pg: the page each paragraph came from. Paragraph n of chapter c has the address bk:<id>:<c>:<n>, so
+   highlights, notes, the pen and NoteTrees work on it as they do on verses. Books live on this device
+   (IndexedDB); S.set.books lists them so the library and other devices know what you have. */
+const BOOKDB = (() => {
+  let db; const open = () => db || (db = new Promise((res, rej) => {
+    const r = indexedDB.open('notationbible-books', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('books'); r.result.createObjectStore('files'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (store, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+  return { get: (s, k) => tx(s, 'readonly', o => o.get(k)), put: (s, k, v) => tx(s, 'readwrite', o => o.put(v, k)), del: (s, k) => tx(s, 'readwrite', o => o.delete(k)) };
+})();
+const bkCache = new Map();
+const myBooks = () => S.set.books || [];
+const bookHash = (id, c, n) => `#book/${id}/${c}${n ? '/' + n : ''}`;
+let BOOK_INDEX = null; // the free books in Load Resources (data/books/index.json)
+const loadBookIndex = async () => BOOK_INDEX ??= await getJSON('data/books/index.json').catch(() => []) || [];
+async function loadBook(id) {
+  if (bkCache.has(id)) return bkCache.get(id);
+  let bk = await BOOKDB.get('books', id).catch(() => null);
+  if (!bk && (await loadBookIndex()).some(x => x.id === id)) { // a free book: fetch it once, keep it on this device
+    bk = await getJSON(`data/books/${id}.json`).catch(() => null);
+    if (bk) { bk.kind = 'store'; await BOOKDB.put('books', id, bk).catch(() => {}); }
+  }
+  if (bk) bkCache.set(id, bk);
+  return bk;
+}
+async function addBook(bk) { // keep a book and list it in the library
+  bkCache.set(bk.id, bk); await BOOKDB.put('books', bk.id, bk);
+  S.set.books = [...myBooks().filter(x => x.id !== bk.id), { id: bk.id, title: bk.title, author: bk.author || '', kind: bk.kind, n: bk.ch.length, t: Date.now() }];
+  save();
+}
+async function dropBook(id) {
+  S.set.books = myBooks().filter(x => x.id !== id); save();
+  bkCache.delete(id); await BOOKDB.del('books', id).catch(() => {}); await BOOKDB.del('files', id).catch(() => {});
+}
+// Imported files are not trusted: their paragraphs keep only text and a few inline styles.
+const KEEP = new Set(['EM', 'I', 'STRONG', 'B', 'SUP', 'SUB', 'BR', 'SMALL', 'U']);
+function cleanInline(html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const walk = n => [...n.childNodes].map(c => c.nodeType === 3 ? esc(c.data) : c.nodeType !== 1 ? '' : KEEP.has(c.tagName) ? (c.tagName === 'BR' ? '<br>' : `<${c.tagName.toLowerCase()}>${walk(c)}</${c.tagName.toLowerCase()}>`) : walk(c)).join('');
+  return walk(t.content);
+}
+const bookPara = (tag, html, a, n) => {
+  const body = tag === 'r' ? rich(html).replace(/^<p>|<\/p>$/g, '').replace(/\[(\d{1,2})\]/g, '<b class="pfn">$1</b>') : cleanInline(html).replace(/\[(\d{1,2})\]/g, '<sup class="pf">$1</sup>'); // proof markers
+  const cls = { h: 'bkh', q: 'bkq', li: 'bkli', r: 'bkr' }[tag] || 'bkp';
+  return `<div class="vb bkb" id="v${n}" data-v="${n}"><p class="${cls}"><span class="v" data-anchor="${a}" data-v="${n}">${body}</span></p></div>`;
+};
+async function renderBook() {
+  const { bk: id, c } = cur, bk = await loadBook(id), L = S.set.layers;
+  closePages();
+  if (!bk) {
+    $('#reflabel').innerHTML = '<span class="lfull">Book</span><span class="lshort" aria-hidden="true">Book</span>';
+    reader.className = 'reader book';
+    reader.innerHTML = `<div class="missing"><h3>This book isn't on this device</h3><p>Books you open live on the device you opened them on. Open it again from <button class="linkbtn" data-mybooks>My books</button>.</p></div>`;
+    chap = null; return;
+  }
+  if (bk.kind === 'store' && !myBooks().some(x => x.id === id)) addBook(bk); // reading a free book adds it to My books
+  const n = Math.min(Math.max(1, c), bk.ch.length), title = bk.toc[n - 1] || `Chapter ${n}`, paras = bk.ch[n - 1] || [];
+  const shortT = bk.title.length > 28 ? bk.title.slice(0, 26) + '…' : bk.title;
+  document.documentElement.classList.remove('bnmode');
+  $('#reflabel').title = `${bk.title} · ${title}`;
+  $('#reflabel').innerHTML = `<span class="lfull">${esc(shortT)} · ${esc(n)}</span><span class="lshort" aria-hidden="true">${esc(shortT.split(/[:,]/)[0])} · ${esc(n)}</span>`;
+  setTitle();
+  const pv = n > 1 ? n - 1 : 0, nx = n < bk.ch.length ? n + 1 : 0;
+  $('#pprev').textContent = pv ? '← ' + (bk.toc[pv - 1] || `Chapter ${pv}`) : ''; $('#pprev').href = pv ? bookHash(id, pv) : '#';
+  $('#pnext').textContent = nx ? (bk.toc[nx - 1] || `Chapter ${nx}`) + ' →' : ''; $('#pnext').href = nx ? bookHash(id, nx) : '#';
+  const back = S.last && !S.last.startsWith('#book/') ? S.last : '#john-1';
+  const head = `<header class="chead bkhead"><p class="bkof">${esc(bk.title)}${bk.author ? ` · ${esc(bk.author)}` : ''}</p><h1 class="cbook">${esc(title)}</h1>
+    <p class="bkbar"><button class="btn" data-bktoc>Contents</button>${bk.kind === 'pdf' ? '<button class="btn" data-bkpages>Original pages</button>' : ''}<a class="btn" href="${esc(back)}">Back to the Bible</a></p></header>`;
+  reader.className = 'reader book' + (S.set.nums ? '' : ' nonum');
+  reader.style.setProperty('--size', S.set.size + 'px');
+  document.documentElement.style.setProperty('--text', S.set.font === 'serif' ? 'var(--serif)' : 'var(--textsans)');
+  const html = paras.map(([tag, h], i) => {
+    const a = `bk:${id}:${n}:${i + 1}`;
+    const nts = L.notes === 'inline' ? notesFor(a).filter(g => g.items[g.items.length - 1].a === a) : [];
+    return bookPara(tag, h, a, i + 1) + nts.map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
+  }).join('');
+  reader.innerHTML = head + `<div class="text">${html || '<p class="hint">This chapter has no text.</p>'}</div>`;
+  // Read for me reads a book's paragraphs the way it reads verses
+  chap = { book: bk, verses: paras.map(([, h]) => { const t = document.createElement('template'); t.innerHTML = h; return [t.content.textContent]; }) };
+  applyMarks();
+  if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
+  else window.scrollTo(0, 0);
+  if (speech.on) highlightSpeaking();
+}
+const goBook = (id, c, n) => { const h = bookHash(id, c, n); if (location.hash === h) { cur = { bk: id, c: +c, v: n ? +n : null }; render(); } else location.hash = h; };
+async function openBookToc() {
+  const bk = await loadBook(cur.bk); if (!bk) return;
+  openSheet(bk.title, `${bk.author ? `<p class="hint" style="margin-top:0">${esc(bk.author)}</p>` : ''}<ol class="bktoc">${bk.toc.map((t, i) => `<li><a href="${bookHash(bk.id, i + 1)}"${i + 1 === cur.c ? ' aria-current="true"' : ''}>${esc(t || `Chapter ${i + 1}`)}</a></li>`).join('')}</ol>`);
+}
+async function openMyBooks() {
+  const idx = await loadBookIndex(), mine = myBooks().slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+  const kind = k => k === 'pdf' ? 'PDF' : k === 'epub' ? 'ePub' : 'Free book';
+  openSheet('My books', `<p class="hint" style="margin-top:0">Read, highlight and write notes in other books the same way as in the Bible.</p>
+    <p class="bkimport"><label class="btn primary">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label>${idx.length ? '<button class="btn" data-store="books">Free books</button>' : ''}</p>
+    ${mine.length ? `<ul class="store">${mine.map(x => `<li class="sitem"><div><b><a href="${bookHash(x.id, 1)}">${esc(x.title)}</a></b><span>${esc(x.author || '')}</span><small>${kind(x.kind)} · ${x.n} chapter${x.n === 1 ? '' : 's'}</small></div><button class="linkbtn" data-bkdrop="${esc(x.id)}">Remove</button></li>`).join('')}</ul>` : '<p class="hint">No books yet. Open a PDF or ePub from your device, or add a free book.</p>'}
+    <p class="hint">Your files stay on this device. Highlights and notes in them sync with your account like the rest.</p>`);
+}
+async function importBookFile(file) {
+  if (!file) return;
+  const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+  toast(`Opening ${file.name}…`);
+  try {
+    const bk = isPdf ? await pdfToBook(file) : await epubToBook(file);
+    if (!bk.ch.length || !bk.ch.some(c => c.length)) throw new Error('no readable text was found in it');
+    await addBook(bk);
+    if (isPdf) await BOOKDB.put('files', bk.id, file).catch(() => {});
+    closeSheet(); goBook(bk.id, 1);
+    toast(`${bk.title} is in My books.`);
+  } catch (err) { console.error(err); toast(`Couldn't open ${file.name}: ${err.message || err}`); }
+}
+
+const strHash = s => (hashOf32(s) >>> 0).toString(36);
+async function getFreeBook(id) {
+  const x = (await loadBookIndex()).find(b => b.id === id); if (!x) return;
+  toast(`Adding ${x.title}…`);
+  const bk = await loadBook(id);
+  if (!bk) return toast(`Couldn't download ${x.title}. Check your connection and try again.`);
+  await addBook(bk); storeBooks('books');
+  toast(`${x.title} is in My books.`, 'Read', () => { closeSheet(); goBook(id, 1); });
+}
+const BOOK_GROUPS = [['classics', 'Christian classics'], ['spurgeon', "Spurgeon's books"], ['creeds', 'Creeds, confessions and catechisms']];
+async function storeBooks(focus) {
+  const box = $('#storebooks'); if (!box) return;
+  const idx = await loadBookIndex(), mine = new Set(myBooks().map(b => b.id));
+  if (!$('#storebooks')) return;
+  const card = x => `<li class="sitem"><div><b>${esc(x.title)}</b><span>${esc([x.author, x.about].filter(Boolean).join(' · '))}</span><small>${[`${x.n} chapter${x.n === 1 ? '' : 's'}`, x.license || 'Public domain', x.bytes ? mb(x.bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
+    ${mine.has(x.id) ? `<span class="sgot">In your library <a class="linkbtn" href="${bookHash(x.id, 1)}">Read</a></span>` : `<button class="btn primary sfree" data-bkget="${esc(x.id)}">Free</button>`}</li>`;
+  box.innerHTML = `<h3 id="store-books">Books</h3><p class="hint">Read and mark up other books the same way as the Bible. You can also <label class="linkbtn">open your own PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label>.</p>`
+    + (idx.length ? BOOK_GROUPS.map(([g, t]) => { const xs = idx.filter(x => x.group === g); return xs.length ? `<h4 class="sgroup">${t}</h4><ul class="store">${xs.map(card).join('')}</ul>` : ''; }).join('') : '');
+  if (focus === 'books') $('#store-books')?.scrollIntoView({ block: 'start' });
+}
+
+/* ePub: a zip of web pages. Unzipped here with the browser's own decompression (no library). */
+async function unzip(buf) {
+  const dv = new DataView(buf), td = new TextDecoder();
+  let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("it isn't a valid ePub file");
+  const files = new Map(); let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+    const nlen = dv.getUint16(p + 28, true), name = td.decode(new Uint8Array(buf, p + 46, nlen));
+    files.set(name, { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), at: dv.getUint32(p + 42, true) });
+    p += 46 + nlen + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  const read = async name => {
+    const f = files.get(name) || files.get(decodeURIComponent(name)); if (!f) return null;
+    const data = new Uint8Array(buf, f.at + 30 + dv.getUint16(f.at + 26, true) + dv.getUint16(f.at + 28, true), f.size);
+    if (f.method === 0) return td.decode(data);
+    if (typeof DecompressionStream === 'undefined') throw new Error('this browser is too old to open ePubs');
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  return { read };
+}
+const xml = (t, type = 'application/xml') => new DOMParser().parseFromString(t, type);
+const joinPath = (dir, href) => { const out = []; for (const part of (dir + href).split('/')) { if (part === '..') out.pop(); else if (part && part !== '.') out.push(part); } return out.join('/'); };
+const BLOCKS = new Set(['P', 'LI', 'DD', 'DT', 'PRE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'DIV', 'SECTION', 'ARTICLE', 'UL', 'OL', 'DL', 'TABLE', 'TBODY', 'TR', 'TD', 'TH', 'ASIDE', 'HEADER', 'FOOTER', 'MAIN', 'FIGURE', 'CENTER', 'NAV']);
+function htmlParas(body) { // a chapter's web page, as paragraphs
+  const out = [], up = s => s.toUpperCase();
+  const walk = (el, quote) => {
+    for (const c of el.children) {
+      const t = up(c.localName || c.tagName);
+      if (/^H[1-6]$/.test(t)) { const h = c.textContent.trim(); if (h) out.push(['h', esc(h)]); continue; }
+      if (t === 'BLOCKQUOTE') { walk(c, true); continue; }
+      if (t === 'SCRIPT' || t === 'STYLE' || t === 'NAV') continue;
+      const hasBlock = [...c.children].some(k => BLOCKS.has(up(k.localName || k.tagName)));
+      if (hasBlock) { walk(c, quote); continue; }
+      if (!BLOCKS.has(t) && t !== 'SPAN' && t !== 'A') continue;
+      const inner = cleanInline(new XMLSerializer().serializeToString(c).replace(/^<[^>]+>|<\/[^>]+>$/g, ''));
+      if (inner.replace(/<[^>]+>|&nbsp;|\s/g, '')) out.push([quote ? 'q' : t === 'LI' ? 'li' : 'p', inner.trim()]);
+    }
+  };
+  if (body) walk(body, false);
+  return out;
+}
+async function epubToBook(file) {
+  const z = await unzip(await file.arrayBuffer());
+  const cont = await z.read('META-INF/container.xml'); if (!cont) throw new Error("it isn't an ePub (no container)");
+  const opfPath = xml(cont).querySelector('rootfile')?.getAttribute('full-path'); const opf = xml(await z.read(opfPath));
+  const dir = opfPath.includes('/') ? opfPath.replace(/[^/]*$/, '') : '';
+  const meta = tag => opf.getElementsByTagNameNS('*', tag)[0]?.textContent.trim() || '';
+  const man = new Map([...opf.getElementsByTagNameNS('*', 'item')].map(i => [i.getAttribute('id'), { href: joinPath(dir, i.getAttribute('href') || ''), type: i.getAttribute('media-type') || '', props: i.getAttribute('properties') || '' }]));
+  // chapter titles from the table of contents (ePub 3 nav page, or the ePub 2 NCX)
+  const titles = new Map(), note = (href, t) => { const k = href.split('#')[0]; if (t && !titles.has(k)) titles.set(k, t.replace(/\s+/g, ' ').trim()); };
+  const nav = [...man.values()].find(m => m.props.split(' ').includes('nav'));
+  if (nav) { const d = xml(await z.read(nav.href) || '', 'text/html'), nd = nav.href.replace(/[^/]*$/, ''); d.querySelectorAll('nav a[href], a[href]').forEach(a => note(joinPath(nd, a.getAttribute('href')), a.textContent)); }
+  const ncxId = opf.getElementsByTagNameNS('*', 'spine')[0]?.getAttribute('toc'), ncx = ncxId && man.get(ncxId);
+  if (ncx && !titles.size) { const d = xml(await z.read(ncx.href) || '<x/>'), nd = ncx.href.replace(/[^/]*$/, ''); [...d.getElementsByTagNameNS('*', 'navPoint')].forEach(np => note(joinPath(nd, np.getElementsByTagNameNS('*', 'content')[0]?.getAttribute('src') || ''), np.getElementsByTagNameNS('*', 'text')[0]?.textContent)); }
+  const toc = [], ch = [];
+  for (const ref of opf.getElementsByTagNameNS('*', 'itemref')) {
+    const m = man.get(ref.getAttribute('idref')); if (!m || !/html|xml/.test(m.type)) continue;
+    const src = await z.read(m.href); if (!src) continue;
+    let d = xml(src, 'application/xhtml+xml'); if (d.getElementsByTagName('parsererror').length) d = xml(src, 'text/html');
+    const paras = htmlParas(d.body || d.getElementsByTagNameNS('*', 'body')[0]); if (!paras.length) continue;
+    const t = titles.get(m.href) || (paras[0][0] === 'h' ? paras[0][1].replace(/<[^>]+>/g, '') : '') || `Section ${ch.length + 1}`;
+    toc.push(t); ch.push(paras);
+  }
+  const title = meta('title') || file.name.replace(/\.epub$/i, '');
+  return { id: 'epub-' + strHash(title + meta('creator') + file.size), title, author: meta('creator'), kind: 'epub', toc, ch };
+}
+
+/* PDF: pdf.js (Mozilla, Apache 2.0) reads the text, which is rebuilt into paragraphs that flow like the
+   Bible text; "Original pages" shows the pages themselves. Chapters come from the PDF's outline, or 10 pages each. */
+const nbBase = () => window.NB_BASE || '';
+let PDFJS = null;
+async function pdfjs() {
+  const url = f => new URL(nbBase() + 'vendor/pdfjs/' + f, location.href).href;
+  PDFJS ??= import(url('pdf.module.js')).catch(() => { PDFJS = null; throw new Error("the PDF reader isn't available here"); });
+  const lib = await PDFJS; lib.GlobalWorkerOptions.workerSrc = url('pdf.worker.module.js');
+  return lib;
+}
+const openPdf = async data => (await pdfjs()).getDocument({ data, isEvalSupported: false, enableXfa: false }).promise; // files from anywhere: no code from inside a PDF ever runs
+function pageLines(items) {
+  const its = items.filter(i => i.str && i.str.trim() || i.hasEOL).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], h: Math.hypot(i.transform[2], i.transform[3]) || i.height || 10, w: i.width }));
+  its.sort((a, b) => b.y - a.y || a.x - b.x);
+  const lines = [];
+  for (const it of its) {
+    if (!it.s) continue;
+    const L = lines.find(l => Math.abs(l.y - it.y) < Math.max(l.h, it.h) * .45);
+    if (L) L.it.push(it), L.h = Math.max(L.h, it.h); else lines.push({ y: it.y, h: it.h, it: [it] });
+  }
+  return lines.map(l => {
+    l.it.sort((a, b) => a.x - b.x); let t = '', end = null;
+    for (const it of l.it) { if (end != null && it.x - end > l.h * .12 && !/\s$/.test(t) && !/^\s/.test(it.s)) t += ' '; t += it.s; end = it.x + it.w; }
+    return { y: l.y, h: l.h, x0: l.it[0].x, x1: end, t: t.replace(/\s+/g, ' ').trim() };
+  }).filter(l => l.t).sort((a, b) => b.y - a.y);
+}
+async function pdfToBook(file) {
+  const doc = await openPdf(new Uint8Array(await file.arrayBuffer()));
+  const info = (await doc.getMetadata().catch(() => null))?.info || {};
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    if (i % 25 === 0) toast(`Reading page ${i} of ${doc.numPages}…`);
+    pages.push(pageLines((await (await doc.getPage(i)).getTextContent()).items));
+  }
+  // running heads, footers and page numbers repeat from page to page: leave them out
+  const norm = t => t.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ');
+  const seen = new Map(); for (const ls of pages) for (const l of [ls[0], ls[1], ls[ls.length - 2], ls[ls.length - 1]]) if (l) seen.set(norm(l.t), (seen.get(norm(l.t)) || 0) + 1);
+  const junk = l => /^[\divxlc\-–\s.]+$/i.test(l.t) || l.t.length < 70 && pages.length >= 4 && (seen.get(norm(l.t)) || 0) >= pages.length * .4; // running heads are short
+  const paras = []; let last = null;
+  pages.forEach((ls, pi) => {
+    ls = ls.filter((l, i) => !((i < 2 || i >= ls.length - 2) && junk(l)));
+    if (!ls.length) return;
+    const hs = ls.map(l => l.h).sort((a, b) => a - b), bodyH = hs[hs.length >> 1];
+    const gaps = ls.slice(1).map((l, i) => ls[i].y - l.y).filter(g => g > 0).sort((a, b) => a - b), gap = gaps[gaps.length >> 1] || bodyH * 1.3;
+    const left = Math.min(...ls.map(l => l.x0)), right = Math.max(...ls.map(l => l.x1));
+    ls.forEach((l, i) => {
+      const prev = ls[i - 1], head = l.h > bodyH * 1.25 && l.t.length < 90;
+      const brk = !prev || head || prev.head || prev.y - l.y > gap * 1.45 || l.x0 > left + bodyH * .8 || prev.x1 < right - bodyH * 3 && /[.!?:"”’)]$/.test(prev.t);
+      l.head = head;
+      const contPage = !prev && last && last.tag === 'p' && !head && !/[.!?:"”’)]$/.test(last.t) && /^[a-z]/.test(l.t);
+      if (brk && !contPage) { last = { tag: head ? 'h' : 'p', t: l.t, pg: pi + 1 }; paras.push(last); }
+      else last.t = /[A-Za-z]-$/.test(last.t) && /^[a-z]/.test(l.t) ? last.t.slice(0, -1) + l.t : last.t + ' ' + l.t;
+    });
+  });
+  // chapters: the outline's top level, else ten pages at a time
+  let starts = [];
+  const outline = await doc.getOutline().catch(() => null) || [];
+  for (const o of outline) {
+    try { const dest = typeof o.dest === 'string' ? await doc.getDestination(o.dest) : o.dest; if (dest) starts.push({ t: o.title, pg: await doc.getPageIndex(dest[0]) + 1 }); } catch {}
+  }
+  starts = starts.filter((s, i, a) => i === 0 || s.pg > a[i - 1].pg);
+  if (starts.length < 2) { starts = []; for (let p = 1; p <= doc.numPages; p += 10) starts.push({ t: `Pages ${p}–${Math.min(p + 9, doc.numPages)}`, pg: p }); }
+  else if (starts[0].pg > 1) starts.unshift({ t: 'Opening pages', pg: 1 });
+  const toc = [], ch = [], pg = [], range = [];
+  starts.forEach((s, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1].pg - 1 : doc.numPages;
+    const ps = paras.filter(p => p.pg >= s.pg && p.pg <= end);
+    toc.push(s.t); ch.push(ps.map(p => [p.tag, esc(p.t)])); pg.push(ps.map(p => p.pg)); range.push([s.pg, end]);
+  });
+  const title = (info.Title || '').trim() || file.name.replace(/\.pdf$/i, '');
+  return { id: 'pdf-' + strHash(file.name + file.size), title, author: (info.Author || '').trim(), kind: 'pdf', toc, ch, pg, range, pages: doc.numPages };
+}
+// Original pages: the PDF itself, page by page, for the chapter being read
+let pagesEl = null;
+function closePages() { if (pagesEl) { pagesEl.remove(); pagesEl = null; document.body.classList.remove('pagesopen'); } }
+async function openPages() {
+  const bk = await loadBook(cur.bk); if (!bk || bk.kind !== 'pdf') return;
+  const file = await BOOKDB.get('files', bk.id).catch(() => null);
+  if (!file) return toast('The original PDF is not on this device. Open the file again to see its pages.');
+  const doc = await openPdf(new Uint8Array(await file.arrayBuffer()));
+  const [from, to] = bk.range?.[cur.c - 1] || [1, doc.numPages];
+  closePages();
+  pagesEl = document.createElement('div'); pagesEl.className = 'pages'; pagesEl.setAttribute('role', 'dialog'); pagesEl.setAttribute('aria-label', 'Original pages');
+  pagesEl.innerHTML = `<div class="pgbar"><b>${esc(bk.toc[cur.c - 1] || '')}</b><span>Pages ${from}–${to}</span><button class="btn" data-pgclose>Back to the text</button></div><div class="pglist">${Array.from({ length: to - from + 1 }, (_, i) => `<figure class="pg" data-pg="${from + i}"><canvas></canvas><figcaption>${from + i}</figcaption></figure>`).join('')}</div>`;
+  document.body.append(pagesEl); document.body.classList.add('pagesopen');
+  pagesEl.querySelector('[data-pgclose]').onclick = closePages;
+  const draw = async fig => {
+    if (fig.dataset.done) return; fig.dataset.done = 1;
+    const page = await doc.getPage(+fig.dataset.pg), w = Math.min(900, pagesEl.clientWidth - 24), vp1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: w / vp1.width * (devicePixelRatio || 1) }), cv = fig.querySelector('canvas');
+    cv.width = vp.width; cv.height = vp.height; cv.style.width = w + 'px';
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && draw(e.target)), { root: pagesEl, rootMargin: '600px' });
+  pagesEl.querySelectorAll('.pg').forEach(f => io.observe(f));
+}
+
 /* ---------- feature menu ---------- */
 const menu = $('#menu'), menuBtn = $('#menubtn');
 const MI = {
@@ -531,6 +834,7 @@ const MI = {
   store: '<svg viewBox="0 0 24 24"><path d="M4.5 8.5h15l-1.2 11h-12.6z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></svg>',
   listen: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="14.5" width="4" height="6" rx="1.5"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  books: '<svg viewBox="0 0 24 24"><path d="M5 4.5h3.5v15H5zM10 4.5h3.5v15H10zM15.2 5.3l3.3-.9 3.2 14.5-3.3.8z"/></svg>',
   devo: '<svg viewBox="0 0 24 24"><path d="M3.5 17.5h17M7 17.5a5 5 0 0 1 10 0M12 6.5V4M5.6 9.6 4 8M18.4 9.6 20 8"/></svg>',
   set: '<svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></svg>',
 };
@@ -547,7 +851,8 @@ function renderMenu() {
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading' : 'Read for me'}</span></button>
     ${myDevos().length ? `<button class="mi" role="menuitem" data-devo="${esc(lastDevo().id)}||">${MI.devo}<span class="lab">Devotionals</span><span class="sub">${esc(myDevos().map(d => d.short || d.name).join(' · '))}</span></button>` : ''}
-    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bible versions, commentaries &amp; devotionals</span></button>
+    <button class="mi" role="menuitem" data-mybooks>${MI.books}<span class="lab">My books</span><span class="sub">${myBooks().length ? `${myBooks().length} book${myBooks().length === 1 ? '' : 's'}` : 'PDF, ePub &amp; free books'}</span></button>
+    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bibles, commentaries, devotionals &amp; books</span></button>
     <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     <hr><h4>Show</h4>
     ${LAYERS.map(l => l.k === 'commentary' ? ddRow('commentary', 'Commentary', L.commentary !== 'off', myCms().length ? cmSelect() : '') : l.k === 'studies' ? ddRow('studies', 'Studies', L.studies !== 'off', studySelect()) : sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '')).join('')}
@@ -837,6 +1142,7 @@ function openSaved(filter = 'all') {
 function where(a) {
   if (/^[\w-]+\.\d+\.\d+$/.test(a)) return anchorLabel(a);
   const p = a.split(':');
+  if (p[0] === 'bk') { const x = myBooks().find(b => b.id === p[1]), bk = bkCache.get(p[1]); return `${x?.title || bk?.title || 'A book'}, ${bk?.toc[p[2] - 1] || 'chapter ' + p[2]}`; }
   if (p[0] === 'cm') return `Commentary, ${label(p[2], p[3], p[4])}`;
   if (p[0] === 'st') return `Study: ${studyIdx.find(s => s.id === p[1])?.title || p[1]}`;
   if (p[0] === 'fn') return `Footnote, ${anchorLabel(p[1])}`;
@@ -847,6 +1153,7 @@ function where(a) {
 function openAnchor(a) {
   if (/^[\w-]+\.\d+\.\d+$/.test(a)) { closeSheet(); go(...a.split('.')); return; }
   const p = a.split(':');
+  if (p[0] === 'bk') { closeSheet(); return goBook(p[1], p[2], p[3]); }
   if (p[0] === 'st') return openStudy(p[1]);
   if (p[0] === 'cm') { closeSheet(); return go(p[2], p[3], p[4].split('-')[0]); }
   if (p[0] === 'fn') { closeSheet(); return go(...p[1].split('.')); }
@@ -1376,6 +1683,10 @@ function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remov
 function speakVerse() {
   if (!speech.on || !chap?.verses) return;
   if (speech.v > chap.verses.length) {
+    if (cur.bk) { // a book: on to its next chapter
+      if (S.set.cont && chap.book && cur.c < chap.book.ch.length) { speech.v = 1; speech.wait = true; goBook(cur.bk, cur.c + 1); return; }
+      return stopReading();
+    }
     const nx = nextOf(cur.b, cur.c);
     if (S.set.cont && nx && M.books[nx.b]?.[nx.c]) { speech.v = 1; speech.wait = true; go(nx.b, nx.c); return; }
     return stopReading();
@@ -1880,17 +2191,23 @@ document.addEventListener('click', async e => {
     if (q('#storebtn')) return openStore();
     if (q('#acctbtn')) return openAccount();
   } else closeMenu();
-  if (q('#refbtn')) return openPicker();
+  if (q('#refbtn')) return cur.bk ? openBookToc() : openPicker();
   if (q('[data-test]')) return openPicker(q('[data-test]').dataset.test);
   if (q('[data-book]')) return openChapters(q('[data-book]').dataset.book);
   if (q('[data-ch]')) { const x = q('[data-ch]'); closeSheet(); return go(x.dataset.b, x.dataset.ch); }
-  if (q('#prev')) { const p = prevOf(cur.b, cur.c); return p && go(p.b, p.c); }
-  if (q('#next')) { const p = nextOf(cur.b, cur.c); return p && go(p.b, p.c); }
+  if (q('#prev')) { if (cur.bk) return cur.c > 1 && goBook(cur.bk, cur.c - 1); const p = prevOf(cur.b, cur.c); return p && go(p.b, p.c); }
+  if (q('#next')) { if (cur.bk) return chap?.book && cur.c < chap.book.ch.length && goBook(cur.bk, cur.c + 1); const p = nextOf(cur.b, cur.c); return p && go(p.b, p.c); }
+  if (q('[data-bktoc]')) return openBookToc();
+  if (q('.bktoc a') || q('.sitem a[href^="#book/"]') || q('.sgot a[href^="#book/"]')) closeSheet(); // a chapter or book picked: the link opens it
+  if (q('[data-bkpages]')) return openPages();
+  if (q('[data-mybooks]')) { closeMenu(); return openMyBooks(); }
+  if (q('[data-bkdrop]')) { const id = q('[data-bkdrop]').dataset.bkdrop; return dropBook(id).then(() => { if (cur.bk === id) location.hash = S.last && !S.last.startsWith('#book/') ? S.last : '#john-1'; openMyBooks(); }); }
+  if (q('[data-bkget]')) return getFreeBook(q('[data-bkget]').dataset.bkget);
   if (q('#hsearch')) return fsearch && !fsearch.hidden ? closeSearch() : openSearch();
   if (q('#studybtn')) return openStudies();
   if (q('#savedbtn')) return openSaved();
   if (q('#setbtn')) return openSettings();
-  if (q('#home')) { e.preventDefault(); return go(cur.b, cur.c); }
+  if (q('#home')) { e.preventDefault(); return cur.bk ? goBook(cur.bk, cur.c) : go(cur.b, cur.c); }
   if (q('[data-saved]')) return openSaved(q('[data-saved]').dataset.saved);
   if (q('[data-tree]')) { e.preventDefault(); return openTree(q('[data-tree]').dataset.tree); }
   if (q('[data-topic]')) { const v = sheet.hidden ? null : $('#sheettitle').textContent; return openTopic(q('[data-topic]').dataset.topic, v && /:\d+$/.test(v) ? () => versePanel(+v.split(':').pop()) : null); }
@@ -1930,7 +2247,7 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', () => {
   closeNotePop();
   const h = parseHash(location.hash); if (!h) return;
-  const changed = h.b !== cur.b || h.c !== cur.c;
+  const changed = h.b !== cur.b || h.bk !== cur.bk || h.c !== cur.c;
   cur = h; S.last = location.hash; save();
   if (speech.on && changed && !speech.wait) stopReading();
   render().then(() => { if (speech.wait) { speech.wait = false; speakVerse(); } });
@@ -2183,11 +2500,13 @@ function openStore(focus) {
   const sec = (k, title, items) => items.length ? `<h3 id="store-${k}">${title}</h3><ul class="store">${items.map(card).join('')}</ul>` : '';
   const order = focus === 'commentary' ? ['commentary', 'bible'] : ['bible', 'commentary'];
   const parts = { bible: sec('bible', 'Bible versions', bibles), commentary: sec('commentary', 'Commentaries', cms) };
-  openSheet('Resources', `<p class="hint" style="margin-top:0">Add what you want to your library: Bible versions then appear under Bible version in settings, commentaries in the Commentary list and devotionals in the menu.</p>
+  openSheet('Resources', `<p class="hint" style="margin-top:0">Add what you want to your library: Bible versions then appear under Bible version in settings, commentaries in the Commentary list, devotionals and books in the menu.</p>
     ${order.map(k => parts[k]).join('')}
     ${dv.length ? `<h3>Devotionals</h3><ul class="store">${dv.map(card).join('')}</ul>` : ''}
     ${audio.length ? `<h3>Audio</h3><ul class="store">${audio.map(card).join('')}</ul>` : ''}
+    <div id="storebooks"></div>
     ${M.packsBase && !cms.some(c => c.url) && !bibles.some(c => c.url) ? '<p class="hint">The full catalogue could not be reached just now. Check your connection and open Resources again.</p>' : ''}`);
+  storeBooks(focus);
 }
 function storeGet(id) {
   const { cms, dv, bibles, audio } = storeItems(), x = [...bibles, ...cms, ...dv, ...audio].find(i => i.id === id); if (!x) return;
@@ -2205,6 +2524,7 @@ function storeDrop(id) {
   save(); render(); openStore(x ? 'bible' : 'commentary');
 }
 document.addEventListener('change', e => {
+  const bf = e.target.closest('[data-bkfile]'); if (bf) { const f = bf.files[0]; bf.value = ''; return importBookFile(f); }
   const st = e.target.closest('[data-stsel]');
   if (st && st.value) { const v = st.value; closeMenu(); return v === '*' ? openStudies() : openStudy(v); }
   const pl = e.target.closest('[data-plsel]');

@@ -605,3 +605,30 @@ ul.credits a{color:var(--accent)}
 .bnmode #reflabel{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.01em}
 .cbn{font:500 13px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft);margin-left:8px;vertical-align:.15em}
 .goto small.bn{margin-left:6px;padding:2px 5px;font-size:12px}
+
+/* ---------- books: other books in the reader ---------- */
+.reader.book .vb{display:block}
+.reader.book .vb>p{margin:0 0 .85em}
+.reader.book .cbook{font-size:clamp(28px,5.5vw,42px)}
+.bkof{margin:0 0 6px;font:500 14px var(--sans);color:var(--soft)}
+.bkbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.bkbar .btn{font-size:14px;padding:6px 12px;text-decoration:none}
+.reader.book .bkh{margin:1.3em 0 .5em;font-weight:600;font-size:1.12em;line-height:1.3}
+.reader.book .bkq{margin-left:1.4em;font-style:italic;color:color-mix(in srgb,var(--ink) 86%,var(--bg))}
+.reader.book .bkli{padding-left:1.2em;text-indent:-.9em}.reader.book .bkli::before{content:"•";display:inline-block;width:.9em;text-indent:0;color:var(--soft)}
+.reader.book .bkr{font-size:.82em;color:var(--soft)}
+.bktoc{margin:0;padding-left:1.6em;line-height:1.5}.bktoc li{margin:0 0 6px}.bktoc a{color:var(--ink);text-decoration:none}.bktoc a:hover{text-decoration:underline}
+.bktoc a[aria-current]{color:var(--accent);font-weight:600}
+.bkimport{display:flex;flex-wrap:wrap;gap:8px}
+h4.sgroup{margin:16px 0 6px;font:600 13px var(--sans);color:var(--soft);text-transform:none}
+/* the PDF's own pages */
+.pages{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg)}
+.pgbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--rule);font:15px var(--sans)}
+.pgbar span{color:var(--soft)}.pgbar .btn{margin-left:auto}
+.pglist{flex:1;overflow:auto;padding:16px 12px 40px}
+.pg{margin:0 auto 18px;max-width:900px;text-align:center}
+.pg canvas{display:block;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgb(0 0 0/.25);min-height:200px}
+.pg figcaption{font:12px var(--sans);color:var(--soft);margin-top:6px}
+body.pagesopen{overflow:hidden}
+.reader.book sup.pf{font:600 .62em var(--sans);color:var(--accent);margin-left:1px}
+.reader.book .bkr .pfn{font:600 .9em var(--sans);color:var(--soft);margin-right:2px}

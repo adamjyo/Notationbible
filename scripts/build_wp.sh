@@ -18,6 +18,7 @@ rm -rf build && mkdir -p "$out/app"
 cp -r wordpress/notation-bible.php wordpress/includes wordpress/readme.txt wordpress/uninstall.php "$out/"
 cp index.html app.js books.js styles.css icon.svg apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest "$out/app/"
 cp -r data "$out/app/data"
+cp -r vendor "$out/app/vendor"   # pdf.js, loaded only when a PDF is opened
 find "$out/app/data" -type f ! -name '*.json' -delete
 cp LICENSE "$out/" 2>/dev/null || true
 

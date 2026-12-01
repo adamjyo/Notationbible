@@ -1,0 +1,145 @@
+[
+ {
+  "id": "london-baptist-1689",
+  "title": "The 1689 London Baptist Confession of Faith",
+  "author": "Andrew Gifford, Benjamin Keach and others",
+  "about": "Second London Confession, 1677/1689",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 32,
+  "bytes": 72599
+ },
+ {
+  "id": "abstract-of-principles",
+  "title": "The Abstract of Principles",
+  "author": "Basil Manly, Jr, James P. Boyce and others",
+  "about": "1858",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 20,
+  "bytes": 7272
+ },
+ {
+  "id": "baptist-catechism-1695",
+  "title": "The Baptist Catechism",
+  "author": "William Collins",
+  "about": "1695, with Scripture proofs",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 12,
+  "bytes": 38736
+ },
+ {
+  "id": "belgic-confession",
+  "title": "The Belgic Confession",
+  "author": "Guido de Bres",
+  "about": "1561",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 37,
+  "bytes": 52295
+ },
+ {
+  "id": "canons-of-dort",
+  "title": "The Canons of Dort",
+  "author": "Synod of Dort",
+  "about": "1619",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 4,
+  "bytes": 66514
+ },
+ {
+  "id": "ecumenical-creeds",
+  "title": "The Ecumenical Creeds",
+  "author": "",
+  "about": "Apostles', Nicene, Athanasian and Chalcedon",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 4,
+  "bytes": 7052
+ },
+ {
+  "id": "heidelberg-catechism",
+  "title": "The Heidelberg Catechism",
+  "author": "Zacharias Ursinus",
+  "about": "1563, with Scripture proofs",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 13,
+  "bytes": 66547
+ },
+ {
+  "id": "scots-confession",
+  "title": "The Scots Confession",
+  "author": "John Winram, John Spottiswoode and others",
+  "about": "1560",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 25,
+  "bytes": 42547
+ },
+ {
+  "id": "second-helvetic-confession",
+  "title": "The Second Helvetic Confession",
+  "author": "Heinrich Bullinger",
+  "about": "1562",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 30,
+  "bytes": 197161
+ },
+ {
+  "id": "puritan-catechism",
+  "title": "Spurgeon's Puritan Catechism",
+  "author": "Charles Spurgeon",
+  "about": "1855, with Scripture proofs",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 9,
+  "bytes": 26535
+ },
+ {
+  "id": "westminster-confession",
+  "title": "The Westminster Confession of Faith",
+  "author": "Westminster Assembly",
+  "about": "1647, with Scripture proofs",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 33,
+  "bytes": 104708
+ },
+ {
+  "id": "westminster-larger-catechism",
+  "title": "The Westminster Larger Catechism",
+  "author": "Westminster Assembly",
+  "about": "1647, with Scripture proofs",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 20,
+  "bytes": 146248
+ },
+ {
+  "id": "westminster-shorter-catechism",
+  "title": "The Westminster Shorter Catechism",
+  "author": "Westminster Assembly",
+  "about": "1647",
+  "group": "creeds",
+  "license": "Public domain",
+  "source": "Creeds.json (github.com/NonlinearFruit/Creeds.json)",
+  "n": 11,
+  "bytes": 26766
+ }
+]

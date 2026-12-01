@@ -29,9 +29,11 @@ for (const f of await jsonFiles('data')) {
   const m = f.match(LIMITED);
   if (m && !KEEP.has(m[2])) continue;
   if (/REPORT|IMPORT/.test(f)) continue;
+  if (f.startsWith('data/books/') && !/\/(index|ecumenical-creeds|westminster-shorter-catechism)\.json$/.test(f)) continue; // the demo carries two small free books
   data[f] = JSON.parse(await read(f));
   if (LIMITED_PACKED.includes(f)) for (const b of Object.keys(data[f])) if (!KEEP.has(b)) delete data[f][b];
 }
+if (data['data/books/index.json']) data['data/books/index.json'] = data['data/books/index.json'].filter(b => data[`data/books/${b.id}.json`]);
 const mf = data['data/manifest.json'];
 if (mf && !mf.sample) {
   for (const t of mf.layers.translations || []) t.books = t.books.filter(b => KEEP.has(b));

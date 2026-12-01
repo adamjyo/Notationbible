@@ -1,0 +1,33 @@
+# Builds the free books in Load Resources (data/books/): Christian classics and Spurgeon's books from
+# Project Gutenberg, and creeds, confessions and catechisms from NonlinearFruit/Creeds.json (public-domain texts).
+# Commits data/books/ and docs/BOOKS_BUILD_REPORT.md to this branch.
+name: Build free books
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/initial-reader]
+    paths: ['scripts/build_books.py', '.github/workflows/build-books.yml']
+permissions:
+  contents: write
+concurrency: { group: build-books, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/initial-reader }
+      - name: Download
+        run: |
+          git clone -q --depth 1 https://github.com/NonlinearFruit/Creeds.json.git /tmp/creeds
+          python3 scripts/build_books.py --fetch /tmp/pg | tee /tmp/fetch.log
+      - name: Build
+        run: |
+          python3 scripts/build_books.py --creeds /tmp/creeds --gutenberg /tmp/pg --out data/books | tee /tmp/build.log
+          { echo "# Free books build ($(date -u +%F))"; echo; echo '```'; cat /tmp/fetch.log /tmp/build.log; echo '```'; } > docs/BOOKS_BUILD_REPORT.md
+      - name: Commit
+        run: |
+          git config user.name "notationbible-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/books docs/BOOKS_BUILD_REPORT.md
+          git commit -q -m "Free books: build" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
