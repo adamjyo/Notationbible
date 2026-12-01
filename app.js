@@ -1379,7 +1379,7 @@ let dragSel = false;
   const clear = () => { clearTimeout(timer); timer = null; };
   reader.addEventListener('pointerdown', e => {
     clear(); fired = false;
-    if (e.button > 0 || tool || !e.isPrimary) return;
+    if (e.button > 0 || tool === 'pen' || tool === 'eraser' || tool === 'sticky' || tool === 'tree' || !e.isPrimary) return;
     const w = e.target.closest?.('.w[data-s], .sn[data-s]'); if (!w || !w.dataset.s || !reader.contains(w)) return;
     x0 = e.clientX; y0 = e.clientY;
     timer = setTimeout(() => { timer = null; fired = true; getSelection().removeAllRanges(); lexPanel(w.dataset.s); }, 550);
@@ -1528,8 +1528,17 @@ function wordAt(e, t) { // the word (or tagged phrase) under a tap, as an anchor
   if (i === j && tool !== 'sticky') return null;
   return { a: anchor.dataset.anchor, s: offsetIn(anchor, c.node, i), e: offsetIn(anchor, c.node, j), el: anchor };
 }
+// a tap on highlighted words shows or hides the note that hangs on them
+function toggleNotesOnMark(m) {
+  const a = S.ann.find(x => x.id === m.dataset.aid);
+  const gs = !a ? [] : a.k === 'note' ? [a.g] : kindOf(a) === 'hl' ? notesOnHighlight(a) : [];
+  if (!gs.length) return false;
+  setNotesShown(gs, !gs.some(noteShown)); return true;
+}
 function toolTap(e, t) {
-  if (tool === 'select' || tool === 'pen') return; // selecting text, or drawing: taps don't mark words
+  // a tap never marks words with the highlighter or select: a tap toggles, a drag selects and highlights, a hold shows Strong's
+  if (tool === 'hl' || tool === 'select') { const m = t.closest('mark[data-aid]'); if (m && toggleNotesOnMark(m)) e.preventDefault(); return; }
+  if (tool === 'pen') return; // selecting text, or drawing: taps don't mark words
   const w = wordAt(e, t); if (!w) return;
   if (tool === 'tree') return treeFrom([{ a: w.a }]);
   const text = anchorText(w.el);
@@ -2380,11 +2389,7 @@ document.addEventListener('click', async e => {
   if (tool && q('[data-anchor]') && getSelection().isCollapsed && !q('a, button, [role=button], .vn')) return toolTap(e, t);
   // a note box: click its words to write in it. Clicking the highlighted words it hangs on shows or hides it.
   if (!tool && q('#reader .ib.mynote') && getSelection().isCollapsed && !q('a, button, [role=button]')) { const g = $('[data-anchor^="nt:"]', q('.ib.mynote'))?.dataset.anchor.slice(3); if (g) return editNoteInline(g); }
-  if (!tool && q('mark[data-aid]') && getSelection().isCollapsed) {
-    const a = S.ann.find(x => x.id === q('mark[data-aid]').dataset.aid);
-    const gs = !a ? [] : a.k === 'note' ? [a.g] : kindOf(a) === 'hl' ? notesOnHighlight(a) : [];
-    if (gs.length) { e.preventDefault(); return setNotesShown(gs, !gs.some(noteShown)); }
-  }
+  if (!tool && q('mark[data-aid]') && getSelection().isCollapsed && toggleNotesOnMark(q('mark[data-aid]'))) { e.preventDefault(); return; }
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
   if (q('[data-voicenote]')) return noteEditor({ verse: +q('[data-voicenote]').dataset.voicenote, listen: true });
