@@ -357,25 +357,25 @@ function applyMarks() {
     const sp = span[a.g] ||= { len: 0, n: 0 }; sp.len += Math.max(0, a.e - a.s); sp.n++;
   }
   const order = a => kindOf(a) === 'hl' ? 0 : kindOf(a) === 'note' ? 2 : 1; // highlighter under pen under notes
-  const showNotes = S.set.layers.notes !== 'off';
+  const hasNote = new Set(S.ann.filter(x => x.k === 'note' && x.hg).map(x => x.hg));
   for (const el of $$('[data-anchor]')) {
     const list = (byA[el.dataset.anchor] || []).slice().sort((x, y) => order(x) - order(y));
     const own = !verseAnchor(el.dataset.anchor) || null;
     for (const a of list) {
       const here = own || trOf(a) === ver().id; // made in another version: the words differ, so only its note shows, at the verse end
       if (a.e > a.s && here) {
-        const ms = wrap(el, a.s, a.e, annCls(a), a.id);
+        const ms = wrap(el, a.s, a.e, annCls(a) + (kindOf(a) === 'hl' && hasNote.has(a.g) ? ' hasnote' : ''), a.id);
         if (ms.length && kindOf(a) === 'hl') {
           // the brush ends hang on two empty anchors right at the first and last letter, so they always sit on
           // the line where the highlight starts and ends, even when its words wrap
-          const h = hashOf32(a.g || a.id), cap = (k, v) => { const c = document.createElement('mark'); c.className = `${annCls(a)} hcap ${k} ${v}`; c.dataset.aid = a.id; c.setAttribute('aria-hidden', 'true'); return c; };
+          const h = hashOf32(a.g || a.id), cap = (k, v) => { const c = document.createElement('mark'); c.className = `${annCls(a)}${hasNote.has(a.g) ? ' hasnote' : ''} hcap ${k} ${v}`; c.dataset.aid = a.id; c.setAttribute('aria-hidden', 'true'); return c; };
           ms[0].before(cap('hs', 's' + h % 3)); ms[ms.length - 1].after(cap('he', 'e' + (h >>> 3) % 3));
           if (a.p) $$(`mark[data-aid="${a.id}"]`, el).forEach(m => m.style.setProperty('--hp', a.p));
         }
       }
       // notes on verses and book paragraphs show as boxes in the text (with their own pencil), so no icon there;
       // a note elsewhere (on commentary, a study…) keeps its icon so it can be found and opened
-      if (kindOf(a) === 'note' && showNotes && lastOfGroup[a.g] === a.id && !verseAnchor(el.dataset.anchor) && !el.dataset.anchor.startsWith('bk:')) {
+      if (kindOf(a) === 'note' && noteShown(a.g) && lastOfGroup[a.g] === a.id && !verseAnchor(el.dataset.anchor) && !el.dataset.anchor.startsWith('bk:')) {
         const st = document.createElement('span');
         st.className = 'sticky'; st.dataset.skip = ''; st.dataset.note = a.g; st.style.setProperty('--nc', `var(--sw-${noteColor({ g: a.g, hg: a.hg, c: a.c })})`); st.setAttribute('role', 'button'); st.tabIndex = 0;
         st.title = 'Note: ' + (a.n || '').slice(0, 80); st.setAttribute('aria-label', st.title);
@@ -411,6 +411,20 @@ const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4
 // the note's text with a small pencil at its very end, inline, to edit it
 const noteBody = g => { const h = rich(g.n || ''), pen = `<button class="npen" data-note="${g.g}" aria-label="Edit note" title="Edit note">${PENCIL}</button>`; return h.endsWith('</p>') ? h.slice(0, -4) + pen + '</p>' : h + pen; };
 const notesFor = id => groups().filter(g => g.k === 'note' && g.items.some(a => a.a === id));
+// Each note can be shown or hidden on its own by clicking its highlighted words. The Notes switch in the menu and in
+// Settings is the default for all of them (and clears the individual choices); S.set.noteOv holds a note's own choice.
+const noteShown = g => { const o = (S.set.noteOv || {})[g]; return o === undefined ? S.set.layers.notes !== 'off' : !!o; };
+function setNotesShown(gs, on) {
+  const ov = S.set.noteOv ||= {}, base = S.set.layers.notes !== 'off';
+  for (const g of gs) { if (on === base) delete ov[g]; else ov[g] = on ? 1 : 0; }
+  save(); return render();
+}
+// the notes that hang on a highlight: tied to it, or written over the same words
+function notesOnHighlight(h) {
+  const out = new Set();
+  for (const a of S.ann) if (a.k === 'note' && (a.hg === h.g || (a.a === h.a && a.s < h.e && a.e > h.s))) out.add(a.g);
+  return [...out];
+}
 // A note's box takes the colour of the highlight it sits on.
 function noteColor(g) {
   const items = g.items || S.ann.filter(a => a.g === g.g);
@@ -493,7 +507,7 @@ async function render() {
     if (L.commentary === 'inline') ib += cmEnd.map(x => `<section class="ib cm"><h4>Commentary · ${esc(label(b, x.r.replace('-', '–')))} · ${esc(x.src.short || x.src.name)}</h4><div class="cmtext" data-anchor="${x.anchor}">${rich(x.txt)}</div>${x.src.credit ? `<p class="hint">${esc(x.src.credit)}</p>` : ''}</section>`).join('');
     if (L.studies === 'inline') ib += sts.map(x => `<section class="ib st"><h4>Study · ${esc(x.d.title)} · ${esc(x.sec.heading)}</h4><div data-anchor="${x.anchor}">${rich(x.sec.body)}</div><button class="lnk" data-study="${x.s.id}">Open the full study</button></section>`).join('');
     if (L.compare === 'inline' && chap.tr?.[i]) ib += `<div class="ib trc"><h4>${esc(trName(compareId())?.abbr || '')} · ${esc(label(b, c, n))}</h4><span class="trt">${lord(chap.tr[i])}</span></div>`;
-    if (L.notes === 'inline') ib += nts.map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
+    ib += nts.filter(g => noteShown(g.g)).map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
     const hd = chap.h[key], pstart = n > 1 && chap.p.includes(n) && !hd;
     const pre = (hd ? `<h3 class="shd">${esc(hd[0])}${hd[1] ? `<small>${rich(hd[1]).replace(/^<p>|<\/p>$/g, '')}</small>` : ''}</h3>` : '') + (pstart && !verseMode ? '<span class="pbr"></span>' : '');
     return pre + `<div class="vb" id="v${n}" data-v="${n}"><span class="v" data-anchor="${id}" data-v="${n}"><a class="vn" data-skip href="${hashOf(b, c, n)}" data-panel="${n}">${n}</a>${words}</span>${mk ? '&#8288;' + mk : ''}${verseMode ? '' : ' '}</div>${ib}`;
@@ -599,7 +613,7 @@ async function renderBook() {
   document.documentElement.style.setProperty('--text', S.set.font === 'serif' ? 'var(--serif)' : 'var(--textsans)');
   const html = paras.map(([tag, h], i) => {
     const a = `bk:${id}:${n}:${i + 1}`;
-    const nts = L.notes === 'inline' ? notesFor(a).filter(g => g.items[g.items.length - 1].a === a) : [];
+    const nts = notesFor(a).filter(g => g.items[g.items.length - 1].a === a && noteShown(g.g));
     return bookPara(tag, h, a, i + 1) + nts.map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
   }).join('');
   reader.innerHTML = head + `<div class="text">${html || '<p class="hint">This chapter has no text.</p>'}</div>`;
@@ -920,7 +934,7 @@ function toggleLayer(k) {
     else { closeMenu(); return openPlans(); }
   }
   else if (k === 'darkmode') { S.set.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
-  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' || k === 'notes' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } }
+  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' || k === 'notes' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } if (k === 'notes') S.set.noteOv = {}; }
   save(); render(); renderMenu();
   const el = menu.querySelector(`[data-layer="${k}"]`); el && el.focus();
 }
@@ -1672,7 +1686,56 @@ function offerNote(g) {
   ta.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotePop(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el.querySelector('[data-save]').click(); });
 }
 
-function noteEditor({ targets: t, g, verse, listen }) {
+/* Notes are written and edited in place, in the text where they sit: no panel. */
+async function noteEditor({ targets: t, g, verse, listen }) {
+  if (document.body.classList.contains('nt-open')) return noteSheet({ targets: t, g, verse, listen }); // inside a NoteTree there is no page to write on
+  if (!sheet.hidden) closeSheet();
+  if (g) return editNoteInline(g, { listen });
+  if (verse && chap?.verses) { const id = `${chap.b}.${chap.c}.${verse}`; t = [{ a: id, s: 0, e: plain(chap.verses[verse - 1]).length }]; t.q = plain(chap.verses[verse - 1]); }
+  if (!t?.length) return;
+  const gg = uid(), nc = HILITES.includes(S.set.toolColor.hl) ? S.set.toolColor.hl : 'yellow';
+  for (const x of t) S.ann.push({ id: uid(), g: gg, a: x.a, s: x.s, e: x.e, k: 'note', n: '', c: nc, q: t.q, t: Date.now() });
+  (S.set.noteOv ||= {})[gg] = 1;
+  await render();
+  if (!(await editNoteInline(gg, { isNew: true, listen }))) { S.ann = S.ann.filter(a => a.g !== gg); delete S.set.noteOv[gg]; noteSheet({ targets: t, listen }); }
+}
+let noteEdit = null;
+async function editNoteInline(g, { isNew, listen } = {}) {
+  if (noteEdit) noteEdit.commit();
+  const grp = groups().find(x => x.g === g); if (!grp) return false;
+  const find = () => $(`.ib.mynote [data-anchor="nt:${g}"]`, reader);
+  let box = find();
+  if (!box) { if (!isNew) { await setNotesShown([g], true); box = find(); } }
+  if (!box) { if (!isNew) noteSheet({ g, listen }); return false; } // a note on commentary or a study has no box in the text
+  const host = box.closest('.ib.mynote'), old = grp.n || '';
+  host.classList.add('editing'); box.removeAttribute('data-anchor');
+  box.innerHTML = `<textarea class="ntin" rows="2" aria-label="Note" placeholder="Write a note. **bold**, *italic*, ==highlight==, and references like John 3:16 become links."></textarea>
+    <div class="ntrow"><button type="button" class="btn rec" data-ntmic>${ICON.mic}<span>Dictate</span></button><span class="hint" data-ntstate></span>${isNew ? '' : '<button type="button" class="btn" data-ntdel>Delete</button>'}</div>`;
+  const ta = $('textarea', box), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 420) + 'px'; };
+  ta.value = old; grow(); ta.addEventListener('input', grow);
+  let closed = false;
+  const finish = async keep => {
+    if (closed) return; closed = true; noteEdit = null; stopDictation();
+    const n = ta.value.trim();
+    if (keep && n) { if (n !== old) { S.ann.forEach(a => { if (a.g === g) a.n = n; }); save(); if (isNew) { toast('Note saved'); nudgeSignIn(); } } }
+    else if (isNew) { S.ann = S.ann.filter(a => a.g !== g); delete (S.set.noteOv || {})[g]; }
+    await render();
+  };
+  noteEdit = { commit: () => finish(true) };
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(true); }
+  });
+  host.addEventListener('focusout', () => setTimeout(() => { if (!closed && !host.contains(document.activeElement)) finish(true); }, 0));
+  $('[data-ntmic]', box).addEventListener('mousedown', e => e.preventDefault());
+  $('[data-ntmic]', box).onclick = e => dictate(txt => { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; grow(); }, e.currentTarget, $('[data-ntstate]', box));
+  const del = $('[data-ntdel]', box);
+  if (del) { del.addEventListener('mousedown', e => e.preventDefault()); del.onclick = () => { closed = true; noteEdit = null; stopDictation(); const before = S.ann; S.ann = S.ann.filter(a => a.g !== g); save(); render(); toast('Note deleted', 'Undo', () => { S.ann = before; save(); render(); toast('Note restored'); }); }; }
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  if (listen) $('[data-ntmic]', box).click();
+  return true;
+}
+function noteSheet({ targets: t, g, verse, listen }) {
   const existing = g ? groups().find(x => x.g === g) : null;
   if (verse && chap?.verses) { const id = `${chap.b}.${chap.c}.${verse}`; t = [{ a: id, s: 0, e: plain(chap.verses[verse - 1]).length }]; t.q = plain(chap.verses[verse - 1]); }
   const quote = existing ? existing.q : t?.q;
@@ -1861,8 +1924,8 @@ function setVersion(id, reopen) {
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b) return;
   const name = b.dataset.set, raw = b.dataset.val, val = raw === 'true' ? true : raw === 'false' ? false : raw;
-  if (name === 'preset') Object.assign(S.set.layers, PRESETS[val]);
-  else if (name.startsWith('layer:')) S.set.layers[name.slice(6)] = val;
+  if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; }
+  else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; }
   else S.set[name] = val;
   if (name === 'theme') applyTheme();
   save(); render(); openSettings();
@@ -2219,6 +2282,7 @@ document.addEventListener('click', async e => {
   const t = e.target;
   const q = s => t.closest(s);
   if (q('#nt')) return; // NoteTree handles its own clicks
+  if (q('.ib.mynote.editing')) return; // writing a note in place
   if (q('[data-more]')) { const m = q('[data-more]'); m.previousElementSibling?.classList.remove('long'); m.remove(); return; }
   if (q('[data-store]')) { closeMenu(); return openStore(q('[data-store]').dataset.store); }
   if (q('[data-get]')) return storeGet(q('[data-get]').dataset.get);
@@ -2272,7 +2336,13 @@ document.addEventListener('click', async e => {
   if (q('[data-note]')) { e.preventDefault(); return noteEditor({ g: q('[data-note]').dataset.note }); }
   if (tool === 'pen' && q('#reader') && !q('.mynote .npen')) return; // drawing: taps on the page don't open panels
   if (tool && q('[data-anchor]') && getSelection().isCollapsed && !q('a, button, [role=button], .vn')) return toolTap(e, t);
-  if (q('mark.mk-note')) { const a = S.ann.find(x => x.id === q('mark.mk-note').dataset.aid); if (a && getSelection().isCollapsed) return noteEditor({ g: a.g }); }
+  // a note box: click its words to write in it. Clicking the highlighted words it hangs on shows or hides it.
+  if (!tool && q('#reader .ib.mynote') && getSelection().isCollapsed && !q('a, button, [role=button]')) { const g = $('[data-anchor^="nt:"]', q('.ib.mynote'))?.dataset.anchor.slice(3); if (g) return editNoteInline(g); }
+  if (!tool && q('mark[data-aid]') && getSelection().isCollapsed) {
+    const a = S.ann.find(x => x.id === q('mark[data-aid]').dataset.aid);
+    const gs = !a ? [] : a.k === 'note' ? [a.g] : kindOf(a) === 'hl' ? notesOnHighlight(a) : [];
+    if (gs.length) { e.preventDefault(); return setNotesShown(gs, !gs.some(noteShown)); }
+  }
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
   if (q('[data-voicenote]')) return noteEditor({ verse: +q('[data-voicenote]').dataset.voicenote, listen: true });

@@ -633,3 +633,12 @@ body.pagesopen{overflow:hidden}
 .reader.book sup.pf{font:600 .62em var(--sans);color:var(--accent);margin-left:1px}
 .reader.book .bkr .pfn{font:600 .9em var(--sans);color:var(--soft);margin-right:2px}
 .gtsearch{margin:0 0 10px}.gtsearch input{width:100%;box-sizing:border-box;font:16px var(--sans);padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+
+/* notes: written in place, shown and hidden by clicking their highlighted words */
+.ib.mynote{cursor:text}
+.ib.mynote a,.ib.mynote button{cursor:pointer}
+mark.hasnote,mark.mk-note{cursor:pointer}
+.ib.mynote textarea.ntin{display:block;width:100%;box-sizing:border-box;min-height:2.6em;max-height:420px;padding:6px 8px;border:1px solid color-mix(in srgb,var(--nc) 55%,#1d1b16);border-radius:6px;background:color-mix(in srgb,#fff 45%,var(--nc));color:#1d1b16;font:inherit;line-height:1.45;resize:vertical}
+.ib.mynote .ntrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ib.mynote .ntrow .hint{margin:0;flex:1;color:#1d1b16}
+.ib.mynote .ntrow .btn{padding:3px 10px;font-size:13px}
