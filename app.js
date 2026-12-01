@@ -289,7 +289,9 @@ function annCls(a) {
 }
 (function inkCSS() {
   // pastel brush-highlighter fills, dense enough to read as paint, still translucent so overlaps blend
-  const HL = { black: ['20,20,20', .14, .0], red: ['240,120,120', .55, .4], inkblue: ['120,150,235', .5, .42], yellow: ['255,226,110', .72, .4], green: ['140,226,176', .68, .38], blue: ['150,206,242', .72, .4], pink: ['246,172,200', .66, .4], orange: ['246,182,160', .74, .4], purple: ['208,178,236', .76, .44] };
+  // the same colour as its swatch, laid on nearly solid like a real highlighter on paper (dark text sits on it in dark mode too)
+  const HLOP = .9;
+  const HL = { black: ['20,20,20', .14, .0], red: ['240,120,120', .55, .5], inkblue: ['120,150,235', .5, .5], yellow: ['255,226,110', HLOP, HLOP], green: ['140,226,176', HLOP, HLOP], blue: ['150,206,242', HLOP, HLOP], pink: ['246,172,200', HLOP, HLOP], orange: ['246,182,160', HLOP, HLOP], purple: ['208,178,236', HLOP, HLOP] };
   const PEN = { black: ['#1a1a1a', '#f1efea'], red: ['#d6202f', '#ff6b6b'], inkblue: ['#1f3fbf', '#91a7ff'], yellow: ['#b08800', '#ffd43b'], green: ['#2b8a3e', '#69db7c'], blue: ['#1971c2', '#74c0fc'], pink: ['#d6336c', '#f783ac'], orange: ['#e8590c', '#ffa94d'], purple: ['#6741d9', '#b197fc'] };
   // A real-life brush highlighter, built from three pieces so long marks never look stretched:
   // a body that repeats along the line (wandering edges, dry-brush gaps where the paper shows through),

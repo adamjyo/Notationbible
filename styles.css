@@ -141,7 +141,10 @@ main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,20px) 22
 .ib p{margin:0 0 .5em}.ib p:last-child{margin:0}
 .ib.cm{border-left-color:color-mix(in srgb,var(--accent) 55%,var(--rule))}
 .ib.st{border-left-color:#3b6fb6;background:color-mix(in srgb,var(--sky) 35%,transparent);border-radius:0 8px 8px 0}
-.ib.mynote{padding-top:10px;--nc:var(--sw-yellow);border-left-color:color-mix(in srgb,var(--nc) 75%,var(--ink));background:color-mix(in srgb,var(--nc) 24%,transparent);border-radius:0 8px 8px 0}
+.hl:is(.c-yellow,.c-green,.c-blue,.c-pink,.c-orange,.c-purple){color:#1d1b16}
+/* a note is the colour of its highlight: same pastel, laid on the same way, dark writing on it */
+.ib.mynote{padding-top:10px;--nc:var(--sw-yellow);color:#1d1b16;border-left-color:color-mix(in srgb,var(--nc) 60%,#1d1b16);background:color-mix(in srgb,var(--nc) 90%,var(--bg));border-radius:0 8px 8px 0}
+.ib.mynote a,.ib.mynote button{color:#1d1b16}
 .ib.xr a,.xlist a{display:inline-block;margin-right:12px;text-decoration:none;white-space:nowrap}
 .ib .lnk{font-size:13px;color:var(--accent);padding:6px 0 0;min-height:32px}
 /* annotations */
@@ -420,7 +423,7 @@ body.nt-open .dock{z-index:30}
 @keyframes tbswap{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#tbpane{animation:none}}
 .toolbar .cdot.all,.toolbar .swrow .swc.all{background:conic-gradient(var(--sw-yellow),var(--sw-green),var(--sw-blue),var(--sw-purple),var(--sw-pink),var(--sw-orange),var(--sw-yellow))}
-.preview.notebg{background:color-mix(in srgb,var(--nc) 24%,transparent);border-radius:8px;padding:8px 12px}
+.preview.notebg{background:color-mix(in srgb,var(--nc) 90%,var(--bg));color:#1d1b16;border-radius:8px;padding:8px 12px}
 /* the note that pops up under a new highlight: a Post-it in the highlight's colour */
 .notepop{position:absolute;z-index:23;width:min(330px,calc(100vw - 16px));padding:14px 14px 12px;color:#2a2414;background:color-mix(in srgb,var(--nc) 72%,#fff);border-radius:2px 2px 18px 2px;transform:rotate(-1.2deg);box-shadow:0 1px 1px rgb(0 0 0/.12),0 12px 24px -6px rgb(0 0 0/.38);animation:postit .18s ease-out}
 .notepop::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:0 0 18px 0;background:linear-gradient(135deg,transparent 48%,color-mix(in srgb,var(--nc) 58%,#000) 50%,color-mix(in srgb,var(--nc) 85%,#fff) 72%);pointer-events:none}
@@ -454,7 +457,7 @@ body.nt-open .dock{z-index:30}
 /* touch screens: sideways drags select text (see touchDragSelect), up-and-down drags scroll */
 @media (pointer:coarse){#reader{touch-action:pan-y;-webkit-touch-callout:none}}
 /* notes under verses are handwritten */
-.ib.mynote>div,.preview.notebg{font:400 17px/1.5 'Architects Daughter','Segoe Print','Bradley Hand',cursive;letter-spacing:.01em}
+.ib.mynote>div,.preview.notebg{font:400 14.5px/1.5 'Architects Daughter','Segoe Print','Bradley Hand',cursive;letter-spacing:.01em}
 .ib.mynote>div p{margin:0 0 .35em}.ib.mynote>div p:last-child{margin-bottom:0}
 /* pen: free drawing on the page */
 .reader{position:relative}
