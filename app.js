@@ -16,12 +16,12 @@ const LAYERS = [
   { k: 'commentary', name: 'Commentary', modes: ['off', 'markers', 'inline'], labels: { off: 'Off', markers: 'Markers', inline: 'Inline' }, help: 'Classic commentaries, verse by verse. Choose which ones under Commentaries below.' },
   { k: 'compare', name: 'Compare', modes: ['off', 'inline'], labels: { off: 'Off', inline: 'On' }, help: 'Another translation under each verse (KJV, ASV, WEB or YLT; choose below).' },
   { k: 'studies', name: 'Studies', modes: ['off', 'markers', 'inline'], labels: { off: 'Off', markers: 'Markers', inline: 'Inline' }, help: 'Bible-study sections anchored to verses.' },
-  { k: 'notes', name: 'My notes', modes: ['off', 'markers', 'inline'], labels: { off: 'Off', markers: 'Markers', inline: 'Inline' }, help: 'Your own notes, shown where you wrote them.' },
+  { k: 'notes', name: 'My notes', modes: ['off', 'inline'], labels: { off: 'Off', inline: 'In the text' }, help: 'Your own notes, shown in the text where you wrote them.' },
 ];
 const PRESETS = {
-  reading: { strongs: 'off', interlinear: 'off', footnotes: 'off', xrefs: 'off', commentary: 'off', compare: 'off', studies: 'off', notes: 'markers' },
+  reading: { strongs: 'off', interlinear: 'off', footnotes: 'off', xrefs: 'off', commentary: 'off', compare: 'off', studies: 'off', notes: 'inline' },
   study: { strongs: 'tap', interlinear: 'off', footnotes: 'markers', xrefs: 'markers', commentary: 'inline', compare: 'off', studies: 'inline', notes: 'inline' },
-  original: { strongs: 'inline', interlinear: 'inline', footnotes: 'markers', xrefs: 'off', commentary: 'off', compare: 'off', studies: 'off', notes: 'markers' },
+  original: { strongs: 'inline', interlinear: 'inline', footnotes: 'markers', xrefs: 'off', commentary: 'off', compare: 'off', studies: 'off', notes: 'inline' },
 };
 const KEY = 'notationbible:v1';
 let S = {};
@@ -32,7 +32,7 @@ S.set = Object.assign({}, SET_DEFAULTS, S.set || {});
 const applyTheme = () => { document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark'; };
 const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 applyTheme();
-S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {});
+S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {}); if (S.set.layers.notes === 'markers') S.set.layers.notes = 'inline'; // notes always sit in the text (Markers opened them in a panel)
 if (!S.set.fontV) { S.set.font = 'sans'; S.set.fontV = 2; } // the Bible text's font is now Source Sans 3 (Source Serif is still in Typeface)
 if ((S.set.fontV || 0) < 3) { S.set.font = 'sans'; S.set.fontV = 3; } // 1.19.0: Sofia Sans Extra Condensed throughout (Source Serif is still in Typeface)
 S.lastOn = S.lastOn || {};
@@ -544,7 +544,7 @@ function toggleLayer(k) {
     else { closeMenu(); return openPlans(); }
   }
   else if (k === 'darkmode') { S.set.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
-  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } }
+  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' || k === 'notes' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } }
   save(); render(); renderMenu();
   const el = menu.querySelector(`[data-layer="${k}"]`); el && el.focus();
 }
@@ -1932,7 +1932,7 @@ function applyDoc(d) {
   ACCT.applying = true;
   const before = JSON.stringify({ c: S.set, a: S.ann, t: S.trees });
   S.set = Object.assign({}, SET_DEFAULTS, d.set || {});
-  S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {});
+  S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {}); if (S.set.layers.notes === 'markers') S.set.layers.notes = 'inline'; // notes always sit in the text (Markers opened them in a panel)
   S.ann = d.ann || []; S.trees = d.trees || {}; S.plan = d.plan || null; S.last = d.last || S.last;
   save(); ACCT.applying = false;
   applyTheme();
