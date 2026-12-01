@@ -288,25 +288,28 @@ function annCls(a) {
   return k === 'hl' ? `hl c-${c}` : k === 'pen' ? `pen p-${c}` : k === 'u' ? 'mk-u' : k === 'b' ? 'mk-b' : 'mk-note';
 }
 (function inkCSS() {
-  // translucent fills: overlapping colours blend like real highlighter ink
-  const HL = { black: ['20,20,20', .16, .0], red: ['230,30,45', .26, .34], inkblue: ['35,70,210', .22, .38], yellow: ['255,214,0', .45, .30], green: ['64,200,90', .34, .28], blue: ['60,150,245', .30, .32], pink: ['245,90,150', .30, .32], orange: ['255,150,40', .40, .32], purple: ['150,110,250', .30, .34] };
+  // pastel brush-highlighter fills, dense enough to read as paint, still translucent so overlaps blend
+  const HL = { black: ['20,20,20', .14, .0], red: ['240,120,120', .55, .4], inkblue: ['120,150,235', .5, .42], yellow: ['255,226,110', .72, .4], green: ['140,226,176', .68, .38], blue: ['150,206,242', .72, .4], pink: ['246,172,200', .66, .4], orange: ['246,182,160', .74, .4], purple: ['208,178,236', .76, .44] };
   const PEN = { black: ['#1a1a1a', '#f1efea'], red: ['#d6202f', '#ff6b6b'], inkblue: ['#1f3fbf', '#91a7ff'], yellow: ['#b08800', '#ffd43b'], green: ['#2b8a3e', '#69db7c'], blue: ['#1971c2', '#74c0fc'], pink: ['#d6336c', '#f783ac'], orange: ['#e8590c', '#ffa94d'], purple: ['#6741d9', '#b197fc'] };
-  // A chisel-tip marker stroke, drawn by hand: it climbs slightly, its edges wander, the start is cut
-  // at an angle (hs) and the end blots where the pen lifts (he). The shape is stretched to the mark;
-  // a second, darker pass and faint streaks repeat at a fixed size so long marks look hand-made too.
-  const TOP = 'C10 3.2 21 4.4 33 3.3S55 2.2 67 2.9S88 1.6 100 1.9';
-  const BOT = 'C88 17.2 77 18.3 64 17.5S41 18.9 29 18.1S10 18.8 0 18.3';
-  const SHAPE = {
-    '': `M0 3.9${TOP}L100 17.1${BOT}Z`,
-    '.hs': `M2.6 3.8${TOP}L100 17.1${BOT}C-.3 17.6.4 12.2 1.2 8.6S2.2 4.8 2.6 3.8Z`,
-    '.he': `M0 3.9${TOP}C100.9 2.6 99.6 6.4 100.4 9.7S98.4 15.6 98.9 17.3${BOT}Z`,
-    '.hs.he': `M2.6 3.8${TOP}C100.9 2.6 99.6 6.4 100.4 9.7S98.4 15.6 98.9 17.3${BOT}C-.3 17.6.4 12.2 1.2 8.6S2.2 4.8 2.6 3.8Z`,
+  // A real-life brush highlighter, built from three pieces so long marks never look stretched:
+  // a body that repeats along the line (wandering edges, dry-brush gaps where the paper shows through),
+  // a ragged, bristly start (.hs) and an end that feathers out into streaks (.he).
+  const svgOf = (w, x) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} 20' preserveAspectRatio='none'>${x}</svg>`)}")`;
+  const svg = x => svgOf(100, x);
+  const BODY = `M0 2.4C8 1.2 15 3.4 24 2.6S39 .9 48 2.2S56 3 60 2.4L60 18C53 19.1 45 17 36 18.3S20 19.4 12 17.8S4 18.3 0 18Z`
+    + `M6 5.6C16 5 25 5.8 33 5.2C25 6.3 16 6.1 6 5.6Z` + `M28 15.2C39 14.7 49 15.3 57 15C49 16 39 15.9 28 15.2Z` + `M38 9.6C43 9.3 48 9.8 53 9.4C48 10.2 43 10.1 38 9.6Z` + `M2 12.4C7 12.1 11 12.6 16 12.3C11 13.1 7 12.9 2 12.4Z` + `M44 4.2C49 4 53 4.3 57 4.1C53 4.7 49 4.6 44 4.2Z`;
+  const START = `M20 2.4L10.5 2C5.5 2.1 2.4 3.1 3.6 4.4L8.6 5L1.8 6.4L6.8 7.8L.4 9.4C-.4 10.8 2.2 11.5 5.6 11.6L1.2 13.2L7 14.3L.8 16.1C.4 17.6 4.6 18.6 10.6 18.6L20 18Z`;
+  const END = `M0 2.4C6 2.2 11 2.6 15.5 3.5L29.4 3.9L16.2 5.5L29.8 7.1L15.6 8.6L28.2 10.2L15.2 11.8L29 13.5L14.2 15C10 16.8 5.6 18 0 18Z`
+    + `M13 6.3L29.9 6.5L13 7.1Z` + `M12.4 12.5L27.8 12.4L12.4 13.1Z` + `M11 16.4L24.5 16.6L10.6 17.1Z`;
+  const fill = (d, rgb, op) => `<path d='${d}' fill='rgb(${rgb})' fill-opacity='${op}' fill-rule='evenodd'/>`;
+  const SHAPE = { '': [0, 0], '.hs': [1, 0], '.he': [0, 1], '.hs.he': [1, 1] };
+  const hlLayers = ([a, b], rgb, op) => {
+    const imgs = [], pos = [], size = [], clip = [];
+    if (a) { imgs.push(svgOf(20, fill(START, rgb, op))); pos.push('left top'); size.push('var(--hsw) 100%'); clip.push('border-box'); }
+    if (b) { imgs.push(svgOf(30, fill(END, rgb, op))); pos.push('right top'); size.push('var(--hew) 100%'); clip.push('border-box'); }
+    imgs.push(svgOf(60, fill(BODY, rgb, op))); pos.push('left top'); size.push('3.4em 100%'); clip.push('content-box');
+    return `background-image:${imgs.join(',')};background-position:${pos.join(',')};background-size:${size.join(',')};background-clip:${clip.join(',')};background-repeat:${imgs.map((_, i) => i === imgs.length - 1 ? 'repeat-x' : 'no-repeat').join(',')}`;
   };
-  const PASS = 'M6 11.2C22 10.4 39 11.8 55 10.9S82 10.2 95 10.8L95.6 15.4C80 16.3 63 15.1 47 16S20 16.4 5.4 15.7Z'; // a second, darker sweep
-  const svg = x => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'>${x}</svg>`)}")`;
-  const tile = x => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' preserveAspectRatio='none'>${x}</svg>`)}")`;
-  const streaks = (rgb, op) => tile(`<g fill='none' stroke='rgb(${rgb})' stroke-opacity='${op}' stroke-linecap='round'><path d='M0 6.2C9 5.6 17 6.8 27 6.1S46 5.4 60 6' stroke-width='.9'/><path d='M4 14.6C15 15.2 26 14.1 38 14.8S52 15.3 58 14.7' stroke-width='1.1'/><path d='M31 9.6C37 9.3 42 9.9 47 9.5' stroke-width='.6'/></g>`);
-  const hlLayers = (d, rgb, op) => `background-image:${streaks(rgb, (op * .55).toFixed(3))},${svg(`<path d='${PASS}' fill='rgb(${rgb})' fill-opacity='${(op * .32).toFixed(3)}'/>`)},${svg(`<path d='${d}' fill='rgb(${rgb})' fill-opacity='${op}'/>`)}`;
   const pen = col => svg(`<path d='M0 15.3C22 14.7 38 15.9 56 15.1S86 14.9 100 15.5' fill='none' stroke='${col}' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/>`);
   let light = '', dark = '';
   for (const c of COLORS) {

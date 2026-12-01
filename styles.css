@@ -18,7 +18,7 @@ TYPE    Sofia Sans Extra Condensed for Scripture and chrome (Source Serif 4 opti
   --sky:light-dark(rgb(59 130 246/.26),rgb(96 165 250/.28));
   /* swatch colours for the six inks */
   --sw-black:light-dark(#1a1a1a,#f1efea);--sw-red:#e03131;--sw-inkblue:#2b4acb;
-  --sw-yellow:#ffd400;--sw-green:#51cf66;--sw-blue:#4dabf7;--sw-pink:#f783ac;--sw-orange:#ffa94d;--sw-purple:#b197fc;
+  --sw-yellow:#ffe26e;--sw-green:#8ce2b0;--sw-blue:#96cef2;--sw-pink:#f6acc8;--sw-orange:#f6b6a0;--sw-purple:#d0b2ec;
   --tc:var(--sw-yellow);
   --size:19px;
   --serif:"Source Serif 4",Georgia,serif;
@@ -146,8 +146,9 @@ main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,20px) 22
 .ib .lnk{font-size:13px;color:var(--accent);padding:6px 0 0;min-height:32px}
 /* annotations */
 mark{color:inherit;background:none}
-.hl{background-repeat:repeat-x,no-repeat,no-repeat;background-size:4.2em 100%,100% 100%,100% 100%;background-clip:content-box,border-box,border-box;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.hl.hs{padding-left:.09em;margin-left:-.09em}.hl.he{padding-right:.11em;margin-right:-.11em}
+/* brush highlighter: ragged start and feathered end sit just outside the words (see inkCSS in app.js) */
+.hl{--hsw:.55em;--hew:.9em;padding-block:.07em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl.hs{padding-left:var(--hsw);margin-left:calc(-1 * var(--hsw))}.hl.he{padding-right:var(--hew);margin-right:calc(-1 * var(--hew))}
 .pen{background-repeat:no-repeat;background-size:100% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sticky{display:inline-block;width:.9em;height:.9em;margin:0 .14em 0 .1em;vertical-align:-.06em;border-radius:2px;cursor:pointer;transform:rotate(-5deg);
   background:linear-gradient(225deg,transparent 0 24%,color-mix(in srgb,var(--nc,#ffdf5c) 72%,#000) 24% 32%,var(--nc,#ffdf5c) 32%);box-shadow:0 1px 2px rgb(0 0 0/.3);user-select:none}
