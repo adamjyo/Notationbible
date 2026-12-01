@@ -1838,6 +1838,14 @@ const speech = { on: false, paused: false, v: 1, tok: 0 };
 const synth = window.speechSynthesis;
 function voices() { return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
 function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
+// iPhone: speech follows the silent switch unless the page declares it plays audio. Say so, and hold the session open with a silent clip.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function claimAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  try { if (!speech.keep) { const a = new Audio(SILENT_WAV); a.loop = true; a.setAttribute('playsinline', ''); speech.keep = a; } speech.keep.play().catch(() => {}); } catch {}
+}
+function releaseAudio() { try { speech.keep?.pause(); } catch {} }
+function readState(msg) { const el = $('#aulabel'); if (el) el.textContent = label(cur.b, cur.c, speech.v) + (msg ? ' · ' + msg : ''); }
 function speakVerse(delay = 0) {
   if (!speech.on || !chap?.verses) return;
   if (speech.v > chap.verses.length) {
@@ -1856,10 +1864,10 @@ function speakVerse(delay = 0) {
   speech.u = u; // keep a reference: a spoken utterance that is garbage-collected never reports its end, and reading stalls
   const tok = ++speech.tok;
   clearTimeout(speech.dog);
-  u.onstart = () => clearTimeout(speech.dog);
-  speech.dog = setTimeout(() => { if (speech.on && tok === speech.tok && !synth.speaking) toast('Nothing is being read. Turn the volume up (on an iPhone, the silent switch off), or pick a voice in Settings, then try again.'); }, 4500);
+  u.onstart = () => { clearTimeout(speech.dog); readState('speaking'); };
+  speech.dog = setTimeout(() => { if (speech.on && tok === speech.tok && !synth.speaking) { readState('no sound: ' + (synth.getVoices().length) + ' voices'); toast('Nothing is being read. Turn the volume up and the silent switch off (side of an iPhone), then try again.'); } }, 4500);
   u.onend = () => { if (speech.on && tok === speech.tok && !speech.paused) { speech.v++; speakVerse(); } };
-  u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { toast('Read aloud stopped: ' + e.error); stopReading(); } };
+  u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { toast('Read aloud stopped: ' + e.error); readState('error ' + e.error); stopReading(); } };
   const go = () => { if (!speech.on || tok !== speech.tok) return; try { synth.resume(); } catch {} synth.speak(u); };
   // right after cancel() Chrome and Safari drop a new utterance, so wait a moment; the first one from a tap goes at once, inside the tap
   delay ? setTimeout(go, delay) : go();
@@ -1867,11 +1875,11 @@ function speakVerse(delay = 0) {
 function startReading(v) {
   if (!synth) return toast('Read aloud needs a browser with speech synthesis.');
   if (!chap?.verses) return toast('Nothing to read in this chapter yet.');
-  const busy = synth.speaking || synth.pending; synth.cancel(); Object.assign(speech, { on: true, paused: false, v: v || 1 });
+  claimAudio(); const busy = synth.speaking || synth.pending; synth.cancel(); Object.assign(speech, { on: true, paused: false, v: v || 1 });
   $('#audiobar').hidden = false; markbar.hidden = true; setPauseIcon(); $('#arate').value = String(S.set.rate);
   speakVerse(busy ? 150 : 0);
 }
-function stopReading() { speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
+function stopReading() { releaseAudio(); speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
 const setPauseIcon = () => { $('#apause').innerHTML = speech.paused ? ICON.play : ICON.pause; $('#apause').setAttribute('aria-label', speech.paused ? 'Resume' : 'Pause'); };
 function jump(d) { if (!speech.on) return; speech.tok++; synth.cancel(); speech.paused = false; setPauseIcon(); speech.v = Math.max(1, speech.v + d); speakVerse(150); }
 $('#apause').onclick = () => { if (speech.paused) { synth.resume(); speech.paused = false; } else { synth.pause(); speech.paused = true; } setPauseIcon(); };
