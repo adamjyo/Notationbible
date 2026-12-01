@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.21.0
+Stable tag: 1.21.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.21.1 =
+* Real brush ends on highlights: bristle fingers, a split start, a dry stepped edge, and ends that feather out or finish with a lip of paint, all drawn with soft curves. Each highlight gets its own mix.
+* Fixed: when a highlight ended where a line wraps, its end could show as a block in the margin.
 
 = 1.21.0 =
 * Smoother highlights: one even coat across the words with soft, rounded ends (no seams or streaks between words).

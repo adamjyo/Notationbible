@@ -150,11 +150,11 @@ main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,20px) 22
 /* annotations */
 mark{color:inherit;background:none}
 /* brush highlighter: ragged start and feathered end sit just outside the words (see inkCSS in app.js) */
-.hl{--hsw:.26em;--hew:.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-size:100% calc(var(--hp, 1) * 100%);background-position:0 50%}
-.hl.hs,.hl.he{position:relative}
+.hl{--hsw:.5em;--hew:.62em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-size:100% calc(var(--hp, 1) * 100%);background-position:0 50%}
+.hl.hcap{position:relative;background:none;padding:0;margin:0}
 #reader,#sheet,.ib,.devo,.notepop,.preview{isolation:isolate} /* keeps the ends above these panels' own backgrounds */
 .hl.hs::before,.hl.he::after{content:"";position:absolute;top:calc((1 - var(--hp, 1)) * 50%);bottom:calc((1 - var(--hp, 1)) * 50%);opacity:var(--hp, 1);z-index:-1;background:no-repeat 0 0/100% 100%;pointer-events:none}
-.hl.hs::before{left:calc(-1 * var(--hsw));width:var(--hsw)}.hl.he::after{right:calc(-1 * var(--hew));width:var(--hew)}
+.hl.hs::before{right:0;width:var(--hsw)}.hl.he::after{left:0;width:var(--hew)}
 .pen{background-repeat:no-repeat;background-size:100% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sticky{display:inline-block;width:.9em;height:.9em;margin:0 .14em 0 .1em;vertical-align:-.06em;border-radius:2px;cursor:pointer;transform:rotate(-5deg);
   background:linear-gradient(225deg,transparent 0 24%,color-mix(in srgb,var(--nc,#ffdf5c) 72%,#000) 24% 32%,var(--nc,#ffdf5c) 32%);box-shadow:0 1px 2px rgb(0 0 0/.3);user-select:none}

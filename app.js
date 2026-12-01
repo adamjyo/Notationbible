@@ -207,7 +207,7 @@ function parseHash(h) {
 function rich(t) {
   return esc(t).split(/\n{2,}/).map(p => '<p>' + p
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/==(.+?)==/g, '<mark class="hl c-yellow hs he">$1</mark>')
+    .replace(/==(.+?)==/g, '<mark class="hl c-yellow hcap hs s0"></mark><mark class="hl c-yellow">$1</mark><mark class="hl c-yellow hcap he e1"></mark>')
     // the author's wording stays in the text (so highlight offsets never move); with Bible Numbers on, CSS shows data-bn in its place
     .replace(REF_RE, (m, bk, c, v, e) => { const b = bookByName(bk); return b ? `<a class="ref" href="${hashOf(b.id, c, v)}" data-bn="${bnLabel(b.id, c, v + (e ? '–' + e : ''))}"><span class="rt">${m}</span></a>` : m; })
     .replace(/\b([GH]\d{1,4})\b/g, '<button class="sref" data-s="$1">$1</button>')
@@ -250,6 +250,7 @@ function offsetIn(el, node, off) {
   const f = r.cloneContents(); f.querySelectorAll('[data-skip]').forEach(x => x.remove());
   return f.textContent.length;
 }
+const hashOf32 = str => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; }; // picks a highlight's brush ends
 function wrap(el, s, e, cls, aid) {
   let pos = 0; const made = [];
   for (const n of textNodes(el)) {
@@ -298,18 +299,39 @@ function annCls(a) {
   // feathers out into streaks (.he) just outside the first and last word.
   const svgOf = (w, x) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} 20' preserveAspectRatio='none'>${x}</svg>`)}")`;
   const svg = x => svgOf(100, x);
-  const START = `M20 0C12.4 0 6.6 .5 4 2.4C1.4 4.4.6 7.8.8 11C1 14.6 2.2 17.5 5.2 18.9C8.2 20.1 13 20 20 20Z`; // a soft, slightly lopsided round start
-  const END = `M0 0C7.2 0 13 .7 16.2 2.8C18.8 4.6 19.7 8 19.4 11.4C19.1 14.9 17.8 17.8 14.4 19.1C11 20.2 5.4 20 0 20Z`; // and a rounder end where the pen lifts
+  // Real brush ends, drawn only with curves (no hard corners): a highlight starts and ends with one of
+  // three shapes each, picked per highlight so neighbouring marks don't repeat. Starts join the coat at x=40.
+  const STARTS = [
+    // three bristle fingers with deep, curved notches between them
+    `M40 0C30 0 20 .2 12 1C6 1.6 1.6 2.6 2 4.4C2.4 6 8 6.2 23 6.7C10 7.3 2.6 8 2 10.1C1.4 12.2 6 12.8 23 13.3C10 13.9 2.8 14.8 3 16.8C3.2 18.8 10 19.7 40 20Z`,
+    // a loaded, rounded start, split once where a bristle dragged
+    `M40 0C28 0 16-.2 8.4.8C3.6 1.4 1 3.6.8 6.8C.6 9.6 3.4 11 20 11.4C6 11.9 1.4 13 1.6 15.2C1.8 17.6 4.6 19 9 19.4C15 20.1 26 20 40 20Z`,
+    // a dry, stepped edge
+    `M40 0C31 .2 24 0 17 .6C13 1 13.4 3 10.6 3.4C7.4 3.8 4.6 4.2 5 5.8C5.4 7.4 13 7.4 12.6 8.6C12.2 9.8 3.4 9.6 2.8 11.6C2.2 13.6 9.6 13.4 9.4 14.8C9.2 16.2 1.4 16.2 1.2 17.8C1 19.2 5 19.8 11 19.9C19 20.1 28 20 40 20Z`,
+  ];
+  const ENDS = [ // drawn like starts, then mirrored to face right
+    // feathering out into long strands as the brush lifts
+    [`M40 0C30 0 22 .6 16 1.6C10 2.6 4 2.6 .4 3.4C6 4.2 16 4.2 24 5C14 5.8 4 6.6 0 7.8C5 8.8 15 9 24 9.6C14 10.4 5 11.4 1.4 12.6C6 13.6 15 13.8 23 14.4C14 15.2 6 16.2 4.4 17.4C3 18.6 9 19.4 16 19.8C24 20.2 32 20 40 20Z`, 1],
+    // a rounded end with a lip of paint
+    [`M40 0C28 0 16 0 9 1.2C4 2 1.2 4.4 1.4 8C1.6 11 6 12 12 12.6C5 13.6.8 15.4 2.2 17.6C3.6 19.8 20 20 40 20Z`, 1],
+    // the dry, stepped edge, upside down
+    [STARTS[2], -1],
+  ];
   const fill = (d, rgb, op) => `<path d='${d}' fill='rgb(${rgb})' fill-opacity='${op}' fill-rule='evenodd'/>`;
   // the coat itself is one even layer on every piece of a highlight (so pieces join with no seam);
-  // the rounded start and end are drawn just outside the first and last word (see .hl::before/::after)
+  // the rounded start and end are drawn just outside the first and last word (see .hl.hcap::before/::after)
   const hlLayers = ([a, b], rgb, op) => {
     const e = Math.min(1, op + .06).toFixed(2), m = (op - .04).toFixed(2);
     const al = x => `calc(${x} * var(--hp, 1))`; // --hp: how firmly this highlight went on
     let css = `background-image:linear-gradient(rgba(${rgb},${al(e)}),rgba(${rgb},${al(m)}) 22%,rgba(${rgb},${al(m)}) 78%,rgba(${rgb},${al(e)}))}`;
     return css;
   };
-  const capCss = (pre, rgb, op) => `${pre}.hs::before{background-image:${svgOf(20, fill(START, rgb, op))}}${pre}.he::after{background-image:${svgOf(20, fill(END, rgb, op))}}`;
+  // the ends carry the same faint edge-shading as the coat, so they join it invisibly
+  const capFill = (d, rgb, op) => { const e = Math.min(1, op + .06).toFixed(2), m = (op - .04).toFixed(2);
+    return `<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgb(${rgb})' stop-opacity='${e}'/><stop offset='.22' stop-color='rgb(${rgb})' stop-opacity='${m}'/><stop offset='.78' stop-color='rgb(${rgb})' stop-opacity='${m}'/><stop offset='1' stop-color='rgb(${rgb})' stop-opacity='${e}'/></linearGradient></defs><path d='${d}' fill='url(#g)' fill-rule='nonzero'/>`; };
+  const capCss = (pre, rgb, op) =>
+    STARTS.map((d, i) => `${pre}.hs.s${i}::before{background-image:${svgOf(40, capFill(d, rgb, op))}}`).join('') +
+    ENDS.map(([d, v], i) => `${pre}.he.e${i}::after{background-image:${svgOf(40, `<g transform='${v < 0 ? 'translate(40 20) scale(-1 -1)' : 'translate(40 0) scale(-1 1)'}'>${capFill(d, rgb, op)}</g>`)}}`).join('');
   const pen = col => svg(`<path d='M0 15.3C22 14.7 38 15.9 56 15.1S86 14.9 100 15.5' fill='none' stroke='${col}' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/>`);
   let light = '', dark = '';
   for (const c of COLORS) {
@@ -342,7 +364,13 @@ function applyMarks() {
       const here = own || trOf(a) === ver().id; // made in another version: the words differ, so only its note shows, at the verse end
       if (a.e > a.s && here) {
         const ms = wrap(el, a.s, a.e, annCls(a), a.id);
-        if (ms.length && kindOf(a) === 'hl') { ms[0].classList.add('hs'); ms[ms.length - 1].classList.add('he'); if (a.p) ms.forEach(m => m.style.setProperty('--hp', a.p)); }
+        if (ms.length && kindOf(a) === 'hl') {
+          // the brush ends hang on two empty anchors right at the first and last letter, so they always sit on
+          // the line where the highlight starts and ends, even when its words wrap
+          const h = hashOf32(a.g || a.id), cap = (k, v) => { const c = document.createElement('mark'); c.className = `${annCls(a)} hcap ${k} ${v}`; c.dataset.aid = a.id; c.setAttribute('aria-hidden', 'true'); return c; };
+          ms[0].before(cap('hs', 's' + h % 3)); ms[ms.length - 1].after(cap('he', 'e' + (h >>> 3) % 3));
+          if (a.p) $$(`mark[data-aid="${a.id}"]`, el).forEach(m => m.style.setProperty('--hp', a.p));
+        }
       }
       if (kindOf(a) === 'note' && showNotes && lastOfGroup[a.g] === a.id) {
         const st = document.createElement('span');
