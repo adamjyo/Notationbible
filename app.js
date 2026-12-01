@@ -419,6 +419,15 @@ function setNotesShown(gs, on) {
   for (const g of gs) { if (on === base) delete ov[g]; else ov[g] = on ? 1 : 0; }
   save(); return render();
 }
+// Commentary: a key at the start of a verse opens and closes the commentary written on it. The Commentary switch is the
+// default for all of them (and clears the individual choices); S.set.cmOv holds a passage's own choice.
+const KEY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="3.8"/><path d="M10.3 12.7L20 3M16.5 6.5l3 3M13.8 9.2l2.2 2.2"/></svg>';
+const cmShown = anchor => (S.set.cmOv || {})[anchor] !== 0;
+function toggleCm(anchors) {
+  const ov = S.set.cmOv ||= {}, open = anchors.some(cmShown);
+  for (const a of anchors) { if (open) ov[a] = 0; else delete ov[a]; }
+  save(); return render();
+}
 // the notes that hang on a highlight: tied to it, or written over the same words
 function notesOnHighlight(h) {
   const out = new Set();
@@ -509,13 +518,13 @@ async function render() {
     if (L.xrefs === 'inline' && xrs.length) ib += useTSK() && chap.tsk[key]
       ? `<div class="ib xr tskx"><h4>Cross references · ${esc(label(b, c, n))}</h4>${chap.tsk[key].map(([ph, refs]) => `<p><b>${esc(ph || 'Whole verse')}</b> ${refs.map(r => `<a href="${hashOf(...tskFirst(r).split('.'))}">${esc(tskLabel(r))}</a>`).join('')}</p>`).join('')}</div>`
       : `<div class="ib xr"><h4>Cross references · ${esc(label(b, c, n))}</h4>${xrs.map(r => `<a href="${hashOf(...r.split('.'))}">${esc(anchorLabel(r))}</a>`).join('')}</div>`;
-    if (L.commentary === 'inline') ib += cmEnd.map(x => `<section class="ib cm"><h4>Commentary · ${esc(label(b, x.r.replace('-', '–')))} · ${esc(x.src.short || x.src.name)}</h4><div class="cmtext" data-anchor="${x.anchor}">${rich(x.txt)}</div>${x.src.credit ? `<p class="hint">${esc(x.src.credit)}</p>` : ''}</section>`).join('');
+    if (L.commentary === 'inline') ib += cmEnd.filter(x => cmShown(x.anchor)).map(x => `<section class="ib cm"><h4>Commentary · ${esc(label(b, x.r.replace('-', '–')))} · ${esc(x.src.short || x.src.name)}</h4><div class="cmtext" data-anchor="${x.anchor}">${rich(x.txt)}</div>${x.src.credit ? `<p class="hint">${esc(x.src.credit)}</p>` : ''}</section>`).join('');
     if (L.studies === 'inline') ib += sts.map(x => `<section class="ib st"><h4>Study · ${esc(x.d.title)} · ${esc(x.sec.heading)}</h4><div data-anchor="${x.anchor}">${rich(x.sec.body)}</div><button class="lnk" data-study="${x.s.id}">Open the full study</button></section>`).join('');
     if (L.compare === 'inline' && chap.tr?.[i]) ib += `<div class="ib trc"><h4>${esc(trName(compareId())?.abbr || '')} · ${esc(label(b, c, n))}</h4><span class="trt">${lord(chap.tr[i])}</span></div>`;
     ib += nts.filter(g => noteShown(g.g)).map(g => `<div class="ib mynote" style="--nc:var(--sw-${noteColor(g)})"><div data-anchor="nt:${g.g}">${noteBody(g)}</div></div>`).join('');
     const hd = chap.h[key], pstart = n > 1 && chap.p.includes(n) && !hd;
     const pre = (hd ? `<h3 class="shd">${esc(hd[0])}${hd[1] ? `<small>${rich(hd[1]).replace(/^<p>|<\/p>$/g, '')}</small>` : ''}</h3>` : '') + (pstart && !verseMode ? '<span class="pbr"></span>' : '');
-    return pre + `<div class="vb" id="v${n}" data-v="${n}"><span class="v" data-anchor="${id}" data-v="${n}"><a class="vn" data-skip href="${hashOf(b, c, n)}" data-panel="${n}">${n}</a>${words}</span>${mk ? '&#8288;' + mk : ''}${verseMode ? '' : ' '}</div>${ib}`;
+    return pre + `<div class="vb" id="v${n}" data-v="${n}"><span class="v" data-anchor="${id}" data-v="${n}">${L.commentary === 'inline' && cmStart.length ? `<span class="mk ckey" role="button" tabindex="0" data-skip data-cmkey="${esc(cmStart.map(x => x.anchor).join('|'))}" aria-pressed="${cmStart.some(x => cmShown(x.anchor))}" title="${cmStart.some(x => cmShown(x.anchor)) ? 'Hide' : 'Show'} the commentary on this verse" aria-label="Commentary on this verse">${KEY_ICON}</span>` : ''}<a class="vn" data-skip href="${hashOf(b, c, n)}" data-panel="${n}">${n}</a>${words}</span>${mk ? '&#8288;' + mk : ''}${verseMode ? '' : ' '}</div>${ib}`;
   }).join('');
   reader.innerHTML = head + `<div class="text">${html}</div>`;
   // footnote letters sit right after the phrase they annotate
@@ -942,7 +951,7 @@ function toggleLayer(k) {
     else { closeMenu(); return openPlans(); }
   }
   else if (k === 'darkmode') { S.set.theme = isDark() ? 'light' : 'dark'; applyTheme(); }
-  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' || k === 'notes' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } if (k === 'notes') S.set.noteOv = {}; }
+  else { const l = LAYERS.find(x => x.k === k); if (L[k] === 'off') L[k] = k === 'commentary' || k === 'notes' ? 'inline' : S.lastOn[k] || l.modes[1]; else { S.lastOn[k] = L[k]; L[k] = 'off'; } if (k === 'notes') S.set.noteOv = {}; if (k === 'commentary') S.set.cmOv = {}; }
   save(); render(); renderMenu();
   const el = menu.querySelector(`[data-layer="${k}"]`); el && el.focus();
 }
@@ -1949,8 +1958,8 @@ function setVersion(id, reopen) {
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b) return;
   const name = b.dataset.set, raw = b.dataset.val, val = raw === 'true' ? true : raw === 'false' ? false : raw;
-  if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; }
-  else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; }
+  if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; S.set.cmOv = {}; }
+  else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; if (name === 'layer:commentary') S.set.cmOv = {}; }
   else S.set[name] = val;
   if (name === 'theme') applyTheme();
   save(); render(); openSettings();
@@ -2358,6 +2367,7 @@ document.addEventListener('click', async e => {
   if (q('[data-ntopen]')) { const v = +q('[data-ntopen]').dataset.ntopen; return openNoteTree(v, v); }
   if (q('[data-open]')) return openAnchor(q('[data-open]').dataset.open);
   if (q('[data-study]')) return openStudy(q('[data-study]').dataset.study);
+  if (q('[data-cmkey]')) { e.preventDefault(); return toggleCm(q('[data-cmkey]').dataset.cmkey.split('|')); }
   if (q('[data-note]')) { e.preventDefault(); return noteEditor({ g: q('[data-note]').dataset.note }); }
   if (tool === 'pen' && q('#reader') && !q('.mynote .npen')) return; // drawing: taps on the page don't open panels
   if (tool && q('[data-anchor]') && getSelection().isCollapsed && !q('a, button, [role=button], .vn')) return toolTap(e, t);
