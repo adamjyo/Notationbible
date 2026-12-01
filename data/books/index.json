@@ -2,13 +2,13 @@
  {
   "id": "confessions",
   "title": "The Confessions of Saint Augustine",
-  "author": "Saint, Bishop of Hippo Augustine",
+  "author": "Saint Augustine",
   "about": "Augustine, tr. E. B. Pusey",
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #3296 (Gutenberg notices removed)",
   "n": 14,
-  "bytes": 613681
+  "bytes": 613664
  },
  {
   "id": "grace-abounding",
@@ -18,19 +18,19 @@
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #654 (Gutenberg notices removed)",
-  "n": 9,
-  "bytes": 325781
+  "n": 22,
+  "bytes": 327372
  },
  {
   "id": "holy-war",
-  "title": "The Holy War, Made by King Shaddai Upon Diabolus, for the Regaining of the Metropolis of the World; Or, The Losing and Taking Again of the Town of Mansoul",
+  "title": "The Holy War",
   "author": "John Bunyan",
   "about": "John Bunyan, 1682",
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #395 (Gutenberg notices removed)",
-  "n": 6,
-  "bytes": 552991
+  "n": 27,
+  "bytes": 553733
  },
  {
   "id": "humility",
@@ -40,19 +40,19 @@
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #57121 (Gutenberg notices removed)",
-  "n": 3,
-  "bytes": 118951
+  "n": 15,
+  "bytes": 119521
  },
  {
   "id": "imitation-of-christ",
   "title": "The Imitation of Christ",
-  "author": "à Kempis Thomas",
+  "author": "Thomas à Kempis",
   "about": "Thomas à Kempis",
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #1653 (Gutenberg notices removed)",
-  "n": 7,
-  "bytes": 349324
+  "n": 118,
+  "bytes": 354230
  },
  {
   "id": "orthodoxy",
@@ -67,25 +67,25 @@
  },
  {
   "id": "pilgrims-progress",
-  "title": "The Pilgrim's Progress in Words of One Syllable",
+  "title": "The Pilgrim's Progress",
   "author": "John Bunyan",
   "about": "John Bunyan, 1678",
   "group": "classics",
   "license": "Public domain",
-  "source": "Public-domain text, Project Gutenberg eBook #7088 (Gutenberg notices removed)",
-  "n": 4,
-  "bytes": 138270
+  "source": "Public-domain text, Project Gutenberg eBook #131 (Gutenberg notices removed)",
+  "n": 25,
+  "bytes": 319692
  },
  {
   "id": "practice-of-the-presence",
   "title": "The Practice of the Presence of God",
-  "author": "of the Resurrection, Brother Lawrence",
+  "author": "Brother Lawrence",
   "about": "Brother Lawrence",
   "group": "classics",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #5657 (Gutenberg notices removed)",
-  "n": 5,
-  "bytes": 63466
+  "n": 4,
+  "bytes": 63462
  },
  {
   "id": "around-the-wicket-gate",
@@ -95,8 +95,8 @@
   "group": "spurgeon",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #60669 (Gutenberg notices removed)",
-  "n": 15,
-  "bytes": 121826
+  "n": 17,
+  "bytes": 121923
  },
  {
   "id": "gleanings-among-the-sheaves",
@@ -106,8 +106,8 @@
   "group": "spurgeon",
   "license": "Public domain",
   "source": "Public-domain text, Project Gutenberg eBook #42657 (Gutenberg notices removed)",
-  "n": 2,
-  "bytes": 197042
+  "n": 147,
+  "bytes": 200615
  },
  {
   "id": "london-baptist-1689",
