@@ -1754,6 +1754,11 @@ function creditsHTML() {
   ${grp('Commentaries', cms.map(c => li(c.name, `${esc(c.about || '')} ${esc(c.credit || c.license || '')}.${via(CM_VIA[c.id])}`.replace(/\.\./g, '.'))))}
   ${grp('Devotionals', DEVOS().map(d => li(d.name, `${esc(d.about || '')} Public domain.${via(DV_VIA[d.id])}`)))}
   ${M.ttb ? grp('Audio', [li('Thru the Bible with Dr. J. Vernon McGee', `© Thru the Bible Radio Network, ${ext('ttb.org', 'https://ttb.org')}. Episodes are listed by ${ext('OnePlace', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/')} and play from Thru the Bible's own podcast feed; nothing is copied. The way to list them follows ${ext('optio50/Thru-The-Bible', 'https://github.com/optio50/Thru-The-Bible')}.`)]) : ''}
+  ${grp('Books', [
+    li('Creeds, confessions and catechisms', `Public-domain texts from ${ext('Creeds.json', 'https://github.com/NonlinearFruit/Creeds.json')} by NonlinearFruit (Unlicense); only texts it marks public domain are included.`),
+    li('Christian classics and Spurgeon’s books', `Public-domain texts from ${ext('Project Gutenberg', 'https://www.gutenberg.org')} editions, prepared by its volunteers, with Gutenberg’s notices removed.`),
+    li('PDF reader', `${ext('pdf.js', 'https://github.com/mozilla/pdf.js')} by Mozilla, Apache License 2.0. Your own PDFs and ePubs stay on your device.`),
+  ])}
   ${grp('Verse addresses', [li('Bible Numbers 1.0', `The numeric verse address standard used here (John 3:16 = 43:003:016), by Adam (adamjyo) for Notation Bible. Specification and data dedicated to the public domain (CC0 1.0). ${ext('github.com/adamjyo/biblenumbers', BN_SPEC)}`)])}
   ${grp('Study tools', [
     li("Easton's Bible Dictionary", `M. G. Easton (1897), public domain; data from ${ext('eastons-bible-dictionary-json', 'https://github.com/garydavenport73/eastons-bible-dictionary-json')} (MIT licence).`),

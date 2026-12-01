@@ -11,7 +11,7 @@ creeds (built from a local checkout) and the Gutenberg books (built on GitHub's 
   python3 scripts/build_books.py --gutenberg /tmp/pg --out data/books     (after fetching, see --fetch)
   python3 scripts/build_books.py --fetch /tmp/pg                           (downloads the catalogue and books)
 """
-import argparse, csv, html, io, json, os, re, sys, time, urllib.request
+import argparse, csv, html, io, json, os, re, sys, time, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 UA = 'Mozilla/5.0 (compatible; NotationBibleImporter/1.0)'
@@ -153,39 +153,69 @@ GUTENBERG = [  # (id, title must contain, author must contain, group, about)
     ('words-of-counsel', 'words of counsel', 'spurgeon', 'spurgeon', 'For Christian workers'),
 ]
 
-def get(url, path):
+def get(url, path, tries=3):
     if os.path.exists(path) and os.path.getsize(path) > 0: return True
-    for attempt in range(3):
+    for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=60) as r, open(path, 'wb') as f: f.write(r.read())
             return True
         except Exception as e:
-            print('  retry', url, e); time.sleep(3 * (attempt + 1))
+            print('  retry', url, e); time.sleep(2 * (attempt + 1))
+    if os.path.exists(path): os.remove(path)
     return False
+
+# Gutenberg often refuses cloud servers, so its official mirrors are tried too
+HOSTS = ['https://www.gutenberg.org', 'https://gutenberg.pglaf.org', 'https://aleph.gutenberg.org', 'https://mirrors.xmission.com/gutenberg']
+KNOWN = {'pilgrims-progress': (131, "The Pilgrim's Progress from this world to that which is to come", 'Bunyan, John'),
+         'confessions': (3296, 'The Confessions of Saint Augustine', 'Augustine, Saint, Bishop of Hippo'),
+         'imitation-of-christ': (1653, 'The Imitation of Christ', 'Thomas, à Kempis'),
+         'around-the-wicket-gate': (60669, 'Around the Wicket Gate', 'Spurgeon, C. H. (Charles Haddon)'),
+         'gleanings-among-the-sheaves': (42657, 'Gleanings among the Sheaves', 'Spurgeon, C. H. (Charles Haddon)')}
+
+def book_urls(n):
+    d = '/'.join(str(n)[:-1]) + '/' + str(n) if n >= 10 else f'0/{n}'
+    for h in HOSTS:
+        yield f'{h}/cache/epub/{n}/pg{n}-images.html'
+        yield f'{h}/files/{n}/{n}-h/{n}-h.htm'
+        yield f'{h}/{d}/{n}-h/{n}-h.htm'
+
+def get_any(urls, path):
+    for u in urls:
+        if get(u, path, tries=1): print('  from', u); return True
+    return False
+
+def catalogue(dest):
+    cat = os.path.join(dest, 'pg_catalog.csv')
+    if get_any([f'{h}/cache/epub/feeds/pg_catalog.csv' for h in HOSTS], cat):
+        return [r for r in csv.DictReader(open(cat, encoding='utf-8')) if r.get('Type') == 'Text' and r.get('Language') == 'en']
+    rows = []  # the catalogue is out of reach: ask Gutendex, a public search service over it
+    for bid, t, a, *_ in GUTENBERG:
+        q = urllib.parse.quote(f'{t} {a}')
+        p = os.path.join(dest, f'gx-{bid}.json')
+        if get(f'https://gutendex.com/books/?search={q}&languages=en', p, tries=2):
+            for b in json.load(open(p)).get('results', []):
+                rows.append({'Text#': str(b['id']), 'Title': b['title'], 'Authors': '; '.join(x['name'] for x in b.get('authors', []))})
+    return rows
 
 def fetch(dest):
     os.makedirs(dest, exist_ok=True)
-    cat = os.path.join(dest, 'pg_catalog.csv')
-    if not get('https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv', cat): sys.exit('catalogue download failed')
-    rows = list(csv.DictReader(open(cat, encoding='utf-8')))
+    rows = catalogue(dest)
+    print(f'catalogue: {len(rows)} entries')
     picks = {}
     for bid, t, a, *_ in GUTENBERG:
         best = None
         for r in rows:
-            if r.get('Type') != 'Text' or r.get('Language') != 'en': continue
             title = r['Title'].lower().replace('’', "'")
             if t in title and a in r['Authors'].lower():
-                n = int(r['Text#'])
-                # prefer the plain work (shortest title), then the newest edition
-                key = (len(title), -n)
+                n = int(r['Text#']); key = (len(title), -n)  # the plain work (shortest title), then the newest edition
                 if best is None or key < best[0]: best = (key, n, r['Title'], r['Authors'])
-        if best:
+        if not best and bid in KNOWN: best = (None, *KNOWN[bid])
+        if not best: print('not found:', bid); continue
+        if get_any(book_urls(best[1]), os.path.join(dest, f'{bid}.html')):
             picks[bid] = {'pg': best[1], 'title': best[2], 'authors': best[3]}
-            get(f'https://www.gutenberg.org/cache/epub/{best[1]}/pg{best[1]}-images.html', os.path.join(dest, f'{bid}.html'))
-            time.sleep(1)
-        else:
-            print('not on Gutenberg:', bid)
+        else: print('download failed:', bid, best[1])
+        time.sleep(1)
     json.dump(picks, open(os.path.join(dest, 'picks.json'), 'w'), indent=1)
     print(f'{len(picks)} of {len(GUTENBERG)} found')
 
@@ -274,7 +304,9 @@ def gutenberg_book(path, meta, spec):
                 license='Public domain', source=f'Public-domain text, Project Gutenberg eBook #{meta["pg"]} (Gutenberg notices removed)')
 
 def build_gutenberg(src, out, index):
-    picks = json.load(open(os.path.join(src, 'picks.json')))
+    pp = os.path.join(src, 'picks.json')
+    if not os.path.exists(pp): print('no Gutenberg books fetched'); return
+    picks = json.load(open(pp))
     for spec in GUTENBERG:
         meta, path = picks.get(spec[0]), os.path.join(src, spec[0] + '.html')
         if not meta or not os.path.exists(path): continue
