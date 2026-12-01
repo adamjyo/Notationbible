@@ -632,3 +632,4 @@ h4.sgroup{margin:16px 0 6px;font:600 13px var(--sans);color:var(--soft);text-tra
 body.pagesopen{overflow:hidden}
 .reader.book sup.pf{font:600 .62em var(--sans);color:var(--accent);margin-left:1px}
 .reader.book .bkr .pfn{font:600 .9em var(--sans);color:var(--soft);margin-right:2px}
+.gtsearch{margin:0 0 10px}.gtsearch input{width:100%;box-sizing:border-box;font:16px var(--sans);padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}

@@ -1,7 +1,7 @@
-# Builds the free books in Load Resources (data/books/): Christian classics and Spurgeon's books from
-# Project Gutenberg, and creeds, confessions and catechisms from NonlinearFruit/Creeds.json (public-domain texts).
+# Builds the creeds, confessions and catechisms in Load Resources (data/books/) from NonlinearFruit/Creeds.json
+# (public-domain texts only). Other books come from Project Gutenberg through the app's Import from Gutenberg.
 # Commits data/books/ and docs/BOOKS_BUILD_REPORT.md to this branch.
-name: Build free books
+name: Build creeds and confessions
 on:
   workflow_dispatch:
   push:
@@ -20,11 +20,10 @@ jobs:
       - name: Download
         run: |
           git clone -q --depth 1 https://github.com/NonlinearFruit/Creeds.json.git /tmp/creeds
-          python3 scripts/build_books.py --fetch /tmp/pg | tee /tmp/fetch.log
       - name: Build
         run: |
-          python3 scripts/build_books.py --creeds /tmp/creeds --gutenberg /tmp/pg --out data/books | tee /tmp/build.log
-          { echo "# Free books build ($(date -u +%F))"; echo; echo '```'; cat /tmp/fetch.log /tmp/build.log; echo '```'; } > docs/BOOKS_BUILD_REPORT.md
+          python3 scripts/build_books.py --creeds /tmp/creeds --out data/books | tee /tmp/build.log
+          { echo "# Free books build ($(date -u +%F))"; echo; echo '```'; cat /tmp/build.log; echo '```'; } > docs/BOOKS_BUILD_REPORT.md
       - name: Commit
         run: |
           git config user.name "notationbible-bot"; git config user.email "actions@users.noreply.github.com"

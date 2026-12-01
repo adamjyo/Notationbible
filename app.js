@@ -617,7 +617,7 @@ async function openMyBooks() {
   const idx = await loadBookIndex(), mine = myBooks().slice().sort((a, b) => (b.t || 0) - (a.t || 0));
   const kind = k => k === 'pdf' ? 'PDF' : k === 'epub' ? 'ePub' : 'Free book';
   openSheet('My books', `<p class="hint" style="margin-top:0">Read, highlight and write notes in other books the same way as in the Bible.</p>
-    <p class="bkimport"><label class="btn primary">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label>${idx.length ? '<button class="btn" data-store="books">Free books</button>' : ''}</p>
+    <p class="bkimport"><label class="btn primary">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label><button class="btn" data-gutenberg>Import from Gutenberg</button>${idx.length ? '<button class="btn" data-store="books">Creeds &amp; confessions</button>' : ''}</p>
     ${mine.length ? `<ul class="store">${mine.map(x => `<li class="sitem"><div><b><a href="${bookHash(x.id, 1)}">${esc(x.title)}</a></b><span>${esc(x.author || '')}</span><small>${kind(x.kind)} · ${x.n} chapter${x.n === 1 ? '' : 's'}</small></div><button class="linkbtn" data-bkdrop="${esc(x.id)}">Remove</button></li>`).join('')}</ul>` : '<p class="hint">No books yet. Open a PDF or ePub from your device, or add a free book.</p>'}
     <p class="hint">Your files stay on this device. Highlights and notes in them sync with your account like the rest.</p>`);
 }
@@ -644,14 +644,14 @@ async function getFreeBook(id) {
   await addBook(bk); storeBooks('books');
   toast(`${x.title} is in My books.`, 'Read', () => { closeSheet(); goBook(id, 1); });
 }
-const BOOK_GROUPS = [['classics', 'Christian classics'], ['spurgeon', "Spurgeon's books"], ['creeds', 'Creeds, confessions and catechisms']];
+const BOOK_GROUPS = [['creeds', 'Creeds, confessions and catechisms']];
 async function storeBooks(focus) {
   const box = $('#storebooks'); if (!box) return;
   const idx = await loadBookIndex(), mine = new Set(myBooks().map(b => b.id));
   if (!$('#storebooks')) return;
   const card = x => `<li class="sitem"><div><b>${esc(x.title)}</b><span>${esc([x.author, x.about].filter(Boolean).join(' · '))}</span><small>${[`${x.n} chapter${x.n === 1 ? '' : 's'}`, x.license || 'Public domain', x.bytes ? mb(x.bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
     ${mine.has(x.id) ? `<span class="sgot">In your library <a class="linkbtn" href="${bookHash(x.id, 1)}">Read</a></span>` : `<button class="btn primary sfree" data-bkget="${esc(x.id)}">Free</button>`}</li>`;
-  box.innerHTML = `<h3 id="store-books">Books</h3><p class="hint">Read and mark up other books the same way as the Bible. You can also <label class="linkbtn">open your own PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label>.</p>`
+  box.innerHTML = `<h3 id="store-books">Books</h3><p class="hint">Read and mark up other books the same way as the Bible.</p><p class="bkimport"><button class="btn primary" data-gutenberg>Import from Gutenberg</button><label class="btn">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label></p>`
     + (idx.length ? BOOK_GROUPS.map(([g, t]) => { const xs = idx.filter(x => x.group === g); return xs.length ? `<h4 class="sgroup">${t}</h4><ul class="store">${xs.map(card).join('')}</ul>` : ''; }).join('') : '');
   if (focus === 'books') $('#store-books')?.scrollIntoView({ block: 'start' });
 }
@@ -684,13 +684,15 @@ function htmlParas(body) { // a chapter's web page, as paragraphs
   const walk = (el, quote) => {
     for (const c of el.children) {
       const t = up(c.localName || c.tagName);
-      if (/^H[1-6]$/.test(t)) { const h = c.textContent.trim(); if (h) out.push(['h', esc(h)]); continue; }
+      if (/pg-(header|footer|boilerplate)/i.test((c.getAttribute?.('id') || '') + ' ' + (c.getAttribute?.('class') || ''))) continue; // Project Gutenberg's notices
+      if (/^H[1-6]$/.test(t)) { const h = c.textContent.trim(); if (h && !/project gutenberg/i.test(h)) out.push(['h', esc(h)]); continue; }
       if (t === 'BLOCKQUOTE') { walk(c, true); continue; }
       if (t === 'SCRIPT' || t === 'STYLE' || t === 'NAV') continue;
       const hasBlock = [...c.children].some(k => BLOCKS.has(up(k.localName || k.tagName)));
       if (hasBlock) { walk(c, quote); continue; }
       if (!BLOCKS.has(t) && t !== 'SPAN' && t !== 'A') continue;
       const inner = cleanInline(new XMLSerializer().serializeToString(c).replace(/^<[^>]+>|<\/[^>]+>$/g, ''));
+      if (/project gutenberg|gutenberg\.org|gutenberg-tm|\*\*\* ?(start|end) of/i.test(inner)) continue;
       if (inner.replace(/<[^>]+>|&nbsp;|\s/g, '')) out.push([quote ? 'q' : t === 'LI' ? 'li' : 'p', inner.trim()]);
     }
   };
@@ -716,6 +718,7 @@ async function epubToBook(file) {
     const src = await z.read(m.href); if (!src) continue;
     let d = xml(src, 'application/xhtml+xml'); if (d.getElementsByTagName('parsererror').length) d = xml(src, 'text/html');
     const paras = htmlParas(d.body || d.getElementsByTagNameNS('*', 'body')[0]); if (!paras.length) continue;
+    if (/license|^the full project gutenberg/i.test(titles.get(m.href) || '')) continue;
     const t = titles.get(m.href) || (paras[0][0] === 'h' ? paras[0][1].replace(/<[^>]+>/g, '') : '') || `Section ${ch.length + 1}`;
     toc.push(t); ch.push(paras);
   }
@@ -819,6 +822,46 @@ async function openPages() {
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && draw(e.target)), { root: pagesEl, rootMargin: '600px' });
   pagesEl.querySelectorAll('.pg').forEach(f => io.observe(f));
 }
+
+/* Import from Gutenberg: on a site running the plugin, it searches Project Gutenberg's catalogue and
+   fetches the ePub for the reader (browsers can't download from gutenberg.org themselves). */
+const gtBase = () => window.NB_CONFIG?.gutenberg || '';
+let gtT = 0;
+function openGutenberg() {
+  if (!gtBase()) return openSheet('Import from Gutenberg', `<p class="hint" style="margin-top:0">Project Gutenberg has over 70,000 free books. Download one as an <b>ePub</b> from ${'<a href="https://www.gutenberg.org" target="_blank" rel="noopener">gutenberg.org</a>'}, then open it here:</p>
+    <p class="bkimport"><label class="btn primary">Open an ePub<input type="file" accept=".epub,application/epub+zip" data-bkfile hidden></label></p>
+    <p class="hint">On notationbible.com you can search Gutenberg and import a book in one tap.</p>`, openMyBooks);
+  openSheet('Import from Gutenberg', `<p class="hint" style="margin-top:0">Search Project Gutenberg's 70,000 free books by title or author. A book you import is yours to read and mark up like the Bible.</p>
+    <p class="gtsearch"><input type="search" data-gtq placeholder="Title or author, e.g. Spurgeon" autocomplete="off" autofocus aria-label="Search Project Gutenberg"></p>
+    <div id="gtres" aria-live="polite"></div>`, openMyBooks);
+}
+async function gtSearch(q) {
+  const box = $('#gtres'); if (!box) return;
+  if (q.trim().length < 2) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="hint">Searching…</p>';
+  try {
+    const r = await fetch(gtBase() + 'search?q=' + encodeURIComponent(q.trim())), d = await r.json();
+    if ($('[data-gtq]')?.value !== q) return; // a newer search is under way
+    if (!r.ok) throw new Error(d.message || 'Search failed');
+    const mine = new Set(myBooks().map(b => b.id));
+    box.innerHTML = d.results.length ? `<ul class="store">${d.results.map(x => `<li class="sitem"><div><b>${esc(x.title)}</b><span>${esc(x.author || '')}</span>${x.subj ? `<small>${esc(x.subj)}</small>` : ''}</div>
+      ${mine.has('pg-' + x.id) ? `<span class="sgot">In your library <a class="linkbtn" href="${bookHash('pg-' + x.id, 1)}">Read</a></span>` : `<button class="btn primary sfree" data-gtimp="${x.id}">Import</button>`}</li>`).join('')}</ul>${d.total > d.results.length ? `<p class="hint">${d.total} found; the first ${d.results.length} shown. Add a word to narrow it.</p>` : ''}`
+      : '<p class="hint">Nothing found. Try fewer words, or the author\'s last name.</p>';
+  } catch (err) { box.innerHTML = `<p class="hint">${esc(err.message || 'Search failed')}</p>`; }
+}
+async function gtImport(n, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
+  try {
+    const r = await fetch(gtBase() + 'book/' + n);
+    if (!r.ok) { let m = 'Gutenberg could not be reached'; try { m = (await r.json()).message || m; } catch {} throw new Error(m); }
+    const bk = await epubToBook(new File([await r.blob()], `pg${n}.epub`, { type: 'application/epub+zip' }));
+    if (!bk.ch.length) throw new Error('no readable text was found in it');
+    bk.id = 'pg-' + n; bk.source = `Project Gutenberg eBook #${n}`;
+    await addBook(bk);
+    closeSheet(); goBook(bk.id, 1); toast(`${bk.title} is in My books.`);
+  } catch (err) { toast(`Couldn't import that book: ${err.message || err}`); if (btn) { btn.disabled = false; btn.textContent = 'Import'; } }
+}
+document.addEventListener('input', e => { const q = e.target.closest('[data-gtq]'); if (q) { clearTimeout(gtT); gtT = setTimeout(() => gtSearch(q.value), 350); } });
 
 /* ---------- feature menu ---------- */
 const menu = $('#menu'), menuBtn = $('#menubtn');
@@ -1756,7 +1799,7 @@ function creditsHTML() {
   ${M.ttb ? grp('Audio', [li('Thru the Bible with Dr. J. Vernon McGee', `© Thru the Bible Radio Network, ${ext('ttb.org', 'https://ttb.org')}. Episodes are listed by ${ext('OnePlace', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/')} and play from Thru the Bible's own podcast feed; nothing is copied. The way to list them follows ${ext('optio50/Thru-The-Bible', 'https://github.com/optio50/Thru-The-Bible')}.`)]) : ''}
   ${grp('Books', [
     li('Creeds, confessions and catechisms', `Public-domain texts from ${ext('Creeds.json', 'https://github.com/NonlinearFruit/Creeds.json')} by NonlinearFruit (Unlicense); only texts it marks public domain are included.`),
-    li('Christian classics and Spurgeon’s books', `Public-domain texts from ${ext('Project Gutenberg', 'https://www.gutenberg.org')} editions, prepared by its volunteers, with Gutenberg’s notices removed.`),
+    li('Import from Gutenberg', `Free public-domain books from ${ext('Project Gutenberg', 'https://www.gutenberg.org')}, prepared by its volunteers; searched and fetched through this site.`),
     li('PDF reader', `${ext('pdf.js', 'https://github.com/mozilla/pdf.js')} by Mozilla, Apache License 2.0. Your own PDFs and ePubs stay on your device.`),
   ])}
   ${grp('Verse addresses', [li('Bible Numbers 1.0', `The numeric verse address standard used here (John 3:16 = 43:003:016), by Adam (adamjyo) for Notation Bible. Specification and data dedicated to the public domain (CC0 1.0). ${ext('github.com/adamjyo/biblenumbers', BN_SPEC)}`)])}
@@ -2208,6 +2251,8 @@ document.addEventListener('click', async e => {
   if (q('[data-mybooks]')) { closeMenu(); return openMyBooks(); }
   if (q('[data-bkdrop]')) { const id = q('[data-bkdrop]').dataset.bkdrop; return dropBook(id).then(() => { if (cur.bk === id) location.hash = S.last && !S.last.startsWith('#book/') ? S.last : '#john-1'; openMyBooks(); }); }
   if (q('[data-bkget]')) return getFreeBook(q('[data-bkget]').dataset.bkget);
+  if (q('[data-gutenberg]')) return openGutenberg();
+  if (q('[data-gtimp]')) return gtImport(+q('[data-gtimp]').dataset.gtimp, q('[data-gtimp]'));
   if (q('#hsearch')) return fsearch && !fsearch.hidden ? closeSearch() : openSearch();
   if (q('#studybtn')) return openStudies();
   if (q('#savedbtn')) return openSaved();
