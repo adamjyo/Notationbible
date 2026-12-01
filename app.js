@@ -451,8 +451,13 @@ const ICON = {
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
 };
 
+// Re-drawing the page you are already on (a note shown or hidden, a highlight, a setting) leaves you where you were;
+// only opening a different chapter or verse scrolls.
+let lastRenderKey = '';
+const sameSpot = () => { const k = `${cur.bk || ''}|${cur.b || ''}|${cur.c}|${cur.v || ''}`, same = k === lastRenderKey; lastRenderKey = k; return same; };
 async function render() {
   if (cur.bk) return renderBook();
+  const y0 = scrollY, same = sameSpot();
   const { b, c } = cur, book = BY[b];
   { const full = label(b, c), name = BY[b]?.name || '', short = SHORT[name] ? full.replace(name, SHORT[name]) : full;
     document.documentElement.classList.toggle('bnmode', showBN()); $('#reflabel').title = showBN() ? tradLabel(b, c) : ''; $('#reflabel').innerHTML = `<span class="lfull">${esc(full)}</span><span class="lshort" aria-hidden="true">${esc(short)}</span>`; }
@@ -527,7 +532,8 @@ async function render() {
     });
   }
   applyMarks();
-  if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
+  if (same) window.scrollTo(0, y0);
+  else if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
   else window.scrollTo(0, 0);
   if (speech.on) highlightSpeaking();
 }
@@ -587,6 +593,7 @@ const bookPara = (tag, html, a, n) => {
   return `<div class="vb bkb" id="v${n}" data-v="${n}"><p class="${cls}"><span class="v" data-anchor="${a}" data-v="${n}">${body}</span></p></div>`;
 };
 async function renderBook() {
+  const y0 = scrollY, same = sameSpot();
   const { bk: id, c } = cur, bk = await loadBook(id), L = S.set.layers;
   closePages();
   if (!bk) {
@@ -620,7 +627,8 @@ async function renderBook() {
   // Read for me reads a book's paragraphs the way it reads verses
   chap = { book: bk, verses: paras.map(([, h]) => { const t = document.createElement('template'); t.innerHTML = h; return [t.content.textContent]; }) };
   applyMarks();
-  if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
+  if (same) window.scrollTo(0, y0);
+  else if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
   else window.scrollTo(0, 0);
   if (speech.on) highlightSpeaking();
 }
