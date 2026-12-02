@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.25.0
+Stable tag: 1.25.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.25.1 =
+* Eraser: rubbing it over highlighted words now erases them as it passes (before, only a tap did, and a rub left slivers of colour). Erasing a word also clears the spaces and punctuation beside it.
+* Highlighting over words that are already highlighted now replaces the old highlight instead of stacking a second one under it.
 
 = 1.25.0 =
 * Read for me now plays a real human recording of the Berean Standard Bible (free, public domain) instead of the computer voice, highlighting each verse as it is read. Pause, previous/next verse, speed and lock-screen controls work; the computer voice remains as an option in Settings and as the fallback.

@@ -1275,7 +1275,13 @@ function inkStrength() {
   }
   return Math.round((.8 + Math.random() * .2) * 100) / 100;
 }
-function addInk(kind, tg, color) { const g = uid(), p = kind === 'hl' ? inkStrength() : undefined; for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, ...(p ? { p } : {}), q: tg.q, tr: ver().id, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
+function addInk(kind, tg, color) {
+  if (kind === 'hl') { // a highlight laid over highlighted words replaces what was under it (one mark per word, so erasing is predictable)
+    const hit = (a, t) => a.k === 'hl' && t.a === a.a && a.s < t.e && a.e > t.s, out = [];
+    for (const a of S.ann) { const t = tg.find(t => hit(a, t)); if (!t) { out.push(a); continue; } if (a.s < t.s) out.push({ ...a, id: uid(), e: t.s }); if (a.e > t.e) out.push({ ...a, id: uid(), s: t.e }); }
+    S.ann = out;
+  }
+  const g = uid(), p = kind === 'hl' ? inkStrength() : undefined; for (const t of tg) S.ann.push({ id: uid(), g, a: t.a, s: t.s, e: t.e, k: kind, c: color, ...(p ? { p } : {}), q: tg.q, tr: ver().id, t: Date.now() }); if (kind === 'hl') lastHl = g; return g; }
 let lastHl = null;
 // Erases only the rubbed-over part. With an eraser colour set, only marks of that colour go.
 // With no colour set (all colours), rubbing over a note's words or its sticky deletes the note, with Undo.
@@ -1290,11 +1296,13 @@ function eraseRange(tg, only = '') {
     if (a.s < t.s) out.push({ ...a, id: uid(), e: t.s });
     if (a.e > t.e) out.push({ ...a, id: uid(), s: t.e });
   }
-  S.ann = out.filter(a => !gone.has(a.g));
+  const next = out.filter(a => !gone.has(a.g)), changed = next.length !== before.length || next.some((a, i) => a !== before[i]);
+  S.ann = next;
   if (gone.size) {
     render();
     toast(gone.size > 1 ? `${gone.size} notes deleted` : 'Note deleted', 'Undo', () => { S.ann = before; save(); render(); toast('Note restored'); });
   }
+  return changed;
 }
 const commit = () => { save(); getSelection().removeAllRanges(); markbar.hidden = true; targets = []; applyMarks(); bumpIdle(); nudgeSignIn(); if (lastHl) { const g = lastHl; lastHl = null; offerNote(g); } };
 // On a site with reader accounts, the first mark made while signed out gets a one-time reminder:
@@ -1547,6 +1555,7 @@ function toolTap(e, t) {
     const tg = Object.assign([{ a: w.a, s: w.e, e: w.e }], { q });
     setTool(null); return noteEditor({ targets: tg });
   }
+  if (tool === 'eraser') { const [s2, e2] = padGap(text, w.s, w.e); w.s = s2; w.e = e2; }
   const tg = Object.assign([{ a: w.a, s: w.s, e: w.e }], { q: text.slice(w.s, w.e) });
   if (tool === 'eraser') eraseRange(tg, S.set.eraseColor || ''); else addInk(tool, tg, S.set.toolColor[tool]);
   commit();
@@ -1650,6 +1659,27 @@ function finishStroke() {
   S.ann.push({ id: cur.id, g: cur.id, k: 'ink', tr: ver().id, a: anc.a, s: anc.s, c: cur.c, w: r3(PEN_W / em), p: cur.pts.map(([x, y, pr]) => [r3((x - ref.x) / em), r3((y - ref.y) / em), Math.round(pr * 100) / 100]), t: Date.now() });
   save(); drawInk(); bumpIdle(); nudgeSignIn();
 }
+// Rubbing the eraser over words takes the marks off the words it passes over (the points between two moves are covered too).
+// An erased word takes its spaces and punctuation with it, so no slivers of colour are left between the words.
+function padGap(tx, i, j) { const W = /[\p{L}\p{N}]/u; while (i > 0 && !W.test(tx[i - 1])) i--; while (j < tx.length && !W.test(tx[j])) j++; return [i, j]; }
+let eraseLast = null;
+function eraseWordsAt(x, y) {
+  const c = caretAt(x, y); if (!c || c.node.nodeType !== 3 || c.node.parentElement.closest('[data-skip]')) return false;
+  const el = c.node.parentElement.closest('#reader [data-anchor]'); if (!el) return false;
+  const tx = c.node.data, W = /[\p{L}\p{N}’'-]/u; let i = c.off, j = c.off;
+  while (i > 0 && W.test(tx[i - 1])) i--;
+  while (j < tx.length && W.test(tx[j])) j++;
+  if (i === j) return false;
+  const [s2, e2] = padGap(anchorText(el), offsetIn(el, c.node, i), offsetIn(el, c.node, j));
+  const hit = eraseRange([{ a: el.dataset.anchor, s: s2, e: e2 }], S.set.eraseColor || '');
+  if (hit) { inkErased = true; applyMarks(); }
+  return hit;
+}
+function eraseWordsTo(e) {
+  const to = [e.clientX, e.clientY], from = eraseLast || to; eraseLast = to;
+  const n = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 5));
+  for (let k = 1; k <= n; k++) eraseWordsAt(from[0] + (to[0] - from[0]) * k / n, from[1] + (to[1] - from[1]) * k / n);
+}
 function eraseInkAt(pt) {
   const em = readerEm(), reach = .55 * em, only = S.set.eraseColor || '';
   const gone = [];
@@ -1660,7 +1690,7 @@ function eraseInkAt(pt) {
   if (gone.length) { S.ann = S.ann.filter(a => !gone.includes(a.id)); inkErased = true; drawInk(); }
 }
 reader.addEventListener('pointerdown', e => {
-  if (tool === 'eraser' && e.button === 0) { inkErasing = true; inkErased = false; eraseInkAt(readerPt(e)); return; }
+  if (tool === 'eraser' && e.button === 0) { inkErasing = true; inkErased = false; eraseLast = null; eraseInkAt(readerPt(e)); if (e.pointerType !== 'touch' && !e.target.closest?.('a, button, [role=button], textarea, input, .vn')) eraseWordsTo(e); return; }
   if (tool !== 'pen' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   inkTouches.set(e.pointerId, [e.clientX, e.clientY]);
   if (inkTouches.size > 1) { // a second finger: scroll instead of drawing
@@ -1674,7 +1704,7 @@ reader.addEventListener('pointerdown', e => {
   inkLive.setAttribute('d', inkOutline(inkCur.pts)); inkLayer.appendChild(inkLive);
 });
 reader.addEventListener('pointermove', e => {
-  if (inkErasing && tool === 'eraser') return eraseInkAt(readerPt(e));
+  if (inkErasing && tool === 'eraser') { eraseInkAt(readerPt(e)); if (e.buttons && e.pointerType !== 'touch') eraseWordsTo(e); return; }
   if (tool !== 'pen') return;
   if (inkTouches.has(e.pointerId)) inkTouches.set(e.pointerId, [e.clientX, e.clientY]);
   if (inkTouches.size > 1 && inkScroll != null) {
@@ -1689,7 +1719,7 @@ reader.addEventListener('pointermove', e => {
   inkLive.setAttribute('d', inkOutline(inkCur.pts));
 });
 const inkUp = e => {
-  if (inkErasing) { inkErasing = false; if (inkErased) { save(); inkErased = false; } }
+  if (inkErasing) { inkErasing = false; eraseLast = null; if (inkErased) { save(); inkErased = false; } }
   inkTouches.delete(e.pointerId);
   if (inkTouches.size < 2) inkScroll = null;
   if (inkCur && tool === 'pen') finishStroke();
