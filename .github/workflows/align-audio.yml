@@ -44,6 +44,7 @@ jobs:
         with: { name: sections, path: data/audio }
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install faster-whisper numpy
       - run: python3 scripts/audio_align.py ${{ matrix.n }}
       - uses: actions/upload-artifact@v4
