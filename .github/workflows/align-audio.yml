@@ -1,0 +1,64 @@
+# Works out where every verse starts in the free human recording of the BSB (LibriVox, public domain),
+# so the reader can play it and highlight verse by verse. Runs on GitHub's servers; commits data/audio/timings.json.
+name: Align audio Bible
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Only these sections, e.g. "079,088" (blank = all 124)'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/initial-reader }
+      - id: m
+        run: |
+          python3 scripts/audio_plan.py
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, os
+          only = [x.strip() for x in "${{ inputs.only }}".split(',') if x.strip()]
+          rows = [r for r in json.load(open('data/audio/sections.json')) if r['ok'] and (not only or r['n'] in only)]
+          print('matrix=' + json.dumps({'n': [r['n'] for r in rows]}))
+          P
+      - uses: actions/upload-artifact@v4
+        with: { name: sections, path: data/audio/sections.json }
+  align:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/initial-reader }
+      - uses: actions/download-artifact@v4
+        with: { name: sections, path: data/audio }
+      - run: pip install faster-whisper
+      - run: python3 scripts/audio_align.py ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'out-${{ matrix.n }}', path: out/${{ matrix.n }}.json }
+  merge:
+    needs: align
+    if: always() && needs.align.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/initial-reader }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'out-*', path: out, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: sections, path: data/audio }
+      - run: python3 scripts/audio_merge.py
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add data/audio; git commit -m "Audio Bible: verse timings" || echo nothing
+          git push origin HEAD:claude/initial-reader
