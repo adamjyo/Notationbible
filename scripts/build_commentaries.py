@@ -65,6 +65,12 @@ SOURCES = [
          about='Commentary for English Readers (1878–84).', license=PD),
     dict(id='maclaren', span='passage', name="MacLaren's Expositions", short='MacLaren', kind='sword', src='simaclaren.zip',
          about='Alexander MacLaren, Expositions of Holy Scripture (1904–10): sermons on passages.', license=PD),
+    dict(id='sil-otn', name="SIL Open Translator's Notes", short='SIL', kind='sotn', src='sotn', chapters=True,
+         about="Verse-by-verse notes written for Bible translators, following the Berean Standard Bible's wording: what the Greek "
+               "and Hebrew mean, how sentences connect, other ways to say each phrase. 36 books so far.", license='CC BY-SA 4.0',
+         credit="Open Translator's Notes © 2024 SIL International (opentn.bible), licensed CC BY-SA 4.0 "
+                "(creativecommons.org/licenses/by-sa/4.0); data from Bible Aquifer. Reformatted for Notation Bible; "
+                "this pack is shared under the same license."),
 ]
 REPORT = []
 
@@ -156,6 +162,45 @@ def add(per, b, c, v, w, text):
     if key in d: d[key] += '\n\n' + text
     else: d[key] = text
     d['_last'] = [c, v, w, text]
+
+
+def sotn(raw):
+    """SIL Open Translator's Notes, from Bible Aquifer's Markdown (one file per book, '## John 1:1 (id: …)' per verse).
+    Section and paragraph introductions repeat at every verse there; here each appears once, at its first verse."""
+    per = collections.defaultdict(dict)
+    md = os.path.join(raw, 'sotn', 'eng', 'md')
+    for fn in sorted(os.listdir(md)):
+        n = int(fn.split('.')[0]); b = IDS[n - 1]
+        seen = set()
+        for art in re.split(r'\n(?=## )', open(os.path.join(md, fn), encoding='utf-8').read()):
+            m = re.match(r'## .*?(\d+):(\d+)\b.*\(id: \d+\)', art)
+            if not m: continue
+            c, v = int(m[1]), int(m[2]); w = v
+            ap = re.search(r'\*\*Associated Passages:\*\*\s*[^\n]*?(\d+):(\d+)\s*[-–]\s*(\d+)(?::(\d+))?', art)
+            if ap and int(ap[1]) == c and int(ap[2]) == v and not ap[4]: w = max(v, int(ap[3]))
+            out, skip = [], False
+            for line in art.split('\n')[1:]:
+                t = line.strip()
+                if t.startswith('* **Associated'): continue
+                h = re.match(r'(#{3,5})\s*(.+)', t)
+                if h:
+                    title = h[2].strip().strip('*')
+                    if h[1] == '###':  # Section / Paragraph introductions: once per book
+                        skip = title in seen; seen.add(title)
+                        if skip: continue
+                    else: skip = False
+                    out.append(f'\n**{title}**\n'); continue
+                if skip: continue
+                t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)             # links: their words
+                t = re.sub(r'\\([.\-\[\]()*_#>!])', r'\1', t)               # Markdown escapes
+                if re.match(r'^[*>]\s', t):                                # examples and list items
+                    t = '• ' + re.sub(r'^[*>]\s+(¶\s*)?', '', t)
+                    if len(out) > 1 and out[-1] == '' and out[-2].startswith('• '): out.pop()  # a blank line between examples
+                    if out and out[-1].startswith('• '): out[-1] += '\n' + t; continue
+                out.append(t if t else '')
+            text = re.sub(r'\n{3,}', '\n\n', '\n\n'.join(x for x in out if x != '').strip())
+            add(per, b, c, v, w, text)
+    return finish(per)
 
 
 def finish(per):
@@ -530,7 +575,7 @@ def main():
         try:
             per = {'helloao': lambda: helloao(s['src']), 'pillar': lambda: pillar(a.raw, s['src']),
                    'sword': lambda: sword(a.raw, s['src'], v11n), 'tdavid': lambda: tdavid(a.raw, s['src'], v11n),
-                   'ccel_sermons': lambda: ccel_sermons(a.raw, v11n)}[s['kind']]()
+                   'ccel_sermons': lambda: ccel_sermons(a.raw, v11n), 'sotn': lambda: sotn(a.raw)}[s['kind']]()
             if s.get('split') == 'markers': per = split_markers(per, v11n)
         except Exception as e:
             import traceback; REPORT.append(f"- **{s['id']}** FAILED: {e!r}\n```\n{traceback.format_exc()[-1500:]}\n```"); continue

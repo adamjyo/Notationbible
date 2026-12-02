@@ -28,6 +28,7 @@ jobs:
           # Spurgeon from CCEL: 63 volumes of sermons and Faith's Checkbook (plain text)
           mkdir -p ccel && for n in $(seq -w 1 63); do curl -sSfL -A "$UA" -o ccel/sermons$n.txt "https://ccel.org/ccel/s/spurgeon/sermons$n/cache/sermons$n.txt" || echo "sermons$n missing"; done
           curl -sSfL -A "$UA" -o ccel/checkbook.txt https://ccel.org/ccel/s/spurgeon/checkbook/cache/checkbook.txt
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/BibleAquifer/SILOpenTranslatorsNotes.git sotn && (cd sotn && git sparse-checkout set eng/md)
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/thefrenchpressed/pillar-commentary-data.git pillar
           (cd pillar && git sparse-checkout set --no-cone '/c/fbmeyer/*')
           # Bible versions: Javascripture's Strong's-tagged SWORD exports; eBible's WEB as the master WEB text
