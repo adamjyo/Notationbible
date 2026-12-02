@@ -465,7 +465,7 @@ const ICON = {
 let lastRenderKey = '';
 const sameSpot = () => { const k = `${cur.bk || ''}|${cur.b || ''}|${cur.c}|${cur.v || ''}`, same = k === lastRenderKey; lastRenderKey = k; return same; };
 async function render() {
-  { const hv = $('#hver'); if (hv) { hv.hidden = !!cur.bk; hv.textContent = `(${ver().abbr})`; } } // the version, in the top bar
+  verPicker(); // the version, in the top bar: pick another here
   if (cur.bk) return renderBook();
   const y0 = scrollY, same = sameSpot();
   const { b, c } = cur, book = BY[b];
@@ -2048,6 +2048,16 @@ function openSettings() {
   $('#voice').onchange = e => { S.set.voice = e.target.value; speech.recBad = false; save(); };
   $('#bver').onchange = e => setVersion(e.target.value, true);
 }
+// the top bar's version dropdown: full names, abbreviations on a phone
+const phoneMQ = matchMedia('(max-width: 600px)');
+function verPicker() {
+  const hv = $('#hver'); if (!hv) return;
+  hv.hidden = !!cur.bk;
+  const short = phoneMQ.matches;
+  hv.innerHTML = myVersions().map(x => `<option value="${esc(x.id)}"${x.id === ver().id ? ' selected' : ''}>${esc(short ? x.abbr : x.name)}</option>`).join('') + `<option value="+more">${short ? 'More…' : 'Get more versions…'}</option>`;
+  hv.title = ver().name;
+}
+phoneMQ.addEventListener?.('change', verPicker);
 function openVersions() { // the top bar's (BSB): switch between your versions
   const vs = myVersions();
   openSheet('Version', `<ul class="store">${vs.map(x => `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.abbr)}</span></div>${x.id === ver().id ? '<span class="sgot">Reading</span>' : `<button class="btn" data-setver="${esc(x.id)}">Read</button>`}</li>`).join('')}</ul>
@@ -2465,7 +2475,6 @@ document.addEventListener('click', async e => {
     if (q('#acctbtn')) return openAccount();
   } else closeMenu();
   if (q('#refbtn')) return cur.bk ? openBookToc() : openPicker();
-  if (q('#hver')) return openVersions();
   if (q('[data-setver]')) { closeSheet(); return setVersion(q('[data-setver]').dataset.setver); }
   if (q('[data-test]')) return openPicker(q('[data-test]').dataset.test);
   if (q('[data-book]')) return openChapters(q('[data-book]').dataset.book);
@@ -2804,6 +2813,8 @@ function storeDrop(id) {
   save(); render(); openStore(x ? 'bible' : 'commentary');
 }
 document.addEventListener('change', e => {
+  const hv = e.target.closest('#hver');
+  if (hv) { if (hv.value === '+more') { hv.value = ver().id; return openStore('bible'); } return setVersion(hv.value); }
   const bf = e.target.closest('[data-bkfile]'); if (bf) { const f = bf.files[0]; bf.value = ''; return importBookFile(f); }
   const st = e.target.closest('[data-stsel]');
   if (st && st.value) { const v = st.value; closeMenu(); return v === '*' ? openStudies() : openStudy(v); }

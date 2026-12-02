@@ -657,4 +657,5 @@ mark.hasnote,mark.mk-note{cursor:pointer}
 #ipadview .ipwrap{flex:none}
 #ipadview .ipdev{box-sizing:border-box;padding:24px;background:#000;border-radius:48px;box-shadow:0 0 0 2px #3a3a40,0 30px 80px rgba(0,0,0,.6);transform-origin:top left}
 #ipadview iframe{display:block;border:0;border-radius:24px;background:#111}
-.hver{background:none;border:0;padding:6px 4px;margin:0;font:500 16px var(--sans);color:var(--soft);cursor:pointer;white-space:nowrap}.hver:hover{color:var(--ink)}
+.hver{appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center/10px 6px;border:0;padding:6px 20px 6px 4px;margin:0;font:500 16px var(--sans);color:var(--ink);cursor:pointer;max-width:100%;field-sizing:content;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.hver:focus-visible{outline:2px solid var(--accent);border-radius:6px}.hver option{color:#111;background:#fff}
+.brand{min-width:0;overflow:hidden}
