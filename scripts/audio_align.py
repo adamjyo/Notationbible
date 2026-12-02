@@ -21,7 +21,10 @@ for b, c1, c2 in sec['parts']:
             for w in norm(plain(v)): exp.append(w); tag.append((b, c, i + 1))
 from faster_whisper import WhisperModel
 model = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=os.cpu_count() or 2)
-segs, info = model.transcribe(mp3, language='en', word_timestamps=True, beam_size=1, vad_filter=False, condition_on_previous_text=False)
+import numpy as np
+pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp3, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+audio = np.frombuffer(pcm, dtype=np.float32)
+segs, info = model.transcribe(audio, language='en', word_timestamps=True, beam_size=1, vad_filter=False, condition_on_previous_text=False)
 tw, tt = [], []
 for s in segs:
     for w in s.words or []:
