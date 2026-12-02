@@ -2035,6 +2035,7 @@ function openSettings() {
     <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
     <div><label>Typeface</label>${seg('font', S.set.font, [['sans', 'Sofia Sans'], ['serif', 'Source Serif']])}</div>
     <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
+    ${window.top !== window || innerWidth >= 900 ? `<div><label>iPad view</label>${seg('ipad', !!S.set.ipad, [[false, 'Off'], [true, 'On']])}<p class="hint">Shows the mobile layout in an iPad frame, so you can see it on a computer. Use the mouse where you would use a finger.</p></div>` : ''}
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
@@ -2053,12 +2054,35 @@ function setVersion(id, reopen) {
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b) return;
   const name = b.dataset.set, raw = b.dataset.val, val = raw === 'true' ? true : raw === 'false' ? false : raw;
+  if (name === 'ipad') { S.set.ipad = val; save(); closeSheet(); return ipadView(val); }
   if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; S.set.cmOv = {}; }
   else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; if (name === 'layer:commentary') S.set.cmOv = {}; }
   else S.set[name] = val;
   if (name === 'theme') applyTheme();
   save(); render(); openSettings();
 });
+
+/* ---------- iPad view: the whole app, at iPad size, inside a device frame (a page inside a page, so the mobile layout really applies) ---------- */
+function ipadView(on) {
+  if (window.top !== window) { parent.postMessage({ nbIpad: on }, location.origin); return; } // inside the frame: ask the outer page
+  if (!on) { location.reload(); return; } // back to the plain page, which re-reads what the frame saved
+  if ($('#ipadview')) return;
+  const land = () => !!S.set.ipadLand, W = () => land() ? 1180 : 820, H = () => land() ? 820 : 1180, BZ = 24;
+  const v = document.createElement('div'); v.id = 'ipadview';
+  v.innerHTML = `<div class="ipbar"><button id="iprot" type="button">Rotate</button><button id="ipexit" type="button">Exit iPad view</button></div><div class="ipwrap"><div class="ipdev"><iframe title="Notation Bible on an iPad" src="${esc(location.href)}" allow="autoplay; clipboard-write"></iframe></div></div>`;
+  document.body.appendChild(v);
+  const fr = v.querySelector('iframe'), dev = v.querySelector('.ipdev'), wrap = v.querySelector('.ipwrap');
+  const fit = () => {
+    const w = W(), h = H(), k = Math.min(1, (innerWidth - 40) / (w + BZ * 2), (innerHeight - 80) / (h + BZ * 2));
+    fr.style.width = w + 'px'; fr.style.height = h + 'px'; dev.style.width = w + BZ * 2 + 'px'; dev.style.height = h + BZ * 2 + 'px';
+    dev.style.transform = `scale(${k})`; wrap.style.width = (w + BZ * 2) * k + 'px'; wrap.style.height = (h + BZ * 2) * k + 'px';
+  };
+  fit(); addEventListener('resize', fit);
+  v.querySelector('#iprot').onclick = () => { S.set.ipadLand = !S.set.ipadLand; save(); fit(); };
+  v.querySelector('#ipexit').onclick = () => { S.set.ipad = false; save(); location.reload(); };
+  fr.addEventListener('load', () => fr.contentWindow?.focus());
+}
+addEventListener('message', e => { if (e.origin === location.origin && window.top === window && e.data && 'nbIpad' in e.data) { S.set.ipad = !!e.data.nbIpad; save(); ipadView(S.set.ipad); } });
 
 /* ---------- NoteTree: a passage centred on a letter page with free canvas around it ---------- */
 // Canvas units are CSS px at 96/in: 3 in margin + 8.5 x 11 in page + 3 in margin.
@@ -2848,6 +2872,7 @@ async function openDevotional(id, day, slot) {
   await loadLex();
   if (synth) synth.onvoiceschanged = () => {};
   setTimeout(recLoad, 1500);
+  if (S.set.ipad && window.top === window && innerWidth >= 900) ipadView(true);
   renderToolbar(); bumpIdle(); await render();
   accountStart();
 })();

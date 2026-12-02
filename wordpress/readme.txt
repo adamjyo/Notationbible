@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.25.1
+Stable tag: 1.25.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.25.2 =
+* New "iPad view" switch in Layers & settings (on computer screens): shows the app at iPad size inside a device frame, so the mobile layout can be seen on the web. Rotate and Exit buttons sit above the frame.
 
 = 1.25.1 =
 * Eraser: rubbing it over highlighted words now erases them as it passes (before, only a tap did, and a rub left slivers of colour). Erasing a word also clears the spaces and punctuation beside it.
