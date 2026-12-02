@@ -465,6 +465,7 @@ const ICON = {
 let lastRenderKey = '';
 const sameSpot = () => { const k = `${cur.bk || ''}|${cur.b || ''}|${cur.c}|${cur.v || ''}`, same = k === lastRenderKey; lastRenderKey = k; return same; };
 async function render() {
+  { const hv = $('#hver'); if (hv) { hv.hidden = !!cur.bk; hv.textContent = `(${ver().abbr})`; } } // the version, in the top bar
   if (cur.bk) return renderBook();
   const y0 = scrollY, same = sameSpot();
   const { b, c } = cur, book = BY[b];
@@ -477,7 +478,7 @@ async function render() {
   const pr = prevOf(b, c), nx = nextOf(b, c);
   $('#pprev').textContent = pr ? '← ' + label(pr.b, pr.c) : ''; $('#pprev').href = pr ? hashOf(pr.b, pr.c) : '#';
   $('#pnext').textContent = nx ? label(nx.b, nx.c) + ' →' : ''; $('#pnext').href = nx ? hashOf(nx.b, nx.c) : '#';
-  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${showBN() ? ` <span class="cbn" title="Bible Number">${bnOf(b, c)}</span>` : ''}${myVersions().length > 1 ? ` <span class="cver">${esc(ver().abbr)}</span>` : ''}</p></header>` +
+  const head = `<header class="chead"><h1 class="cbook">${esc(book.name)}</h1><p class="csub"><span class="cnum">${b === 'psalms' ? 'Psalm' : 'Chapter'} ${c}</span>${showBN() ? ` <span class="cbn" title="Bible Number">${bnOf(b, c)}</span>` : ''}</p></header>` +
     ttbBar(b, c) + (M.demoNote ? `<p class="sample">${esc(M.demoNote)}</p>` : '') + (M.sample ? `<p class="sample">Preview data: a few sample chapters with hand-entered Strong's tags. Footnotes, commentary and the study here are samples; the import scripts bring in the full BSB and real sources.</p>` : '');
   if (!chap.verses) {
     const have = Object.entries(M.books).flatMap(([bk, chs]) => Object.keys(chs).map(ch => `<a href="${hashOf(bk, ch)}">${label(bk, ch)}</a>`));
@@ -2047,6 +2048,11 @@ function openSettings() {
   $('#voice').onchange = e => { S.set.voice = e.target.value; speech.recBad = false; save(); };
   $('#bver').onchange = e => setVersion(e.target.value, true);
 }
+function openVersions() { // the top bar's (BSB): switch between your versions
+  const vs = myVersions();
+  openSheet('Version', `<ul class="store">${vs.map(x => `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.abbr)}</span></div>${x.id === ver().id ? '<span class="sgot">Reading</span>' : `<button class="btn" data-setver="${esc(x.id)}">Read</button>`}</li>`).join('')}</ul>
+    <p class="hint"><button class="linkbtn" data-store="bible">Get more versions in Load Resources</button></p>`);
+}
 function setVersion(id, reopen) {
   S.set.version = id; save();
   render().then(() => { if (!menu.hidden) renderMenu(); if (reopen) openSettings(); });
@@ -2459,6 +2465,8 @@ document.addEventListener('click', async e => {
     if (q('#acctbtn')) return openAccount();
   } else closeMenu();
   if (q('#refbtn')) return cur.bk ? openBookToc() : openPicker();
+  if (q('#hver')) return openVersions();
+  if (q('[data-setver]')) { closeSheet(); return setVersion(q('[data-setver]').dataset.setver); }
   if (q('[data-test]')) return openPicker(q('[data-test]').dataset.test);
   if (q('[data-book]')) return openChapters(q('[data-book]').dataset.book);
   if (q('[data-ch]')) { const x = q('[data-ch]'); closeSheet(); return go(x.dataset.b, x.dataset.ch); }
