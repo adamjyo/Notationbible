@@ -1834,7 +1834,7 @@ function dictate(onText, btn, state) {
 }
 
 /* ---------- read aloud (text to speech) ---------- */
-const speech = { on: false, paused: false, v: 1, tok: 0 };
+const speech = window.__speech = { on: false, paused: false, v: 1, tok: 0 };
 const synth = window.speechSynthesis;
 function voices() { return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
 function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
@@ -1846,6 +1846,38 @@ function claimAudio() {
 }
 function releaseAudio() { try { speech.keep?.pause(); } catch {} }
 function readState(msg) { const el = $('#aulabel'); if (el) el.textContent = label(cur.b, cur.c, speech.v) + (msg ? ' · ' + msg : ''); }
+/* Human recording (free BSB reading from LibriVox, public domain): data/audio/timings.json says where each verse starts. */
+let TIM = null;
+const recOn = () => !!(TIM && !cur.bk && TIM.t[cur.b]?.[cur.c] && !S.set.voice && !speech.recBad);
+function recLoad() { getJSON('data/audio/timings.json').then(t => { if (t?.t) TIM = t; }); }
+function recChapter() { const [n, arr] = TIM.t[cur.b][cur.c]; return { n, arr, url: (TIM.base || `https://archive.org/download/${TIM.item}/`) + TIM.files[n] }; }
+function recEnd(n, arr) { // where this chapter stops in its file: the next chapter's start, else the end of the file
+  const bk = Object.keys(TIM.t).flatMap(b => Object.entries(TIM.t[b]).filter(([, x]) => x[0] === n).map(([c, x]) => x[1][0])).filter(t => t > arr[0]);
+  return bk.length ? Math.min(...bk) : (TIM.dur[n] || 1e9);
+}
+function recAudio() {
+  if (speech.au) return speech.au;
+  const a = speech.au = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
+  a.addEventListener('timeupdate', () => {
+    if (!speech.on || !speech.rec || speech.paused) return;
+    const { arr, end } = speech.rec, t = a.currentTime;
+    if (t >= end - 0.05) { speech.v = chap.verses.length + 1; return speakVerse(); }
+    let i = 0; while (i + 1 < arr.length && arr[i + 1] <= t + 0.1) i++;
+    if (i + 1 !== speech.v) { speech.v = i + 1; highlightSpeaking(); readState('recording'); }
+  });
+  a.addEventListener('ended', () => { if (speech.on && speech.rec) { speech.v = chap.verses.length + 1; speakVerse(); } });
+  a.addEventListener('error', () => { if (!speech.on || !speech.rec) return; toast('Could not load the recording, so the system voice will read instead.'); speech.recBad = true; speech.rec = null; speakVerse(); });
+  return a;
+}
+function playRec() {
+  const { n, arr, url } = recChapter(), a = recAudio(), at = arr[Math.min(speech.v, arr.length) - 1] || 0;
+  speech.rec = { n, arr, end: recEnd(n, arr) };
+  highlightSpeaking(); readState('recording');
+  const seek = () => { if (Math.abs(a.currentTime - at) > 1.2) a.currentTime = at; a.playbackRate = +S.set.rate || 1; a.play().catch(e => { if (e.name === 'NotAllowedError') toast('Tap play to start the recording.'); }); };
+  if (speech.auUrl !== url) { speech.auUrl = url; a.src = url; a.play().catch(() => {}); a.addEventListener('loadedmetadata', function f() { a.removeEventListener('loadedmetadata', f); seek(); }); }
+  else seek();
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: label(cur.b, cur.c, speech.v), artist: 'Berean Standard Bible', album: 'Notation Bible' }); navigator.mediaSession.setActionHandler('previoustrack', () => jump(-1)); navigator.mediaSession.setActionHandler('nexttrack', () => jump(1)); navigator.mediaSession.setActionHandler('play', () => $('#apause').click()); navigator.mediaSession.setActionHandler('pause', () => $('#apause').click()); } catch {} }
+}
 function speakVerse(delay = 0) {
   if (!speech.on || !chap?.verses) return;
   if (speech.v > chap.verses.length) {
@@ -1857,6 +1889,8 @@ function speakVerse(delay = 0) {
     if (S.set.cont && nx && M.books[nx.b]?.[nx.c]) { speech.v = 1; speech.wait = true; go(nx.b, nx.c); return; }
     return stopReading();
   }
+  if (recOn()) return playRec();
+  speech.rec = null; try { speech.au?.pause(); } catch {}
   highlightSpeaking();
   const u = new SpeechSynthesisUtterance(plain(chap.verses[speech.v - 1]).replace(/\bLORD\b/g, 'Lord'));
   u.rate = +S.set.rate || 1; const vv = voices().find(v => v.voiceURI === S.set.voice); if (vv) u.voice = vv;
@@ -1868,21 +1902,21 @@ function speakVerse(delay = 0) {
   speech.dog = setTimeout(() => { if (speech.on && tok === speech.tok && !synth.speaking) { readState('no sound: ' + (synth.getVoices().length) + ' voices'); toast('Nothing is being read. Turn the volume up and the silent switch off (side of an iPhone), then try again.'); } }, 4500);
   u.onend = () => { if (speech.on && tok === speech.tok && !speech.paused) { speech.v++; speakVerse(); } };
   u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { toast('Read aloud stopped: ' + e.error); readState('error ' + e.error); stopReading(); } };
-  const go = () => { if (!speech.on || tok !== speech.tok) return; try { synth.resume(); } catch {} synth.speak(u); };
+  const fire = () => { if (!speech.on || tok !== speech.tok) return; try { synth.resume(); } catch {} synth.speak(u); };
   // right after cancel() Chrome and Safari drop a new utterance, so wait a moment; the first one from a tap goes at once, inside the tap
-  delay ? setTimeout(go, delay) : go();
+  delay ? setTimeout(fire, delay) : fire();
 }
 function startReading(v) {
   if (!synth) return toast('Read aloud needs a browser with speech synthesis.');
   if (!chap?.verses) return toast('Nothing to read in this chapter yet.');
-  claimAudio(); const busy = synth.speaking || synth.pending; synth.cancel(); Object.assign(speech, { on: true, paused: false, v: v || 1 });
+  if (!recOn()) claimAudio(); const busy = synth.speaking || synth.pending; synth.cancel(); Object.assign(speech, { on: true, paused: false, v: v || 1 });
   $('#audiobar').hidden = false; markbar.hidden = true; setPauseIcon(); $('#arate').value = String(S.set.rate);
   speakVerse(busy ? 150 : 0);
 }
-function stopReading() { releaseAudio(); speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
+function stopReading() { releaseAudio(); try { speech.au?.pause(); } catch {} speech.rec = null; speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
 const setPauseIcon = () => { $('#apause').innerHTML = speech.paused ? ICON.play : ICON.pause; $('#apause').setAttribute('aria-label', speech.paused ? 'Resume' : 'Pause'); };
-function jump(d) { if (!speech.on) return; speech.tok++; synth.cancel(); speech.paused = false; setPauseIcon(); speech.v = Math.max(1, speech.v + d); speakVerse(150); }
-$('#apause').onclick = () => { if (speech.paused) { synth.resume(); speech.paused = false; } else { synth.pause(); speech.paused = true; } setPauseIcon(); };
+function jump(d) { if (!speech.on) return; speech.tok++; synth?.cancel(); speech.paused = false; setPauseIcon(); speech.v = Math.max(1, speech.v + d); speakVerse(150); }
+$('#apause').onclick = () => { if (speech.paused) { speech.rec ? speech.au.play().catch(() => {}) : synth.resume(); speech.paused = false; } else { speech.rec ? speech.au.pause() : synth.pause(); speech.paused = true; } setPauseIcon(); };
 $('#astop').onclick = stopReading;
 $('#aprev').onclick = () => jump(-1); $('#anext').onclick = () => jump(1);
 $('#arate').onchange = e => { S.set.rate = +e.target.value; save(); if (speech.on) jump(0); };
@@ -1972,14 +2006,14 @@ function openSettings() {
     <div><label>Typeface</label>${seg('font', S.set.font, [['sans', 'Sofia Sans'], ['serif', 'Source Serif']])}</div>
     <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
-    <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">System default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
     <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
     <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
   </div>
     ${creditsHTML()}`);
   $('#sz').oninput = e => { S.set.size = +e.target.value; $('#szo').textContent = S.set.size + 'px'; reader.style.setProperty('--size', S.set.size + 'px'); save(); };
-  $('#voice').onchange = e => { S.set.voice = e.target.value; save(); };
+  $('#voice').onchange = e => { S.set.voice = e.target.value; speech.recBad = false; save(); };
   $('#bver').onchange = e => setVersion(e.target.value, true);
 }
 function setVersion(id, reopen) {
@@ -2783,6 +2817,7 @@ async function openDevotional(id, day, slot) {
   studyIdx = (await getJSON('data/studies/index.json')) || [];
   await loadLex();
   if (synth) synth.onvoiceschanged = () => {};
+  setTimeout(recLoad, 1500);
   renderToolbar(); bumpIdle(); await render();
   accountStart();
 })();

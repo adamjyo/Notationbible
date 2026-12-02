@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.24.6
+Stable tag: 1.25.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.25.0 =
+* Read for me now plays a real human recording of the Berean Standard Bible (free, public domain) instead of the computer voice, highlighting each verse as it is read. Pause, previous/next verse, speed and lock-screen controls work; the computer voice remains as an option in Settings and as the fallback.
+* Fixed: reading stopped at the end of a chapter instead of carrying on to the next one.
 
 = 1.24.6 =
 * Read for me on iPhone: the page now declares it plays audio (so the silent switch no longer mutes it) and the reading bar shows live status (speaking, no sound, or the error).
