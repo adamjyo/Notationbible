@@ -21,6 +21,7 @@
 - **pulpit**: 1,451 comments in 66 books, 25.2 MB JSON, 9.4 MB zipped
 - **ellicott**: 23,313 comments in 66 books, 20.0 MB JSON, 7.2 MB zipped
 - **maclaren**: 1,594 comments in 61 books, 21.5 MB JSON, 7.2 MB zipped
+- **sil-otn**: 9,011 comments in 36 books, 31.5 MB JSON, 8.4 MB zipped
 - Morning and Evening: 366 days, 732 readings
 - Faith's Checkbook: 366 days
 
@@ -136,6 +137,19 @@ God so loved the world.—Familiar as the words are to us, they were uttered to 
 I venture to say that my text shows us a lake, a river, a pitcher, and a draught. ‘God so loved the world’ -that is the lake. A lake makes a river for itself-’ God so loved the world that He gave His . . . Son.’ But the river does not quench any one’s thirst unless he has something to lift the water with: ‘God so loved the world that He gave His . . . Son, that whosoever believeth on Him.’ Last comes the draught: ‘shall not perish, but have everlasting life.’
 I. The great lake, God’s love.
 Before Jesus Christ came into this world no one ever dreamt of saying ‘God loves.’ Some of the Old Testament psalmists had glimpses of that truth and came pretty near expressing it. But among all the ‘gods many and lords many,’ there were lustful gods and beautiful gods, and idle gods, and fighting gods and peaceful gods: but not one of whom worshippers said, ‘He
+```
+
+### sil-otn · john 3:16
+```
+**Paragraph 3:16–18**
+
+God sent his Son into the world to save people from being condemned.
+
+**3:16**
+
+People often memorize this verse, learning it so that they can remember it exactly. Your translation of this verse should be clear and natural. It should also sound good when it is spoken aloud, and it should be easy to memorize. The sentences should be neither too long nor too short. Also, the words should be fairly simple and not easily confused with other words. Ask a few people of different ages to memorize it to see if there are any problems.
+
+It is not clear where Jesus’ speech ends and John begins to comment (if he did this at all). Most English translations indicate that Jesus’ speech continues through verse 21. However NIV, NET, and GW indicate that 3:16 begins John’s comments. And GNT indicates that Jesus’ speech ends at the end of 3:13 and John’s comments begin in 3:14. Where
 ```
 
 ### Morning and Evening · 01-01
