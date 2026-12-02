@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """List the LibriVox BSB recording's files (archive.org metadata) and work out which Bible chapters each one holds.
 Writes data/audio/sections.json:  [{"n":"001","file":"bible_001_bsb_64kb.mp3","title":"...","parts":[["genesis",1,15]],"ok":true}, ...]"""
-import json, re, sys, urllib.request
+import json, os, re, sys, urllib.request
+os.makedirs('data/audio', exist_ok=True)
 ITEM = 'bereanstandardbible_2607_librivox'
 books = re.findall(r"\['([a-z0-9-]+)','([^']+)',(\d+)\]", open('books.js', encoding='utf8').read())
 BN = {n.lower(): (i, int(c)) for i, n, c in books}
