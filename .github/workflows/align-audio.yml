@@ -45,7 +45,9 @@ jobs:
       - run: pip install faster-whisper
       - run: python3 scripts/audio_align.py ${{ matrix.n }}
       - uses: actions/upload-artifact@v4
-        with: { name: 'out-${{ matrix.n }}', path: out/${{ matrix.n }}.json }
+        with:
+          name: out-${{ matrix.n }}
+          path: out/${{ matrix.n }}.json
   merge:
     needs: align
     if: always() && needs.align.result != 'cancelled'
