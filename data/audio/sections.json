@@ -1,0 +1,1748 @@
+[
+ {
+  "n": "001",
+  "file": "bible_001_bsb_64kb.mp3",
+  "title": "001 - Genesis 1 - 15",
+  "size": 32834664,
+  "parts": [
+   [
+    "genesis",
+    1,
+    15
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "002",
+  "file": "bible_002_bsb_64kb.mp3",
+  "title": "002 - Genesis 16 - 27",
+  "size": 34668412,
+  "parts": [
+   [
+    "genesis",
+    16,
+    27
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "003",
+  "file": "bible_003_bsb_64kb.mp3",
+  "title": "003 - Genesis 28 - 38",
+  "size": 33129831,
+  "parts": [
+   [
+    "genesis",
+    28,
+    38
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "004",
+  "file": "bible_004_bsb_64kb.mp3",
+  "title": "004 - Genesis 39 - 50",
+  "size": 34635779,
+  "parts": [
+   [
+    "genesis",
+    39,
+    50
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "005",
+  "file": "bible_005_bsb_64kb.mp3",
+  "title": "005 - Exodus 1 - 12",
+  "size": 32982978,
+  "parts": [
+   [
+    "exodus",
+    1,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "006",
+  "file": "bible_006_bsb_64kb.mp3",
+  "title": "006 - Exodus 13 - 24",
+  "size": 32036610,
+  "parts": [
+   [
+    "exodus",
+    13,
+    24
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "007",
+  "file": "bible_007_bsb_64kb.mp3",
+  "title": "007 - Exodus 25 - 33",
+  "size": 27100388,
+  "parts": [
+   [
+    "exodus",
+    25,
+    33
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "008",
+  "file": "bible_008_bsb_64kb.mp3",
+  "title": "008 - Exodus 34 - 40",
+  "size": 21519864,
+  "parts": [
+   [
+    "exodus",
+    34,
+    40
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "009",
+  "file": "bible_009_bsb_64kb.mp3",
+  "title": "009 - Leviticus 1 - 13",
+  "size": 34644985,
+  "parts": [
+   [
+    "leviticus",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "010",
+  "file": "bible_010_bsb_64kb.mp3",
+  "title": "010 - Leviticus 14 - 22",
+  "size": 27038262,
+  "parts": [
+   [
+    "leviticus",
+    14,
+    22
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "011",
+  "file": "bible_011_bsb_64kb.mp3",
+  "title": "011 - Leviticus 23 - 27",
+  "size": 18959399,
+  "parts": [
+   [
+    "leviticus",
+    23,
+    27
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "012",
+  "file": "bible_012_bsb_64kb.mp3",
+  "title": "012 - Numbers 1 - 9",
+  "size": 32706432,
+  "parts": [
+   [
+    "numbers",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "013",
+  "file": "bible_013_bsb_64kb.mp3",
+  "title": "013 - Numbers 10 - 20",
+  "size": 33150123,
+  "parts": [
+   [
+    "numbers",
+    10,
+    20
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "014",
+  "file": "bible_014_bsb_64kb.mp3",
+  "title": "014 - Numbers 21 - 30",
+  "size": 28730596,
+  "parts": [
+   [
+    "numbers",
+    21,
+    30
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "015",
+  "file": "bible_015_bsb_64kb.mp3",
+  "title": "015 - Numbers 31 - 36",
+  "size": 17521226,
+  "parts": [
+   [
+    "numbers",
+    31,
+    36
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "016",
+  "file": "bible_016_bsb_64kb.mp3",
+  "title": "016 - Deuteronomy 1 - 11",
+  "size": 34442074,
+  "parts": [
+   [
+    "deuteronomy",
+    1,
+    11
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "017",
+  "file": "bible_017_bsb_64kb.mp3",
+  "title": "017 - Deuteronomy 12 - 25",
+  "size": 31595437,
+  "parts": [
+   [
+    "deuteronomy",
+    12,
+    25
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "018",
+  "file": "bible_018_bsb_64kb.mp3",
+  "title": "018 - Deuteronomy 26 - 34",
+  "size": 28811138,
+  "parts": [
+   [
+    "deuteronomy",
+    26,
+    34
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "019",
+  "file": "bible_019_bsb_64kb.mp3",
+  "title": "019 - Joshua 1 - 12",
+  "size": 32053555,
+  "parts": [
+   [
+    "joshua",
+    1,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "020",
+  "file": "bible_020_bsb_64kb.mp3",
+  "title": "020 - Joshua 13 - 24",
+  "size": 33520385,
+  "parts": [
+   [
+    "joshua",
+    13,
+    24
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "021",
+  "file": "bible_021_bsb_64kb.mp3",
+  "title": "021 - Judges 1 - 10",
+  "size": 32690115,
+  "parts": [
+   [
+    "judges",
+    1,
+    10
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "022",
+  "file": "bible_022_bsb_64kb.mp3",
+  "title": "022 - Judges 11 - 21",
+  "size": 31602127,
+  "parts": [
+   [
+    "judges",
+    11,
+    21
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "023",
+  "file": "bible_023_bsb_64kb.mp3",
+  "title": "023 - Ruth 1 - 4",
+  "size": 9052849,
+  "parts": [
+   [
+    "ruth",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "024",
+  "file": "bible_024_bsb_64kb.mp3",
+  "title": "024 - 1 Samuel 1 - 13",
+  "size": 32482393,
+  "parts": [
+   [
+    "1-samuel",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "025",
+  "file": "bible_025_bsb_64kb.mp3",
+  "title": "025 - 1 Samuel 14 - 22",
+  "size": 31420762,
+  "parts": [
+   [
+    "1-samuel",
+    14,
+    22
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "026",
+  "file": "bible_026_bsb_64kb.mp3",
+  "title": "026 - 1 Samuel 23 - 31",
+  "size": 22560577,
+  "parts": [
+   [
+    "1-samuel",
+    23,
+    31
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "027",
+  "file": "bible_027_bsb_64kb.mp3",
+  "title": "027 - 2 Samuel 1 - 13",
+  "size": 34360906,
+  "parts": [
+   [
+    "2-samuel",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "028",
+  "file": "bible_028_bsb_64kb.mp3",
+  "title": "028 - 2 Samuel 14 - 20",
+  "size": 25575615,
+  "parts": [
+   [
+    "2-samuel",
+    14,
+    20
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "029",
+  "file": "bible_029_bsb_64kb.mp3",
+  "title": "029 - 2 Samuel 21 - 24",
+  "size": 12562620,
+  "parts": [
+   [
+    "2-samuel",
+    21,
+    24
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "030",
+  "file": "bible_030_bsb_64kb.mp3",
+  "title": "030 - 1 Kings 1 - 8",
+  "size": 34783256,
+  "parts": [
+   [
+    "1-kings",
+    1,
+    8
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "031",
+  "file": "bible_031_bsb_64kb.mp3",
+  "title": "031 - 1 Kings 9 - 15",
+  "size": 26170754,
+  "parts": [
+   [
+    "1-kings",
+    9,
+    15
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "032",
+  "file": "bible_032_bsb_64kb.mp3",
+  "title": "032 - 1 Kings 16 - 22",
+  "size": 26365719,
+  "parts": [
+   [
+    "1-kings",
+    16,
+    22
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "033",
+  "file": "bible_033_bsb_64kb.mp3",
+  "title": "033 - 2 Kings 1 - 9",
+  "size": 30112494,
+  "parts": [
+   [
+    "2-kings",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "034",
+  "file": "bible_034_bsb_64kb.mp3",
+  "title": "034 - 2 Kings 10 - 17",
+  "size": 27322547,
+  "parts": [
+   [
+    "2-kings",
+    10,
+    17
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "035",
+  "file": "bible_035_bsb_64kb.mp3",
+  "title": "035 - 2 Kings 18 - 25",
+  "size": 27216698,
+  "parts": [
+   [
+    "2-kings",
+    18,
+    25
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "036",
+  "file": "bible_036_bsb_64kb.mp3",
+  "title": "036 - 1 Chronicles 1 - 10",
+  "size": 31789982,
+  "parts": [
+   [
+    "1-chronicles",
+    1,
+    10
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "037",
+  "file": "bible_037_bsb_64kb.mp3",
+  "title": "037 - 1 Chronicles 11 - 19",
+  "size": 23635813,
+  "parts": [
+   [
+    "1-chronicles",
+    11,
+    19
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "038",
+  "file": "bible_038_bsb_64kb.mp3",
+  "title": "038 - 1 Chronicles 20 - 29",
+  "size": 26960865,
+  "parts": [
+   [
+    "1-chronicles",
+    20,
+    29
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "039",
+  "file": "bible_039_bsb_64kb.mp3",
+  "title": "039 - 2 Chronicles 1 - 13",
+  "size": 30909926,
+  "parts": [
+   [
+    "2-chronicles",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "040",
+  "file": "bible_040_bsb_64kb.mp3",
+  "title": "040 - 2 Chronicles 14 - 26",
+  "size": 33251166,
+  "parts": [
+   [
+    "2-chronicles",
+    14,
+    26
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "041",
+  "file": "bible_041_bsb_64kb.mp3",
+  "title": "041 - 2 Chronicles 27 - 36",
+  "size": 32470056,
+  "parts": [
+   [
+    "2-chronicles",
+    27,
+    36
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "042",
+  "file": "bible_042_bsb_64kb.mp3",
+  "title": "042 - Ezra 1 - 10",
+  "size": 28151767,
+  "parts": [
+   [
+    "ezra",
+    1,
+    10
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "043",
+  "file": "bible_043_bsb_64kb.mp3",
+  "title": "043 - Nehemiah 1 - 9",
+  "size": 26616117,
+  "parts": [
+   [
+    "nehemiah",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "044",
+  "file": "bible_044_bsb_64kb.mp3",
+  "title": "044 - Nehemiah 10 - 13",
+  "size": 13833023,
+  "parts": [
+   [
+    "nehemiah",
+    10,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "045",
+  "file": "bible_045_bsb_64kb.mp3",
+  "title": "045 - Esther 1 - 10",
+  "size": 20223313,
+  "parts": [
+   [
+    "esther",
+    1,
+    10
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "046",
+  "file": "bible_046_bsb_64kb.mp3",
+  "title": "046 - Job 1 - 21",
+  "size": 33378970,
+  "parts": [
+   [
+    "job",
+    1,
+    21
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "047",
+  "file": "bible_047_bsb_64kb.mp3",
+  "title": "047 - Job 22 - 42",
+  "size": 34120335,
+  "parts": [
+   [
+    "job",
+    22,
+    42
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "048",
+  "file": "bible_048_bsb_64kb.mp3",
+  "title": "048 - Psalms 1 - 34",
+  "size": 34199409,
+  "parts": [
+   [
+    "psalms",
+    1,
+    34
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "049",
+  "file": "bible_049_bsb_64kb.mp3",
+  "title": "049 - Psalms 35 - 64",
+  "size": 34397723,
+  "parts": [
+   [
+    "psalms",
+    35,
+    64
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "050",
+  "file": "bible_050_bsb_64kb.mp3",
+  "title": "050 - Psalms 65 - 88",
+  "size": 32953276,
+  "parts": [
+   [
+    "psalms",
+    65,
+    88
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "051",
+  "file": "bible_051_bsb_64kb.mp3",
+  "title": "051 - Psalms 89 - 114",
+  "size": 33167695,
+  "parts": [
+   [
+    "psalms",
+    89,
+    114
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "052",
+  "file": "bible_052_bsb_64kb.mp3",
+  "title": "052 - Psalms 115 - 136",
+  "size": 23853366,
+  "parts": [
+   [
+    "psalms",
+    115,
+    136
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "053",
+  "file": "bible_053_bsb_64kb.mp3",
+  "title": "053 - Psalms 137 - 150",
+  "size": 12948573,
+  "parts": [
+   [
+    "psalms",
+    137,
+    150
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "054",
+  "file": "bible_054_bsb_64kb.mp3",
+  "title": "054 - Proverbs 1 - 18",
+  "size": 32443275,
+  "parts": [
+   [
+    "proverbs",
+    1,
+    18
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "055",
+  "file": "bible_055_bsb_64kb.mp3",
+  "title": "055 - Proverbs 19 - 31",
+  "size": 26376388,
+  "parts": [
+   [
+    "proverbs",
+    19,
+    31
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "056",
+  "file": "bible_056_bsb_64kb.mp3",
+  "title": "056 - Ecclesiastes 1 - 12",
+  "size": 20450289,
+  "parts": [
+   [
+    "ecclesiastes",
+    1,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "057",
+  "file": "bible_057_bsb_64kb.mp3",
+  "title": "057 - Song of Solomon 1 - 8",
+  "size": 11142446,
+  "parts": [
+   [
+    "song-of-solomon",
+    1,
+    8
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "058",
+  "file": "bible_058_bsb_64kb.mp3",
+  "title": "058 - Isaiah 1 - 17",
+  "size": 34520724,
+  "parts": [
+   [
+    "isaiah",
+    1,
+    17
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "059",
+  "file": "bible_059_bsb_64kb.mp3",
+  "title": "059 - Isaiah 18 - 35",
+  "size": 33884374,
+  "parts": [
+   [
+    "isaiah",
+    18,
+    35
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "060",
+  "file": "bible_060_bsb_64kb.mp3",
+  "title": "060 - Isaiah 36 - 48",
+  "size": 32671498,
+  "parts": [
+   [
+    "isaiah",
+    36,
+    48
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "061",
+  "file": "bible_061_bsb_64kb.mp3",
+  "title": "061 - Isaiah 49 - 61",
+  "size": 25076070,
+  "parts": [
+   [
+    "isaiah",
+    49,
+    61
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "062",
+  "file": "bible_062_bsb_64kb.mp3",
+  "title": "062 - Isaiah 62 - 66",
+  "size": 10849783,
+  "parts": [
+   [
+    "isaiah",
+    62,
+    66
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "063",
+  "file": "bible_063_bsb_64kb.mp3",
+  "title": "063 - Jeremiah 1 - 12",
+  "size": 34023066,
+  "parts": [
+   [
+    "jeremiah",
+    1,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "064",
+  "file": "bible_064_bsb_64kb.mp3",
+  "title": "064 - Jeremiah 13 - 24",
+  "size": 30433601,
+  "parts": [
+   [
+    "jeremiah",
+    13,
+    24
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "065",
+  "file": "bible_065_bsb_64kb.mp3",
+  "title": "065 - Jeremiah 25 - 33",
+  "size": 29951422,
+  "parts": [
+   [
+    "jeremiah",
+    25,
+    33
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "066",
+  "file": "bible_066_bsb_64kb.mp3",
+  "title": "066 - Jeremiah 34 - 44",
+  "size": 29771101,
+  "parts": [
+   [
+    "jeremiah",
+    34,
+    44
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "067",
+  "file": "bible_067_bsb_64kb.mp3",
+  "title": "067 - Jeremiah 45 - 52",
+  "size": 29119688,
+  "parts": [
+   [
+    "jeremiah",
+    45,
+    52
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "068",
+  "file": "bible_068_bsb_64kb.mp3",
+  "title": "068 - Lamentations 1 - 5",
+  "size": 13470084,
+  "parts": [
+   [
+    "lamentations",
+    1,
+    5
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "069",
+  "file": "bible_069_bsb_64kb.mp3",
+  "title": "069 - Ezekiel 1 - 15",
+  "size": 32310857,
+  "parts": [
+   [
+    "ezekiel",
+    1,
+    15
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "070",
+  "file": "bible_070_bsb_64kb.mp3",
+  "title": "070 - Ezekiel 16 - 23",
+  "size": 31189817,
+  "parts": [
+   [
+    "ezekiel",
+    16,
+    23
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "071",
+  "file": "bible_071_bsb_64kb.mp3",
+  "title": "071 - Ezekiel 24 - 35",
+  "size": 32194759,
+  "parts": [
+   [
+    "ezekiel",
+    24,
+    35
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "072",
+  "file": "bible_072_bsb_64kb.mp3",
+  "title": "072 - Ezekiel 36 - 44",
+  "size": 30235708,
+  "parts": [
+   [
+    "ezekiel",
+    36,
+    44
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "073",
+  "file": "bible_073_bsb_64kb.mp3",
+  "title": "073 - Ezekiel 45 - 48",
+  "size": 12929328,
+  "parts": [
+   [
+    "ezekiel",
+    45,
+    48
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "074",
+  "file": "bible_074_bsb_64kb.mp3",
+  "title": "074 - Daniel 1 - 8",
+  "size": 29725076,
+  "parts": [
+   [
+    "daniel",
+    1,
+    8
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "075",
+  "file": "bible_075_bsb_64kb.mp3",
+  "title": "075 - Daniel 9 - 12",
+  "size": 12639182,
+  "parts": [
+   [
+    "daniel",
+    9,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "076",
+  "file": "bible_076_bsb_64kb.mp3",
+  "title": "076 - Hosea 1 - 14",
+  "size": 20063910,
+  "parts": [
+   [
+    "hosea",
+    1,
+    14
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "077",
+  "file": "bible_077_bsb_64kb.mp3",
+  "title": "077 - Joel 1 - 3",
+  "size": 7734751,
+  "parts": [
+   [
+    "joel",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "078",
+  "file": "bible_078_bsb_64kb.mp3",
+  "title": "078 - Amos 1 - 9",
+  "size": 15723037,
+  "parts": [
+   [
+    "amos",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "079",
+  "file": "bible_079_bsb_64kb.mp3",
+  "title": "079 - Obadiah 1",
+  "size": 2480352,
+  "parts": [
+   [
+    "obadiah",
+    1,
+    1
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "080",
+  "file": "bible_080_bsb_64kb.mp3",
+  "title": "080 - Jonah 1 - 4",
+  "size": 4941248,
+  "parts": [
+   [
+    "jonah",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "081",
+  "file": "bible_081_bsb_64kb.mp3",
+  "title": "081 - Micah 1 - 7",
+  "size": 11758704,
+  "parts": [
+   [
+    "micah",
+    1,
+    7
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "082",
+  "file": "bible_082_bsb_64kb.mp3",
+  "title": "082 - Nahum 1 - 3",
+  "size": 4859247,
+  "parts": [
+   [
+    "nahum",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "083",
+  "file": "bible_083_bsb_64kb.mp3",
+  "title": "083 - Habakkuk 1 - 3",
+  "size": 5880089,
+  "parts": [
+   [
+    "habakkuk",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "084",
+  "file": "bible_084_bsb_64kb.mp3",
+  "title": "084 - Zephaniah 1 - 3",
+  "size": 6253283,
+  "parts": [
+   [
+    "zephaniah",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "085",
+  "file": "bible_085_bsb_64kb.mp3",
+  "title": "085 - Haggai 1 - 2",
+  "size": 4393384,
+  "parts": [
+   [
+    "haggai",
+    1,
+    2
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "086",
+  "file": "bible_086_bsb_64kb.mp3",
+  "title": "086 - Zechariah 1 - 14",
+  "size": 23066398,
+  "parts": [
+   [
+    "zechariah",
+    1,
+    14
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "087",
+  "file": "bible_087_bsb_64kb.mp3",
+  "title": "087 - Malachi 1 - 4",
+  "size": 7043804,
+  "parts": [
+   [
+    "malachi",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "088",
+  "file": "bible_088_bsb_64kb.mp3",
+  "title": "088 - Matthew 1 - 12",
+  "size": 33915752,
+  "parts": [
+   [
+    "matthew",
+    1,
+    12
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "089",
+  "file": "bible_089_bsb_64kb.mp3",
+  "title": "089 - Matthew 13 - 22",
+  "size": 30660151,
+  "parts": [
+   [
+    "matthew",
+    13,
+    22
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "090",
+  "file": "bible_090_bsb_64kb.mp3",
+  "title": "090 - Matthew 23 - 28",
+  "size": 23245881,
+  "parts": [
+   [
+    "matthew",
+    23,
+    28
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "091",
+  "file": "bible_091_bsb_64kb.mp3",
+  "title": "091 - Mark 1 - 9",
+  "size": 29496221,
+  "parts": [
+   [
+    "mark",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "092",
+  "file": "bible_092_bsb_64kb.mp3",
+  "title": "092 - Mark 10 - 16",
+  "size": 24357296,
+  "parts": [
+   [
+    "mark",
+    10,
+    16
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "093",
+  "file": "bible_093_bsb_64kb.mp3",
+  "title": "093 - Luke 1 - 8",
+  "size": 32874616,
+  "parts": [
+   [
+    "luke",
+    1,
+    8
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "094",
+  "file": "bible_094_bsb_64kb.mp3",
+  "title": "094 - Luke 9 - 16",
+  "size": 30410585,
+  "parts": [
+   [
+    "luke",
+    9,
+    16
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "095",
+  "file": "bible_095_bsb_64kb.mp3",
+  "title": "095 - Luke 17 - 24",
+  "size": 29220094,
+  "parts": [
+   [
+    "luke",
+    17,
+    24
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "096",
+  "file": "bible_096_bsb_64kb.mp3",
+  "title": "096 - John 1 - 9",
+  "size": 33500927,
+  "parts": [
+   [
+    "john",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "097",
+  "file": "bible_097_bsb_64kb.mp3",
+  "title": "097 - John 10 - 18",
+  "size": 28922419,
+  "parts": [
+   [
+    "john",
+    10,
+    18
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "098",
+  "file": "bible_098_bsb_64kb.mp3",
+  "title": "098 - John 19 - 21",
+  "size": 9607828,
+  "parts": [
+   [
+    "john",
+    19,
+    21
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "099",
+  "file": "bible_099_bsb_64kb.mp3",
+  "title": "099 - Acts 1 - 09",
+  "size": 30115210,
+  "parts": [
+   [
+    "acts",
+    1,
+    9
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "100",
+  "file": "bible_100_bsb_64kb.mp3",
+  "title": "100 - Acts 10 - 18",
+  "size": 28511155,
+  "parts": [
+   [
+    "acts",
+    10,
+    18
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "101",
+  "file": "bible_101_bsb_64kb.mp3",
+  "title": "101 - Acts 19 - 28",
+  "size": 32062968,
+  "parts": [
+   [
+    "acts",
+    19,
+    28
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "102",
+  "file": "bible_102_bsb_64kb.mp3",
+  "title": "102 - Romans 1 - 10",
+  "size": 25703218,
+  "parts": [
+   [
+    "romans",
+    1,
+    10
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "103",
+  "file": "bible_103_bsb_64kb.mp3",
+  "title": "103 - Romans 11 - 16",
+  "size": 13752067,
+  "parts": [
+   [
+    "romans",
+    11,
+    16
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "104",
+  "file": "bible_104_bsb_64kb.mp3",
+  "title": "104 - 1 Corinthians 1 - 11",
+  "size": 23856926,
+  "parts": [
+   [
+    "1-corinthians",
+    1,
+    11
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "105",
+  "file": "bible_105_bsb_64kb.mp3",
+  "title": "105 - 1 Corinthians 12 - 16",
+  "size": 13279098,
+  "parts": [
+   [
+    "1-corinthians",
+    12,
+    16
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "106",
+  "file": "bible_106_bsb_64kb.mp3",
+  "title": "106 - 2 Corinthians 1 - 13",
+  "size": 24089545,
+  "parts": [
+   [
+    "2-corinthians",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "107",
+  "file": "bible_107_bsb_64kb.mp3",
+  "title": "107 - Galatians 1 - 6",
+  "size": 12744615,
+  "parts": [
+   [
+    "galatians",
+    1,
+    6
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "108",
+  "file": "bible_108_bsb_64kb.mp3",
+  "title": "108 - Ephesians 1 - 6",
+  "size": 12194450,
+  "parts": [
+   [
+    "ephesians",
+    1,
+    6
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "109",
+  "file": "bible_109_bsb_64kb.mp3",
+  "title": "109 - Philippians 1 - 4",
+  "size": 8771290,
+  "parts": [
+   [
+    "philippians",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "110",
+  "file": "bible_110_bsb_64kb.mp3",
+  "title": "110 - Colossians 1 - 4",
+  "size": 8085150,
+  "parts": [
+   [
+    "colossians",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "111",
+  "file": "bible_111_bsb_64kb.mp3",
+  "title": "111 - 1 Thessalonians 1 - 5",
+  "size": 7506747,
+  "parts": [
+   [
+    "1-thessalonians",
+    1,
+    5
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "112",
+  "file": "bible_112_bsb_64kb.mp3",
+  "title": "112 - 2 Thessalonians 1 - 3",
+  "size": 4294867,
+  "parts": [
+   [
+    "2-thessalonians",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "113",
+  "file": "bible_113_bsb_64kb.mp3",
+  "title": "113 - 1 Timothy 1 - 6",
+  "size": 10077043,
+  "parts": [
+   [
+    "1-timothy",
+    1,
+    6
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "114",
+  "file": "bible_114_bsb_64kb.mp3",
+  "title": "114 - 2 Timothy 1 - 4",
+  "size": 7077487,
+  "parts": [
+   [
+    "2-timothy",
+    1,
+    4
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "115",
+  "file": "bible_115_bsb_64kb.mp3",
+  "title": "115 - Titus 1 - 3",
+  "size": 4161813,
+  "parts": [
+   [
+    "titus",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "116",
+  "file": "bible_116_bsb_64kb.mp3",
+  "title": "116 - Philemon 1",
+  "size": 1845885,
+  "parts": [
+   [
+    "philemon",
+    1,
+    1
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "117",
+  "file": "bible_117_bsb_64kb.mp3",
+  "title": "117 - Hebrews 1 - 13",
+  "size": 27607253,
+  "parts": [
+   [
+    "hebrews",
+    1,
+    13
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "118",
+  "file": "bible_118_bsb_64kb.mp3",
+  "title": "118 - James 1 - 5",
+  "size": 9199911,
+  "parts": [
+   [
+    "james",
+    1,
+    5
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "119",
+  "file": "bible_119_bsb_64kb.mp3",
+  "title": "119 - 1 Peter 1 - 5",
+  "size": 9602183,
+  "parts": [
+   [
+    "1-peter",
+    1,
+    5
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "120",
+  "file": "bible_120_bsb_64kb.mp3",
+  "title": "120 - 2 Peter 1 - 3",
+  "size": 6318548,
+  "parts": [
+   [
+    "2-peter",
+    1,
+    3
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "121",
+  "file": "bible_121_bsb_64kb.mp3",
+  "title": "121 - 1 John 1 - 5, 2 John 1, 3 John 1",
+  "size": 12253667,
+  "parts": [
+   [
+    "1-john",
+    1,
+    5
+   ],
+   [
+    "2-john",
+    1,
+    1
+   ],
+   [
+    "3-john",
+    1,
+    1
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "122",
+  "file": "bible_122_bsb_64kb.mp3",
+  "title": "122 - Jude 1",
+  "size": 2781790,
+  "parts": [
+   [
+    "jude",
+    1,
+    1
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "123",
+  "file": "bible_123_bsb_64kb.mp3",
+  "title": "123 - Revelation 1 - 14",
+  "size": 27310417,
+  "parts": [
+   [
+    "revelation",
+    1,
+    14
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "n": "124",
+  "file": "bible_124_bsb_64kb.mp3",
+  "title": "124 - Revelation 15 - 22",
+  "size": 17004326,
+  "parts": [
+   [
+    "revelation",
+    15,
+    22
+   ]
+  ],
+  "ok": true
+ }
+]
