@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.27.0
+Stable tag: 1.28.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.28.0 =
+* Offline reading: the reader keeps itself and the whole Bible text on the device, so it opens and reads with no internet. Commentary, devotionals and books you've opened are kept too. Notes made offline stay on the device and sync when you're back online. Settings shows when it's ready.
 
 = 1.27.0 =
 * Books follow you: when you're signed in, a copy of each book you open (ePub, PDF text, Gutenberg import) is saved to your account, so it opens on your other devices too. Books opened before signing in are copied up when you sign in. Removing a book removes its copy. A PDF's original page images stay on the device you opened it on.

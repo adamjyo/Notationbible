@@ -1290,6 +1290,34 @@ function where(a) {
   if (p[0] === 'lx') return `Lexicon ${p[1]}`;
   return a;
 }
+/* ---------- offline reading ----------
+   On the plugin's site a service worker (sw.js, served from the site's root) keeps the app and the
+   whole BSB text on the device, and everything else once it has been read, so the reader opens and
+   reads with no connection. Notes made offline are kept here and sync when the connection is back. */
+const OFF = { on: false, books: 0, of: 66 };
+const offlineText = () => OFF.books >= OFF.of ? 'Ready. The app and the whole Bible text are saved on this device, so it opens and reads with no internet. Commentary, devotionals and books you have opened are kept too.'
+  : `Saving the Bible text on this device for reading with no internet: ${OFF.books} of ${OFF.of} books…`;
+(function offline() {
+  const C = window.NB_CONFIG || {};
+  if (!C.sw || !('serviceWorker' in navigator)) return;
+  OFF.on = true;
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type !== 'nb-status') return;
+    OFF.books = e.data.books; OFF.of = e.data.of;
+    const el = document.getElementById('offst'); if (el) el.textContent = offlineText();
+  });
+  const go = async () => {
+    try {
+      await navigator.serviceWorker.register(C.sw, { scope: C.swScope || './' });
+      const reg = await navigator.serviceWorker.ready;
+      reg.active?.postMessage({ type: 'nb-status' });
+      setTimeout(() => reg.active?.postMessage({ type: 'nb-save-bible' }), 4000); // after the first chapter has loaded
+    } catch (err) { OFF.on = false; }
+  };
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  addEventListener('offline', () => toast("You're offline. Reading still works; your notes are kept here and sync when you're back online."));
+})();
+
 /* ---------- export: a readable study journal, and a backup to restore ---------- */
 const ymd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function download(name, text, type) {
@@ -2206,12 +2234,14 @@ function openSettings() {
     <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
     <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
+    ${OFF.on ? `<div><label>Offline reading</label><p class="hint" id="offst" style="margin:0">${offlineText()}</p></div>` : ''}
     <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
   </div>
     ${creditsHTML()}`);
   $('#sz').oninput = e => { S.set.size = +e.target.value; $('#szo').textContent = S.set.size + 'px'; reader.style.setProperty('--size', S.set.size + 'px'); save(); };
   $('#voice').onchange = e => { S.set.voice = e.target.value; speech.recBad = false; save(); };
   $('#bver').onchange = e => setVersion(e.target.value, true);
+  if (OFF.on) navigator.serviceWorker.controller?.postMessage({ type: 'nb-status' });
 }
 // the top bar's version dropdown: full names, abbreviations on a phone
 const phoneMQ = matchMedia('(max-width: 600px)');

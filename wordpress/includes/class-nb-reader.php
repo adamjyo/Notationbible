@@ -20,6 +20,7 @@ class NB_Reader {
 		add_action( 'init', array( __CLASS__, 'add_rewrite' ) );
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_serve' ), 0 );
+		add_action( 'init', array( __CLASS__, 'maybe_serve_worker' ), 1 );
 		add_shortcode( 'notation_bible', array( __CLASS__, 'shortcode' ) );
 		add_action( 'init', array( __CLASS__, 'decide_home' ), 5 );
 	}
@@ -156,6 +157,38 @@ class NB_Reader {
 		exit;
 	}
 
+	/** Offline reading: the service worker, served from the site's root so it can look after the reader page. */
+	public static function worker_url() {
+		return add_query_arg(
+			array(
+				'nb_sw' => '1',
+				'v'     => rawurlencode( NB_VERSION ),
+				'base'  => rawurlencode( NB_URL . 'app/' ),
+				'page'  => rawurlencode( self::page_url() ),
+			),
+			home_url( '/' )
+		);
+	}
+
+	public static function maybe_serve_worker() {
+		if ( empty( $_GET['nb_sw'] ) || is_admin() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$js = file_get_contents( NB_DIR . 'app/sw.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		if ( false === $js ) {
+			status_header( 404 );
+			exit;
+		}
+		$scope = wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+		status_header( 200 );
+		header( 'Content-Type: application/javascript; charset=utf-8' );
+		header( 'Service-Worker-Allowed: ' . ( $scope ? $scope : '/' ) );
+		header( 'Cache-Control: no-cache, max-age=0' );
+		header( 'X-Content-Type-Options: nosniff' );
+		echo $js; // phpcs:ignore WordPress.Security.EscapeOutput -- the plugin's own script file.
+		exit;
+	}
+
 	/** The app's index.html with asset URLs pointed at the plugin folder. */
 	public static function page_html() {
 		$html = file_get_contents( NB_DIR . 'app/index.html' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -172,6 +205,8 @@ class NB_Reader {
 			'signups'  => NB_Accounts::signups_open(),
 			'packs'    => NB_Packs::for_reader(),
 			'gutenberg' => NB_Gutenberg::base_url(),
+			'sw'        => self::worker_url(),
+			'swScope'   => ( wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ? wp_parse_url( home_url( '/' ), PHP_URL_PATH ) : '/' ),
 		);
 
 		$html = str_replace( 'href="styles.css"', 'href="' . esc_url( $base . 'styles.css?ver=' . $ver ) . '"', $html );
