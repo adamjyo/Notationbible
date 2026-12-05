@@ -348,8 +348,17 @@ function annCls(a) {
   document.head.appendChild(st);
 })();
 function anchorText(el) { return textNodes(el).map(n => n.data).join(''); }
+// where a note box goes after a passage: after the paragraph its words end in, when the passage has paragraphs
+function noteSpot(el, off) {
+  let pos = 0, node = null;
+  for (const n of textNodes(el)) { if (pos + n.data.length >= off) { node = n; break; } pos += n.data.length; }
+  const blk = node?.parentElement.closest('p, li, blockquote');
+  return blk && el.contains(blk) && blk !== el ? blk : el;
+}
 function applyMarks() {
   $$('.sticky, .nbr').forEach(x => { const p = x.parentNode; x.remove(); p?.normalize(); });
+  $$('.ib.mynote.xnote:not(.editing)').forEach(x => x.remove());
+  const xboxes = [];
   $$('mark[data-aid]').forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
   const byA = {}, lastOfGroup = {}, firstOfGroup = {}, span = {};
   for (const a of S.ann) {
@@ -373,15 +382,17 @@ function applyMarks() {
           if (a.p) $$(`mark[data-aid="${a.id}"]`, el).forEach(m => m.style.setProperty('--hp', a.p));
         }
       }
-      // notes on verses and book paragraphs show as boxes in the text (with their own pencil), so no icon there;
-      // a note elsewhere (on commentary, a study…) keeps its icon so it can be found and opened
-      if (kindOf(a) === 'note' && noteShown(a.g) && lastOfGroup[a.g] === a.id && !verseAnchor(el.dataset.anchor) && !el.dataset.anchor.startsWith('bk:')) {
-        const st = document.createElement('span');
-        st.className = 'sticky'; st.dataset.skip = ''; st.dataset.note = a.g; st.style.setProperty('--nc', `var(--sw-${noteColor({ g: a.g, hg: a.hg, c: a.c })})`); st.setAttribute('role', 'button'); st.tabIndex = 0;
-        st.title = 'Note: ' + (a.n || '').slice(0, 80); st.setAttribute('aria-label', st.title);
-        insertAt(el, here ? a.e : plainLen(el), st);
-      }
+      // notes on verses and book paragraphs are drawn with the text; a note anywhere else (commentary,
+      // a devotional, a study, a footnote) gets the same box right after the passage it was written on
+      if (kindOf(a) === 'note' && noteShown(a.g) && lastOfGroup[a.g] === a.id && !verseAnchor(el.dataset.anchor) && !el.dataset.anchor.startsWith('bk:') && !el.closest('.ib.mynote')) xboxes.push([el, a]);
     }
+  }
+  for (const [el, a] of xboxes.reverse()) {
+    if ($(`.ib.mynote [data-anchor="nt:${CSS.escape(a.g)}"], .ib.mynote.editing[data-g="${CSS.escape(a.g)}"]`)) continue;
+    const g = groups().find(x => x.g === a.g); if (!g) continue;
+    const box = document.createElement('div'); box.className = 'ib mynote xnote'; box.dataset.g = a.g; box.dataset.skip = ''; box.style.setProperty('--nc', `var(--sw-${noteColor(g)})`);
+    box.innerHTML = `<div data-anchor="nt:${esc(a.g)}">${noteBody(g)}</div>`;
+    noteSpot(el, a.e).after(box);
   }
   document.body.classList.toggle('nomarkup', !S.set.markup);
   drawInk();
@@ -1214,7 +1225,9 @@ function openSaved(filter = 'all') {
   const gs = groups().filter(g => filter === 'all' || (filter === 'notes' ? g.k === 'note' : g.k !== 'note')).sort((a, b) => b.t - a.t);
   const sw = g => { const k = kindOf(g.items[0]); return k === 'note' ? 'Note' : k === 'pen' ? 'Pen' : k === 'u' ? 'Underline' : k === 'b' ? 'Bold' : 'Highlight'; };
   openSheet('Highlights & notes', `<div class="seg" role="group">${['all', 'highlights', 'notes'].map(f => `<button data-saved="${f}" aria-pressed="${f === filter}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div>
-  ${gs.length ? `<ul class="list" style="margin-top:12px">${gs.map(g => { const a = g.items[0].a; return `<li><button data-open="${esc(a)}" data-g="${g.g}"><b>${esc(where(a))} · ${sw(g)}</b><span><mark class="${annCls(g.items[0])} hs he">${esc(g.q || '')}</mark></span>${g.n ? `<span class="meta">${esc(g.n)}</span>` : ''}</button></li>`; }).join('')}</ul>` : '<p class="empty"><b>Nothing saved yet</b>Select words in a verse, note, commentary or study to mark them up.</p>'}`);
+  ${gs.length ? `<ul class="list" style="margin-top:12px">${gs.map(g => { const a = g.items[0].a; return `<li><button data-open="${esc(a)}" data-g="${g.g}"><b>${esc(where(a))} · ${sw(g)}</b><span><mark class="${annCls(g.items[0])} hs he">${esc(g.q || '')}</mark></span>${g.n ? `<span class="meta">${esc(g.n)}</span>` : ''}</button></li>`; }).join('')}</ul>` : '<p class="empty"><b>Nothing saved yet</b>Select words in a verse, note, commentary or study to mark them up.</p>'}
+  <h3>Keep a copy</h3><p class="hint">A journal is a page of your highlights and notes in Bible order, to read or print. A backup holds everything you've marked, to bring back on this or another device.</p>
+  <div class="row exportrow"><button class="btn primary" data-journal${gs.length ? '' : ' disabled'}>Save journal</button><button class="btn" data-backup>Back up</button><label class="btn">Restore a backup<input type="file" accept=".json,application/json" data-restore hidden></label></div>`);
 }
 function where(a) {
   if (/^[\w-]+\.\d+\.\d+$/.test(a)) return anchorLabel(a);
@@ -1224,8 +1237,91 @@ function where(a) {
   if (p[0] === 'st') return `Study: ${studyIdx.find(s => s.id === p[1])?.title || p[1]}`;
   if (p[0] === 'fn') return `Footnote, ${anchorLabel(p[1])}`;
   if (p[0] === 'nt') return 'In a note';
+  if (p[0] === 'dv') { const d = DEVOS().find(x => x.id === p[1]); return `${d?.short || d?.name || 'Devotional'}, ${dayName(p[2])}${p[3] && (d?.slots || ['m', 'e']).length > 1 ? ' ' + (SLOT[p[3]] || '').toLowerCase() : ''}`; }
   if (p[0] === 'lx') return `Lexicon ${p[1]}`;
   return a;
+}
+/* ---------- export: a readable study journal, and a backup to restore ---------- */
+const ymd = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+// Bible order for verse anchors, then books, then everything else (commentary, studies, notes in notes)
+const BIDX = Object.fromEntries(BOOKS.map((b, i) => [b.id, i]));
+function annOrder(a, s) {
+  const v = /^([\w-]+)\.(\d+)\.(\d+)$/.exec(a);
+  if (v) return [0, BIDX[v[1]] ?? 99, +v[2], +v[3], s || 0, ''];
+  const p = a.split(':');
+  if (p[0] === 'cm') return [0, BIDX[p[2]] ?? 99, +p[3], parseInt(p[4]) || 0, 1e6 + (s || 0), ''];
+  if (p[0] === 'fn') { const f = p[1].split('.'); return [0, BIDX[f[0]] ?? 99, +f[1], +f[2], 2e6, '']; }
+  if (p[0] === 'bk') return [1, 0, +p[2] || 0, +p[3] || 0, s || 0, p[1]];
+  return [2, 0, 0, 0, s || 0, a];
+}
+const cmpOrder = (x, y) => { for (let i = 0; i < 6; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; };
+function journalEntries() {
+  return groups().map(g => { const a = g.items[0]; return { g, a: a.a, key: annOrder(a.a, Math.min(...g.items.map(x => x.s || 0))) }; }).sort((x, y) => cmpOrder(x.key, y.key));
+}
+function journalHTML() {
+  const RGB = { black: '220,220,220', red: '240,120,120', inkblue: '120,150,235', yellow: '255,226,110', green: '140,226,176', blue: '150,206,242', pink: '246,172,200', orange: '246,182,160', purple: '208,178,236' };
+  const KIND = { note: 'Note', pen: 'Pen', u: 'Underline', b: 'Bold', hl: 'Highlight' };
+  const site = /^https?:/.test(location.href) ? location.href.split('#')[0] : '';
+  const ents = journalEntries(), trees = Object.entries(S.trees || {}).filter(([, x]) => x.strokes?.length || x.boxes?.length);
+  let h = '', sect = '';
+  for (const { g, a, key } of ents) {
+    const v = /^([\w-]+)\.\d+\.\d+$/.exec(a) || /^cm:[^:]+:([\w-]+):/.exec(a) || /^fn:([\w-]+)\./.exec(a);
+    const head = key[0] === 0 && v ? BY[v[1]]?.name || 'Bible' : key[0] === 1 ? where(a).split(',')[0] : 'Other places';
+    if (head !== sect) { h += `<h2>${esc(head)}</h2>`; sect = head; }
+    const it = g.items[0], k = kindOf(it), c = colorOf(it), when = it.t ? new Date(it.t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+    const hrefable = site && (/^[\w-]+\.\d+\.\d+$/.test(a) || a.startsWith('cm:') || a.startsWith('bk:'));
+    const link = hrefable ? (a.startsWith('bk:') ? site + bookHash(...a.split(':').slice(1, 3)) : site + hashOf(...(a.startsWith('cm:') ? a.split(':').slice(2, 5) : a.split('.')))) : '';
+    const place = esc(where(a));
+    h += `<article><p class="where">${link ? `<a href="${esc(link)}">${place}</a>` : place} <span>· ${KIND[k] || 'Highlight'}${when ? ' · ' + esc(when) : ''}</span></p>`
+      + (g.q ? `<blockquote style="--c:${RGB[c] || RGB.yellow}"><span class="${k === 'u' ? 'u' : k === 'b' ? 'b' : k === 'pen' ? 'pen' : 'hl'}">${esc(g.q)}</span></blockquote>` : '')
+      + (g.n ? `<div class="note" style="--c:${RGB[c] || RGB.yellow}">${rich(g.n)}</div>` : '') + '</article>';
+  }
+  if (trees.length) h += `<h2>NoteTrees</h2><ul class="trees">${trees.map(([k]) => `<li>${esc(treeLabel(k))}</li>`).join('')}</ul><p class="small">NoteTrees are drawings; open them in Notation Bible to see them.</p>`;
+  const nNotes = ents.filter(e => e.g.n).length, nMarks = ents.length - nNotes;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My study journal · ${ymd()}</title><style>
+body{margin:0;background:#fff;color:#1b1b1b;font:19px/1.6 Georgia,"Iowan Old Style","Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:40px 24px 80px}
+h1{font:600 34px/1.2 -apple-system,system-ui,"Segoe UI",sans-serif;margin:0 0 6px}
+.sub{font:16px/1.4 -apple-system,system-ui,sans-serif;color:#555;margin:0 0 28px}
+h2{font:600 24px/1.3 -apple-system,system-ui,sans-serif;margin:40px 0 12px;padding-bottom:6px;border-bottom:2px solid #2f6fdf;break-after:avoid}
+article{margin:0 0 22px;break-inside:avoid}
+.where{font:600 16px/1.4 -apple-system,system-ui,sans-serif;margin:0 0 4px}.where span{font-weight:400;color:#666}
+.where a{color:#1f5fcf;text-decoration:none}
+blockquote{margin:0 0 6px}
+.hl{background:rgba(var(--c),.75);padding:1px 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.u{text-decoration:underline 2px}.b{font-weight:700}.pen{color:rgb(var(--c))}
+.note{border-left:5px solid rgb(var(--c));background:rgba(var(--c),.18);padding:8px 12px;border-radius:4px;font:17px/1.5 -apple-system,system-ui,sans-serif}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.trees{padding-left:22px}.small{font-size:15px;color:#666}
+@media print{body{font-size:12pt}main{padding:0;max-width:none}.where a{color:inherit}}
+</style></head><body><main><h1>My study journal</h1><p class="sub">Notation Bible · saved ${esc(new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))} · ${nNotes} note${nNotes === 1 ? '' : 's'}, ${nMarks} highlight${nMarks === 1 ? '' : 's'} and marks</p>${h || '<p>Nothing saved yet.</p>'}</main></body></html>`;
+}
+function saveJournal() { download(`Notation Bible journal ${ymd()}.html`, journalHTML(), 'text/html'); toast('Journal saved. Open it to read or print.'); }
+// a backup is the reader's own marks and settings; downloaded books and packs come back from the Store
+function backupData() { return { app: 'notationbible', kind: 'backup', v: 1, saved: new Date().toISOString(), version: window.NB_VERSION || '', data: { ann: S.ann, trees: S.trees || {}, set: S.set, plan: S.plan || null, lastOn: S.lastOn || {} } }; }
+function saveBackup() { download(`Notation Bible backup ${ymd()}.json`, JSON.stringify(backupData()), 'application/json'); toast('Backup saved. Keep the file somewhere safe.'); }
+// Restoring adds what the backup has that this device doesn't; nothing here is overwritten or lost.
+function mergeBackup(o) {
+  const d = o && o.app === 'notationbible' && o.data;
+  if (!d || !Array.isArray(d.ann)) throw new Error("that file isn't a Notation Bible backup");
+  const ids = new Set(S.ann.map(a => a.id)), add = d.ann.filter(a => a && a.id && a.g && typeof a.a === 'string' && !ids.has(a.id));
+  const trees = Object.entries(d.trees || {}).filter(([k, x]) => x && Array.isArray(x.strokes) && !(k in (S.trees || {})));
+  return { add, trees, plan: !S.plan && d.plan && d.plan.id ? d.plan : null };
+}
+async function restoreBackup(f) {
+  if (!f) return;
+  let m; try { m = mergeBackup(JSON.parse(await f.text())); } catch (err) { return toast(`Couldn't restore: ${err.message || 'the file couldn\'t be read'}`); }
+  const n = new Set(m.add.map(a => a.g)).size;
+  if (!n && !m.trees.length && !m.plan) return toast('Everything in that backup is already here.');
+  const before = { ann: S.ann, trees: { ...S.trees }, plan: S.plan };
+  S.ann = [...S.ann, ...m.add]; S.trees = S.trees || {}; for (const [k, x] of m.trees) S.trees[k] = x; if (m.plan) S.plan = m.plan;
+  save(); render(); if (!sheet.hidden && $('#sheettitle').textContent === 'Highlights & notes') openSaved();
+  const parts = [n && `${n} highlight${n === 1 ? '' : 's'} and notes`, m.trees.length && `${m.trees.length} NoteTree${m.trees.length === 1 ? '' : 's'}`, m.plan && 'your reading plan'].filter(Boolean);
+  toast(`Restored ${parts.join(', ')}`, 'Undo', () => { S.ann = before.ann; S.trees = before.trees; S.plan = before.plan; save(); render(); toast('Restore undone'); });
 }
 function openAnchor(a) {
   if (/^[\w-]+\.\d+\.\d+$/.test(a)) { closeSheet(); go(...a.split('.')); return; }
@@ -1236,6 +1332,7 @@ function openAnchor(a) {
   if (p[0] === 'fn') { closeSheet(); return go(...p[1].split('.')); }
   if (p[0] === 'lx') return lexPanel(p[1]);
   if (p[0] === 'nt') return noteEditor({ g: p[1] });
+  if (p[0] === 'dv') return openDevotional(p[1], p[2], p[3]);
 }
 
 /* ---------- marking up: shared by the selection bar and the bottom toolbar ---------- */
@@ -1736,55 +1833,73 @@ let inkResizeT; addEventListener('resize', () => { clearTimeout(inkResizeT); ink
 document.fonts?.ready.then(() => drawInk());
 
 /* ---------- notes (with dictation) ---------- */
-// After something is highlighted, a small note card pops up under it. Writing in it adds a note
-// in the highlight's colour, tied to the same words; the X closes it and keeps just the highlight.
+// After something is highlighted, a note box opens in the text under it, in the highlight's colour.
+// Writing in it adds a note tied to the same words; Close (or leaving it empty) keeps just the highlight.
 let notePop = null;
 function closeNotePop() { if (notePop) { stopDictation(); notePop.remove(); notePop = null; } }
 function offerNote(g) {
   closeNotePop();
   const items = S.ann.filter(a => a.g === g); if (!items.length) return;
-  const marks = items.map(a => document.querySelector(`mark[data-aid="${a.id}"]`)).filter(Boolean); if (!marks.length) return;
-  const c = items[0].c, r = marks[marks.length - 1].getBoundingClientRect();
-  const el = document.createElement('div');
-  el.className = 'notepop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Add a note to this highlight');
-  el.style.setProperty('--nc', `var(--sw-${c})`);
-  el.innerHTML = `<button class="npx" aria-label="Close, keep just the highlight" title="Close">${ICON.x}</button>
-    <textarea rows="2" placeholder="Add a note…" aria-label="Note"></textarea>
-    <div class="row"><button class="btn rec" data-mic>${ICON.mic}<span>Dictate</span></button><span class="hint" data-state style="margin:0"></span><button class="btn primary" data-save>Save note</button></div>`;
-  document.body.appendChild(el); notePop = el;
-  const w = el.offsetWidth, h = el.offsetHeight, below = r.bottom + 10 + h < innerHeight - 90;
-  el.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8)) + scrollX) + 'px';
-  el.style.top = Math.round((below ? r.bottom + 10 : r.top - h - 10) + scrollY) + 'px';
-  const ta = el.querySelector('textarea');
-  el.querySelector('.npx').onclick = closeNotePop;
-  el.querySelector('[data-mic]').onclick = e => dictate(txt => { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; }, e.currentTarget, el.querySelector('[data-state]'));
-  el.querySelector('[data-save]').onclick = () => {
-    const n = ta.value.trim(); if (!n) return ta.focus();
-    const ng = uid();
-    for (const a of items) S.ann.push({ id: uid(), g: ng, a: a.a, s: a.s, e: a.e, k: 'note', n, c, q: a.q, hg: g, tr: a.tr || ver().id, t: Date.now() });
-    closeNotePop(); save(); render(); toast('Note saved');
-  };
-  ta.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotePop(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) el.querySelector('[data-save]').click(); });
+  return newNoteBox({ targets: Object.assign(items.map(a => ({ a: a.a, s: a.s, e: a.e, tr: a.tr, q: a.q })), { q: items[0].q }), hg: g, c: items[0].c });
 }
 
 /* Notes are written and edited in place, in the text where they sit: no panel. */
+const anchorEl = a => document.querySelector(`[data-anchor="${CSS.escape(a)}"]`);
+const inSheet = el => !!el && sheet.contains(el);
 async function noteEditor({ targets: t, g, verse, listen }) {
   if (document.body.classList.contains('nt-open')) return noteSheet({ targets: t, g, verse, listen }); // inside a NoteTree there is no page to write on
-  if (!sheet.hidden) closeSheet();
-  if (g) return editNoteInline(g, { listen });
   if (verse && chap?.verses) { const id = `${chap.b}.${chap.c}.${verse}`; t = [{ a: id, s: 0, e: plain(chap.verses[verse - 1]).length }]; t.q = plain(chap.verses[verse - 1]); }
+  // a note on something in the open panel (commentary, a devotional, a study) is written there; otherwise the panel closes
+  const where0 = g ? $(`.ib.mynote [data-anchor="nt:${CSS.escape(g)}"]`) : t?.length ? anchorEl(t[t.length - 1].a) : null;
+  if (!sheet.hidden && !inSheet(where0)) closeSheet();
+  if (g) return editNoteInline(g, { listen });
   if (!t?.length) return;
-  const gg = uid(), nc = HILITES.includes(S.set.toolColor.hl) ? S.set.toolColor.hl : 'yellow';
-  for (const x of t) S.ann.push({ id: uid(), g: gg, a: x.a, s: x.s, e: x.e, k: 'note', n: '', c: nc, q: t.q, t: Date.now() });
-  (S.set.noteOv ||= {})[gg] = 1;
-  await render();
-  if (!(await editNoteInline(gg, { isNew: true, listen }))) { S.ann = S.ann.filter(a => a.g !== gg); delete S.set.noteOv[gg]; noteSheet({ targets: t, listen }); }
+  if (!newNoteBox({ targets: t, focus: true, listen })) noteSheet({ targets: t, listen });
+}
+// A new note is a box in the text, in the place and look it will have once saved. Nothing is kept
+// until words are written in it; an empty box goes away when you click elsewhere or press Escape.
+function newNoteBox({ targets: t, hg, c, focus, listen }) {
+  if (noteEdit) noteEdit.commit();
+  const last = t[t.length - 1], el = anchorEl(last.a); if (!el) return false;
+  const nc = c && HILITES.includes(c) ? c : HILITES.includes(S.set.toolColor.hl) ? S.set.toolColor.hl : 'yellow';
+  const host = document.createElement('div');
+  host.className = 'ib mynote xnote editing isnew'; host.dataset.skip = ''; host.style.setProperty('--nc', `var(--sw-${nc})`);
+  host.innerHTML = `<div><textarea class="ntin" rows="2" aria-label="New note" placeholder="Add a note… **bold**, *italic*, and references like John 3:16 become links."></textarea>
+    <div class="ntrow"><button type="button" class="btn rec" data-ntmic>${ICON.mic}<span>Dictate</span></button><span class="hint" data-ntstate></span><button type="button" class="btn" data-ntx aria-label="Close without a note">Close</button><button type="button" class="btn primary" data-ntsave>Save</button></div></div>`;
+  const vb = verseAnchor(last.a) && el.closest('.vb');
+  if (vb) vb.append(host); else if (last.a.startsWith('bk:')) (el.closest('p, li, blockquote, h2, h3, h4') || el).after(host); else noteSpot(el, last.e).after(host);
+  const ta = $('textarea', host), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 420) + 'px'; };
+  ta.addEventListener('input', grow);
+  let closed = false;
+  const finish = keep => {
+    if (closed) return; closed = true; if (noteEdit?.host === host) noteEdit = null; stopDictation();
+    const n = ta.value.trim();
+    host.remove();
+    if (!keep || !n) return;
+    const gg = uid();
+    for (const x of t) S.ann.push({ id: uid(), g: gg, a: x.a, s: x.s, e: x.e, k: 'note', n, c: nc, q: t.q || x.q, ...(hg ? { hg } : {}), ...(x.tr || verseAnchor(x.a) ? { tr: x.tr || ver().id } : {}), t: Date.now() });
+    (S.set.noteOv ||= {})[gg] = 1;
+    save(); render(); toast('Note saved'); nudgeSignIn();
+  };
+  noteEdit = { host, commit: () => finish(true) };
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(true); }
+  });
+  host.addEventListener('focusout', () => setTimeout(() => { if (!closed && !host.contains(document.activeElement)) finish(true); }, 0));
+  for (const b of $$('button', host)) b.addEventListener('mousedown', e => e.preventDefault());
+  $('[data-ntx]', host).onclick = () => finish(false);
+  $('[data-ntsave]', host).onclick = () => { if (!ta.value.trim()) return ta.focus(); finish(true); };
+  $('[data-ntmic]', host).onclick = e => dictate(txt => { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + txt; grow(); }, e.currentTarget, $('[data-ntstate]', host));
+  if (focus) { ta.focus(); host.scrollIntoView({ block: 'nearest' }); }
+  if (listen) $('[data-ntmic]', host).click();
+  return true;
 }
 let noteEdit = null;
 async function editNoteInline(g, { isNew, listen } = {}) {
   if (noteEdit) noteEdit.commit();
   const grp = groups().find(x => x.g === g); if (!grp) return false;
-  const find = () => $(`.ib.mynote [data-anchor="nt:${g}"]`, reader);
+  const find = () => $(`.ib.mynote [data-anchor="nt:${CSS.escape(g)}"]`);
   let box = find();
   if (!box) { if (!isNew) { await setNotesShown([g], true); box = find(); } }
   if (!box) { if (!isNew) noteSheet({ g, listen }); return false; } // a note on commentary or a study has no box in the text
@@ -2496,6 +2611,8 @@ document.addEventListener('click', async e => {
   if (q('#setbtn')) return openSettings();
   if (q('#home')) { e.preventDefault(); return cur.bk ? goBook(cur.bk, cur.c) : go(cur.b, cur.c); }
   if (q('[data-saved]')) return openSaved(q('[data-saved]').dataset.saved);
+  if (q('[data-journal]')) return saveJournal();
+  if (q('[data-backup]')) return saveBackup();
   if (q('[data-tree]')) { e.preventDefault(); return openTree(q('[data-tree]').dataset.tree); }
   if (q('[data-topic]')) { const v = sheet.hidden ? null : $('#sheettitle').textContent; return openTopic(q('[data-topic]').dataset.topic, v && /:\d+$/.test(v) ? () => versePanel(+v.split(':').pop()) : null); }
   if (q('[data-plan]')) { S.plan = { id: q('[data-plan]').dataset.plan, start: today().toISOString().slice(0, 10), done: [] }; save(); return openPlans(); }
@@ -2509,7 +2626,7 @@ document.addEventListener('click', async e => {
   if (tool === 'pen' && q('#reader') && !q('.mynote .npen')) return; // drawing: taps on the page don't open panels
   if (tool && q('[data-anchor]') && getSelection().isCollapsed && !q('a, button, [role=button], .vn')) return toolTap(e, t);
   // a note box: click its words to write in it. Clicking the highlighted words it hangs on shows or hides it.
-  if (!tool && q('#reader .ib.mynote') && getSelection().isCollapsed && !q('a, button, [role=button]')) { const g = $('[data-anchor^="nt:"]', q('.ib.mynote'))?.dataset.anchor.slice(3); if (g) return editNoteInline(g); }
+  if (!tool && q('.ib.mynote:not(.editing)') && getSelection().isCollapsed && !q('a, button, [role=button]')) { const g = $('[data-anchor^="nt:"]', q('.ib.mynote'))?.dataset.anchor.slice(3); if (g) return editNoteInline(g); }
   if (!tool && q('mark[data-aid]') && getSelection().isCollapsed && toggleNotesOnMark(q('mark[data-aid]'))) { e.preventDefault(); return; }
   if (q('[data-read]')) { const v = +q('[data-read]').dataset.read; closeSheet(); return startReading(v); }
   if (q('[data-newnote]')) return noteEditor({ verse: +q('[data-newnote]').dataset.newnote });
@@ -2817,6 +2934,7 @@ document.addEventListener('change', e => {
   const hv = e.target.closest('#hver');
   if (hv) { if (hv.value === '+more') { hv.value = ver().id; return openStore('bible'); } return setVersion(hv.value); }
   const bf = e.target.closest('[data-bkfile]'); if (bf) { const f = bf.files[0]; bf.value = ''; return importBookFile(f); }
+  const rf = e.target.closest('[data-restore]'); if (rf) { const f = rf.files[0]; rf.value = ''; return restoreBackup(f); }
   const st = e.target.closest('[data-stsel]');
   if (st && st.value) { const v = st.value; closeMenu(); return v === '*' ? openStudies() : openStudy(v); }
   const pl = e.target.closest('[data-plsel]');

@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.25.9
+Stable tag: 1.26.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.26.0 =
+* Notes are written right in the text, in the same box a saved note shows in. After you highlight, a note box opens under the verse; write in it and Save, or Close to keep just the highlight. The floating note card is gone.
+* Notes in commentary, devotionals, studies and footnotes now sit in the text as boxes too (no more small note icons), and are written and edited in place.
+* Highlights & notes: Save journal makes a page of your highlights and notes in Bible order, to read or print. Back up saves everything you've marked to a file; Restore a backup brings it back on this or another device without overwriting anything.
 
 = 1.25.9 =
 * Automatic browser tests: 23 test files now live in the repository and run on GitHub with every change, so a broken feature is caught before it reaches your site.

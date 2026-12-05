@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     a=ws.nth(0).bounding_box(); b=ws.nth(3).bounding_box()
     drag(cdp, line((a["x"]+3, a["y"]+a["height"]/2),(b["x"]+b["width"]-3, b["y"]+b["height"]/2))); p.wait_for_timeout(900)
     ok("with the highlighter, sideways drag highlights", p.evaluate(W("S.ann.filter(a=>a.k==='hl' && a.a==='john.3.16').length"))>=1)
-    ok("and the note Post-it pops up", p.locator(".notepop").count()==1)
+    ok("and a note box opens in the text", p.locator(".ib.mynote.isnew").count()==1 and p.locator(".notepop").count()==0)
     p.screenshot(path="/tmp/ic/touchdrag.png")
     br.close()
 print(f"{sum(res)}/{len(res)} passed")
