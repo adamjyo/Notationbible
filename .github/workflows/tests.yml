@@ -32,6 +32,8 @@ jobs:
         with: { python-version: '3.12' }
       - name: Install Playwright
         run: pip install -q playwright && python -m playwright install --with-deps chromium
+      - name: app.js matches src/
+        run: node scripts/build_app.mjs --check
       - name: Run tests
         env: { TZ: America/Chicago }
         run: python tests/run.py

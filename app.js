@@ -1,4 +1,4 @@
-// Notation Bible — layered BSB reader. No build step; plain browser JS.
+// Notation Bible — layered BSB reader, plain browser JS. app.js is built from src/: edit the files there, then run node scripts/build_app.mjs.
 {
 const $ = s => document.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
