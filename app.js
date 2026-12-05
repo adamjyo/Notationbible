@@ -39,7 +39,8 @@ const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (doc
 applyTheme();
 S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {}); if (S.set.layers.notes === 'markers') S.set.layers.notes = 'inline'; // notes always sit in the text (Markers opened them in a panel)
 if (!S.set.fontV) { S.set.font = 'sans'; S.set.fontV = 2; } // the Bible text's font is now Source Sans 3 (Source Serif is still in Typeface)
-if ((S.set.fontV || 0) < 3) { S.set.font = 'sans'; S.set.fontV = 3; } // 1.19.0: Sofia Sans Extra Condensed throughout (Source Serif is still in Typeface)
+if ((S.set.fontV || 0) < 3) { S.set.font = 'sans'; S.set.fontV = 3; }
+if ((S.set.fontV || 0) < 4) { S.set.font = 'sans'; S.set.fontV = 4; } // 1.31.0: one typeface (the Typeface choice is gone) // 1.19.0: Sofia Sans Extra Condensed throughout (Source Serif is still in Typeface)
 S.lastOn = S.lastOn || {};
 S.ann = S.ann || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} queuePush(); };
@@ -987,23 +988,23 @@ const lastDevo = () => myDevos().find(d => d.id === S.set.devoLast) || myDevos()
 const ddRow = (k, name, on, select, sub = '') => `<div class="mi mdd" role="group"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${select}<button class="mtog" role="switch" aria-checked="${on}" aria-label="${on ? 'Turn off' : 'Turn on'}" data-layer="${k}"><span class="sw" aria-hidden="true"></span></button></div>`;
 const studySelect = () => studyIdx.length ? `<select class="cmsel" data-stsel aria-label="Open a study"><option value="">Open a study</option>${studyIdx.map(x => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}<option value="*">All studies</option></select>` : '';
 const planSelect = () => { const id = (S.plan || S.set.planOff)?.id; return `<select class="cmsel" data-plsel aria-label="Reading plan">${id ? '' : '<option value="" selected>Choose</option>'}${PLANS.map(p => `<option value="${p.id}"${p.id === id ? ' selected' : ''}>${esc(p.short || p.name)}${S.plan && p.id === S.plan.id ? ` · day ${Math.max(1, dayIndex(S.plan.start) + 1)}` : ''}</option>`).join('')}</select>`; };
+// the Show switches, in the order the reader asked for
+const MENU_LAYERS = ['commentary', 'studies', 'notes', 'footnotes', 'xrefs', 'strongs', 'interlinear', 'compare'];
+const planSub = () => { const P = S.plan && PLANS.find(p => p.id === S.plan.id); return P ? `${P.short || P.name} · day ${Math.max(1, dayIndex(S.plan.start) + 1)}` : S.set.planOff ? 'Paused' : 'Choose a plan'; };
 function renderMenu() {
   const L = S.set.layers, n = groups().length;
   const sw = (k, on, name, sub) => `<button class="mi" role="menuitemcheckbox" aria-checked="${on}" data-layer="${k}"><span class="lab">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}<span class="sw" aria-hidden="true"></span></button>`;
   menu.innerHTML = `${ACCT.api ? `<button class="mi" role="menuitem" id="acctbtn">${MI.user}<span class="lab">${ACCT.reader ? esc(ACCT.reader.name) : 'Sign in'}</span><span class="sub">${ACCT.reader ? syncLabel() : 'save notes to an account'}</span></button><hr>` : ''}<h4>Tools</h4>
     <button class="mi${speech.on ? ' live' : ''}" role="menuitem" id="playbtn">${MI.read}<span class="lab">${speech.on ? 'Stop reading' : 'Read for me'}</span></button>
+    <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
     ${myDevos().length ? `<button class="mi" role="menuitem" data-devo="${esc(lastDevo().id)}||">${MI.devo}<span class="lab">Devotionals</span><span class="sub">${esc(myDevos().map(d => d.short || d.name).join(' · '))}</span></button>` : ''}
     <button class="mi" role="menuitem" data-mybooks>${MI.books}<span class="lab">My books</span><span class="sub">${myBooks().length ? `${myBooks().length} book${myBooks().length === 1 ? '' : 's'}` : 'PDF, ePub &amp; free books'}</span></button>
-    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bibles, commentaries, devotionals &amp; books</span></button>
-    <button class="mi" role="menuitem" id="savedbtn">${MI.saved}<span class="lab">Highlights &amp; notes</span>${n ? `<span class="sub">${n}</span>` : ''}</button>
-    <hr><h4>Show</h4>
-    ${LAYERS.map(l => l.k === 'commentary' ? ddRow('commentary', 'Commentary', L.commentary !== 'off', myCms().length ? cmSelect() : '') : l.k === 'studies' ? ddRow('studies', 'Studies', L.studies !== 'off', studySelect()) : sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '')).join('')}
-    ${sw('markup', S.set.markup, 'Highlights &amp; markup', '')}
-    ${sw('bnaddr', showBN(), 'Bible Numbers', showBN() ? '43:003:016' : 'John 3:16')}
-    ${sw('darkmode', isDark(), 'Dark mode', S.set.theme === 'system' ? 'System' : '')}
-    ${ddRow('plan', `<button class="mlink" data-plopen>Reading plans</button>`, !!S.plan, planSelect())}
+    <button class="mi" role="menuitem" data-plopen>${MI.plan || MI.devo}<span class="lab">Reading plans</span><span class="sub">${planSub()}</span></button>
     <button class="mi" role="menuitem" id="treesbtn">${MI.tree}<span class="lab">NoteTrees</span>${Object.keys(S.trees || {}).length ? `<span class="sub">${Object.keys(S.trees).length}</span>` : ''}</button>
-    <hr><button class="mi" role="menuitem" id="setbtn">${MI.set}<span class="lab">Layer modes &amp; reading settings</span></button>`;
+    <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bibles, commentaries, devotionals &amp; books</span></button>
+    <hr><h4>Show</h4>
+    ${MENU_LAYERS.map(k => LAYERS.find(l => l.k === k)).filter(Boolean).map(l => l.k === 'commentary' ? ddRow('commentary', 'Commentary', L.commentary !== 'off', myCms().length ? cmSelect() : '') : l.k === 'studies' ? ddRow('studies', 'Studies', L.studies !== 'off', studySelect()) : sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '')).join('')}
+    <hr><button class="mi" role="menuitem" id="setbtn">${MI.set}<span class="lab">Settings</span></button>`;
 }
 function openMenu() { renderMenu(); menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menu.querySelector('.mi').focus(); }
 function closeMenu(focus) { if (menu.hidden) return; menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (focus) menuBtn.focus(); }
@@ -2251,29 +2252,30 @@ function creditsHTML() {
 }
 function openSettings() {
   const L = S.set.layers;
-  const preset = Object.entries(PRESETS).find(([, p]) => LAYERS.every(l => p[l.k] === L[l.k]))?.[0];
   const seg = (name, val, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-set="${name}" data-val="${v}" aria-pressed="${String(val) === String(v)}">${t}</button>`).join('')}</div>`;
   const vs = voices();
   const vers = myVersions(), more = allVersions().length > vers.length;
-  openSheet('Layers & settings', `<div class="set">
+  openSheet('Settings', `<div class="set">
+    <h3 class="setg">Text</h3>
     <div><label for="bver">Version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
       <p class="hint">${ver().strongs === 'inferred' ? `Strong’s numbers in the ${esc(ver().abbr)} are inferred word by word from the KJV and WEB, so a few may be missing or approximate. ` : ''}${isBSB() ? '' : 'Strong’s numbers, the concordance and search use this version. The interlinear lines up the Greek or Hebrew under this version’s words; footnotes are the BSB’s. Highlights stay with the version they were made in; notes show in every version. '}<button class="linkbtn" data-store="bible">${more ? 'Get more versions in Resources' : 'Bible versions in Resources'}</button></p></div>
-    ${myCms().length ? `<div><label>Commentary</label>${cmSelect('wide')}<p class="hint">Turn it on with the Commentary layer. <button class="linkbtn" data-store="commentary">Get more commentaries in Resources</button></p></div>` : ''}
-    <div><label>Preset</label>${seg('preset', preset || '', [['reading', 'Reading'], ['study', 'Study'], ['original', 'Original language']])}${preset ? '' : '<p class="hint">Custom mix</p>'}</div>
-    ${LAYERS.map(l => `<div class="lrow"><span>${l.name}</span><small>${l.help}</small>${seg('layer:' + l.k, L[l.k], l.modes.map(m => [m, l.labels[m]]))}</div>`).join('')}
+    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
+    <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
+    <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
+    <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
+    <h3 class="setg">Look</h3>
     <div><label>Appearance</label>${seg('theme', S.set.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']])}</div>
+    <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
+    ${window.top !== window || innerWidth >= 900 ? `<div><label>iPad view</label>${seg('ipad', !!S.set.ipad, [[false, 'Off'], [true, 'On']])}<p class="hint">Shows the mobile layout in an iPad frame, so you can see it on a computer. Use the mouse where you would use a finger.</p></div>` : ''}
+    <h3 class="setg">Read aloud</h3>
+    <div><label for="voice">Voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
+    ${OFF.on ? `<h3 class="setg">Offline</h3><div><p class="hint" id="offst" style="margin:0">${offlineText()}</p></div>` : ''}
+    <details class="setmore"><summary>How each layer shows</summary>
+    ${LAYERS.map(l => `<div class="lrow"><span>${l.name}</span><small>${l.help}</small>${seg('layer:' + l.k, L[l.k], l.modes.map(m => [m, l.labels[m]]))}</div>`).join('')}
     ${compareList().length ? `<div><label>Compare with</label>${seg('compareTr', compareId(), compareList().map(t => [t.id, t.abbr]))}<p class="hint">${esc(trName(compareId())?.name || '')}. Turn on with the Compare layer.</p></div>` : ''}
     ${M.layers.tsk ? `<div><label>Cross references from</label>${seg('xrefSrc', useTSK() ? 'tsk' : 'openbible', [['tsk', 'Treasury of Scripture Knowledge'], ['openbible', 'OpenBible.info']])}<p class="hint">${useTSK() ? 'Grouped by the words in the verse they explain.' : 'A single list, ranked by readers’ votes.'}</p></div>` : ''}
-    <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
-    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
-    <div><label>Typeface</label>${seg('font', S.set.font, [['sans', 'Sofia Sans'], ['serif', 'Source Serif']])}</div>
-    <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
-    ${window.top !== window || innerWidth >= 900 ? `<div><label>iPad view</label>${seg('ipad', !!S.set.ipad, [[false, 'Off'], [true, 'On']])}<p class="hint">Shows the mobile layout in an iPad frame, so you can see it on a computer. Use the mouse where you would use a finger.</p></div>` : ''}
-    <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
-    <div><label for="voice">Read-aloud voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
-    <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
-    <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
-    ${OFF.on ? `<div><label>Offline reading</label><p class="hint" id="offst" style="margin:0">${offlineText()}</p></div>` : ''}
+    </details>
     <p class="hint">${esc(ver().name)}: ${esc(ver().credit || ver().license || '')}${isBSB() ? '' : ` Paragraph breaks follow the BSB.`} Full acknowledgements are under Credits below.</p>
   </div>
     ${creditsHTML()}`);
@@ -2665,7 +2667,9 @@ const dayIndex = start => Math.floor((today() - new Date(start + 'T00:00:00')) /
 function openPlans() {
   const P = S.plan && PLANS.find(p => p.id === S.plan.id);
   if (!P) {
-    openSheet('Reading plans', `<p class="hint" style="margin-top:0">Pick a plan. Days are balanced by length, and progress is saved on this device.</p><ul class="list">${PLANS.map(p => `<li><button data-plan="${p.id}"><b>${esc(p.name)}</b><span class="meta">${p.days} days</span></button></li>`).join('')}</ul>`);
+    const off = S.set.planOff && PLANS.find(p => p.id === S.set.planOff.id);
+    openSheet('Reading plans', `${off ? `<p class="row"><button class="btn primary" id="planresume">Resume ${esc(off.name)}</button></p>` : ''}<p class="hint" style="margin-top:0">Pick a plan. Days are balanced by length, and progress is saved on this device.</p><ul class="list">${PLANS.map(p => `<li><button data-plan="${p.id}"><b>${esc(p.name)}</b><span class="meta">${p.days} days</span></button></li>`).join('')}</ul>`);
+    if (off) $('#planresume').onclick = () => { S.plan = S.set.planOff; S.set.planOff = null; save(); openPlans(); };
     return;
   }
   const days = planDays(P), done = new Set(S.plan.done || []), di = Math.max(0, Math.min(days.length - 1, dayIndex(S.plan.start)));
@@ -2676,8 +2680,9 @@ function openPlans() {
     <h3>Today · day ${di + 1}</h3><ul class="list plan">${dayRow(di)}</ul>
     ${behind.length ? `<h3>Catch up</h3><ul class="list plan">${behind.slice(-7).map(dayRow).join('')}</ul>` : ''}
     <h3>Coming up</h3><ul class="list plan">${[...Array(6).keys()].map(k => di + 1 + k).filter(i => i < days.length).map(dayRow).join('')}</ul>
-    <div class="row end"><button class="btn" id="planreset">Change plan</button></div>`);
-  $('#planreset').onclick = () => { S.plan = null; save(); openPlans(); };
+    <div class="row end"><button class="btn" id="planpause">Pause plan</button><button class="btn" id="planreset">Change plan</button></div>`);
+  $('#planreset').onclick = () => { S.plan = null; S.set.planOff = null; save(); openPlans(); };
+  $('#planpause').onclick = () => { S.set.planOff = S.plan; S.plan = null; save(); openPlans(); toast('Plan paused. Your progress is kept; resume it from Reading plans.'); };
 }
 
 /* ---------- global clicks ---------- */

@@ -25,9 +25,9 @@ with sync_playwright() as pw:
     p.click("#hsearch"); p.fill("#q","40:005:003"); p.wait_for_timeout(500)
     ok("numeric search shows name + number", "Matthew 5:3" in p.inner_text("#qres .goto") and "40:005:003" in p.inner_text("#qres .goto"), p.inner_text("#qres .goto"))
     p.keyboard.press("Escape")
-    # turn on from the menu
-    p.click("#menubtn"); p.click('#menu [data-layer="bnaddr"]'); p.wait_for_timeout(600)
-    ok("menu switch is on", p.get_attribute('#menu [data-layer="bnaddr"]','aria-checked')=="true")
+    # turn on in Settings
+    p.click("#menubtn"); p.evaluate("document.getElementById('setbtn').click()"); p.wait_for_timeout(300); p.click('#sheet [data-set="addr"][data-val="bn"]'); p.wait_for_timeout(600)
+    ok("settings switch is on", p.get_attribute('#sheet [data-set="addr"][data-val="bn"]','aria-pressed')=="true")
     p.keyboard.press("Escape")
     ok("passage bar shows 43:003", p.inner_text("#reflabel").strip().startswith("43:003"), p.inner_text("#reflabel"))
     ok("bar tooltip gives John 3", p.get_attribute("#reflabel","title")=="John 3")

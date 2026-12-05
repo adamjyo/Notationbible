@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     ok("Remove takes it out and falls back to JFB", "maclaren" not in p.evaluate("NotationBible.state.set.library") and p.evaluate("NotationBible.state.set.cmActive")=="jfb")
     p.keyboard.press("Escape")
     p.click("#menubtn"); p.click("#setbtn"); p.wait_for_timeout(300)
-    ok("settings shows the commentary dropdown", p.locator("#sheet [data-cmsel]").count()==1)
+    ok("the commentary is picked in the menu, not twice in settings", p.locator("#sheet [data-cmsel]").count()==0)
     ok("no script errors", not errs, errs)
     br.close()
 print(sum(res),"/",len(res))

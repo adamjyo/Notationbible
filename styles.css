@@ -674,3 +674,9 @@ mark.hasnote,mark.mk-note{cursor:pointer}
 .svcols .swc{flex:none;width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s);box-shadow:0 0 0 1px var(--rule);cursor:pointer}
 .svcols .swc.all{background:conic-gradient(var(--sw-yellow),var(--sw-green),var(--sw-blue),var(--sw-purple),var(--sw-pink),var(--sw-orange),var(--sw-yellow))}
 .svcols .swc[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+/* Settings: four short groups, layer details folded away */
+.set h3.setg{margin:22px 0 4px;font:600 15px var(--sans);color:var(--accent)}
+.set h3.setg:first-child{margin-top:0}
+.setmore{margin:22px 0 6px;border-top:1px solid var(--rule);padding-top:12px}
+.setmore>summary{cursor:pointer;font:600 15px var(--sans);color:var(--accent)}
+.setmore[open]>summary{margin-bottom:8px}
