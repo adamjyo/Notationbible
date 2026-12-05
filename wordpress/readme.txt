@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.32.0
+Stable tag: 1.33.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.33.0 =
+* Study groups (with reader accounts on): start a group or join one with its 8-letter code. Each member chooses whether to share their notes with the group (off until they turn it on; only notes are shared, never highlights or anything else). Shared notes on the chapter you're reading appear in the text with the writer's name. The person who started a group can rename it and take someone out; anyone can leave.
+* Faster start: the 4 MB Greek and Hebrew lexicons no longer hold up the first chapter. They load a moment later, or when you first tap a word.
 
 = 1.32.0 =
 * Easier to see: Settings › Look has High contrast (brighter text, stronger lines) and Bigger buttons (larger menu items, buttons and labels). Text size now goes up to 40, and commentary, notes and other boxes in the text grow with it. Every control has a name for VoiceOver.

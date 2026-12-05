@@ -229,6 +229,9 @@ class NB_Accounts {
 		$wpdb->delete( self::table( 'reader_data' ), array( 'reader_id' => $id ) );
 		$wpdb->delete( self::table( 'readers' ), array( 'id' => $id ) );
 		self::books_wipe( $id );
+		if ( class_exists( 'NB_Groups' ) ) {
+			NB_Groups::forget( $id );
+		}
 	}
 
 	/* ---------- book copies, so a reader's books follow them to other devices ---------- */

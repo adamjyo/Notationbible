@@ -14,7 +14,7 @@ async function loadChapter(b, c) {
     const d = await getJSON(`data/studies/${s.id}.json`);
     d?.sections.forEach((sec, i) => { const p = sec.ref.split('.'); if (p[0] === b && +p[1] === c) st.push({ s, d, sec, i, v: +p[2], anchor: `st:${s.id}:${i}` }); });
   }
-  const il = S.set.layers.interlinear === 'inline' ? await ilFor(b, c) : null;
+  const il = S.set.layers.interlinear === 'inline' ? (await lexReady(), await ilFor(b, c)) : null;
   const tr = S.set.layers.compare === 'inline' ? (await getTr(compareId(), b))?.[c] : null;
   return { b, c, verses: t?.chapters?.[c] || null, h: t?.h || {}, p: t?.p?.[c] || [], il, tr, fn: fn || {}, xr: useTSK() ? {} : xr || {}, tsk: useTSK() ? xr || {} : {}, cm, st };
 }
@@ -157,6 +157,7 @@ async function render() {
   else if (cur.v) { const el = $('#v' + cur.v); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1900); } }
   else window.scrollTo(0, 0);
   if (speech.on) highlightSpeaking();
+  drawGroupNotes(); // study groups: other members' notes on this chapter (not awaited: they come from the site)
 }
 const prevOf = (b, c) => c > 1 ? { b, c: c - 1 } : BY[b].i > 0 ? { b: BOOKS[BY[b].i - 1].id, c: BOOKS[BY[b].i - 1].ch } : null;
 const nextOf = (b, c) => c < BY[b].ch ? { b, c: c + 1 } : BY[b].i < 65 ? { b: BOOKS[BY[b].i + 1].id, c: 1 } : null;

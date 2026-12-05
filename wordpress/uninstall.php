@@ -6,10 +6,11 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 $nb_settings = get_option( 'nb_settings', array() );
 if ( is_array( $nb_settings ) && ! empty( $nb_settings['delete_data'] ) ) {
 	global $wpdb;
-	foreach ( array( 'readers', 'sessions', 'reader_data' ) as $nb_t ) {
+	foreach ( array( 'readers', 'sessions', 'reader_data', 'groups', 'group_members' ) as $nb_t ) {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'nb_' . $nb_t ); // phpcs:ignore WordPress.DB
 	}
 	delete_option( 'nb_db_version' );
+	delete_option( 'nb_groups_db' );
 	// readers' book copies go with their accounts
 	$nb_up   = wp_upload_dir( null, false );
 	$nb_root = trailingslashit( $nb_up['basedir'] ) . 'notation-bible/reader-books';

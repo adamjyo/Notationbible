@@ -718,3 +718,11 @@ mark.hasnote,mark.mk-note{cursor:pointer}
 .tourup{z-index:61 !important}
 #asleep{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:4px 6px;max-width:150px}
 :root.bigui #asleep,:root.bigui #arate{font-size:16px;min-height:40px}
+/* study groups */
+.ib.gnote{border-left:3px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg))}
+.ib.gnote .gwho{margin:0 0 2px;font-weight:600;color:var(--accent);font-size:.9em}
+.ib.gnote .gq{margin:0 0 4px;color:var(--soft);font-style:italic;font-size:.9em}
+.grps .grp{padding:14px 0;border-bottom:1px solid var(--rule)}
+.grps .grphead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px}
+.grps .gcode{flex:1;font-size:15px}
+.grps .gcode b{letter-spacing:.12em}

@@ -13,6 +13,7 @@ function commentaryBlock(b, n, cms) {
 }
 async function versePanel(n) {
   if (!chap?.verses) return;
+  await lexReady();
   const ilv = (await ilFor(chap.b, chap.c))?.[n - 1] || []; let wi = 0;
   const { b, c } = chap, id = `${b}.${c}.${n}`, key = `${c}:${n}`, toks = chap.verses[n - 1];
   const tagged = toks.filter(t => typeof t !== 'string');
@@ -39,6 +40,7 @@ async function versePanel(n) {
 /* ---------- lexicon + concordance ---------- */
 let lexToken = 0, searchToken = 0;
 async function lexPanel(s, back) {
+  await lexReady();
   const list = s.split(' ');
   if (list.length > 1) { openSheet('Strong\'s numbers', `<div class="words">${list.map(n => { const x = LEX[n] || []; return `<button data-s="${n}"><span class="en">${esc(x[2] || n)}</span><span class="og ${n[0] === 'H' ? 'he' : 'gr'}">${esc(x[0] || '')}</span><span class="gl">${n} · ${esc(x[1] || '')}</span></button>`; }).join('')}</div>`, back); return; }
   const n = list[0], x = LEX[n];

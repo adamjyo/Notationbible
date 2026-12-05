@@ -104,7 +104,7 @@ function syncLabel() {
 }
 function clearAccountData() {
   try { localStorage.removeItem(SYNC_KEY); } catch {}
-  ACCT.reader = null; ACCT.rev = 0; ACCT.synced = 0; ACCT.status = '';
+  ACCT.reader = null; ACCT.rev = 0; ACCT.synced = 0; ACCT.status = ''; GRP.list = null; GRP.cache.clear();
   S.ann = []; S.trees = {}; S.plan = null; save(); render();
 }
 function signedOutElsewhere() {
@@ -119,6 +119,7 @@ async function signedIn(reader, msg) {
     S.ann = []; S.trees = {}; S.plan = null; ACCT.applying = true; save(); ACCT.applying = false;
   }
   const had = S.ann.length + Object.keys(S.trees || {}).length;
+  GRP.list = null; GRP.cache.clear();
   ACCT.reader = reader; closeSheet();
   await pull(); syncBooks();
   toast(msg || (had ? `Signed in. Notes from this device were added to your account.` : `Signed in as ${reader.name}.`));

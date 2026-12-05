@@ -125,6 +125,8 @@ const lay = (name, b) => (M.layers[name]?.books || []).includes(b) ? bookData(na
 const lexFile = n => getJSON(n[0] === 'H' ? 'data/lexicon/hebrew.json' : 'data/lexicon/greek.json');
 let LEX = {};
 async function loadLex() { const [g, h] = await Promise.all([lexFile('G'), lexFile('H')]); LEX = { ...(g || {}), ...(h || {}) }; }
+// The lexicons are 4 MB: fetched once, when first needed (or shortly after the page is up), not before the first chapter shows.
+let LEX_P = null; const lexReady = () => LEX_P ??= loadLex().catch(() => { LEX_P = null; });
 const plain = toks => toks.map(t => typeof t === 'string' ? t : t[0]).join('');
 const nums = t => t[1].split(' ');
 

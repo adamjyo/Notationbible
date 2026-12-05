@@ -13,6 +13,9 @@ document.addEventListener('click', async e => {
   if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
   if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
+  if (q('[data-groups]')) { closeMenu(); return openGroups(); }
+  if (q('[data-acct]')) return openAccount();
+  if (q('#sheet') && (q('[data-gcreate],[data-gjoin],[data-gshare],[data-gleave],[data-gremove],[data-grename],[data-gcopy],[data-gshow]'))) return groupAction(e);
   if (q('[data-tourstart]')) { closeSheet(); return startTour(0); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
   if (menu.contains(t) && q('[data-cmsel],[data-stsel],[data-plsel]')) return; // dropdowns stay open in the menu

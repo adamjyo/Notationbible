@@ -36,6 +36,7 @@ function renderMenu() {
     <button class="mi" role="menuitem" data-mybooks>${MI.books}<span class="lab">My books</span><span class="sub">${myBooks().length ? `${myBooks().length} book${myBooks().length === 1 ? '' : 's'}` : 'PDF, ePub &amp; free books'}</span></button>
     <button class="mi" role="menuitem" data-plopen>${MI.plan || MI.devo}<span class="lab">Reading plans</span><span class="sub">${planSub()}</span></button>
     <button class="mi" role="menuitem" id="treesbtn">${MI.tree}<span class="lab">NoteTrees</span>${Object.keys(S.trees || {}).length ? `<span class="sub">${Object.keys(S.trees).length}</span>` : ''}</button>
+    ${ACCT.api ? `<button class="mi" role="menuitem" data-groups>${MI.user}<span class="lab">Study groups</span><span class="sub">${GRP.list?.length ? `${GRP.list.length} group${GRP.list.length === 1 ? '' : 's'}` : 'Study with others'}</span></button>` : ''}
     <button class="mi" role="menuitem" id="storebtn">${MI.store}<span class="lab">Load Resources</span><span class="sub">Bibles, commentaries, devotionals &amp; books</span></button>
     <hr><h4>Show</h4>
     ${MENU_LAYERS.map(k => LAYERS.find(l => l.k === k)).filter(Boolean).map(l => l.k === 'commentary' ? ddRow('commentary', 'Commentary', L.commentary !== 'off', myCms().length ? cmSelect() : '') : l.k === 'studies' ? ddRow('studies', 'Studies', L.studies !== 'off', studySelect()) : sw(l.k, L[l.k] !== 'off', l.name, L[l.k] !== 'off' && l.modes.length > 2 ? l.labels[L[l.k]] : '')).join('')}

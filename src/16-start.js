@@ -27,12 +27,12 @@ window.NotationBible.tour = startTour;
   // 1.12.1: Commentary that is switched on is shown in the text, in full (once; a later choice of Markers stands)
   if (!S.set.cmInline) { if (S.set.layers.commentary === 'markers') S.set.layers.commentary = 'inline'; S.set.cmInline = true; save(); }
   studyIdx = (await getJSON('data/studies/index.json')) || [];
-  await loadLex();
   if (synth) synth.onvoiceschanged = () => {};
-  setTimeout(recLoad, 1500);
+  setTimeout(recLoad, 5000);
   if (S.set.ipad && window.top === window && innerWidth >= 900) ipadView(true);
   renderToolbar(); bumpIdle(); await render();
   accountStart();
+  setTimeout(lexReady, 2500); // Strong's taps are instant once it's in
   // the tour once, for someone new (not for readers who already have marks, nor for automated tests)
   if (!S.set.toured) { if (S.ann.length || navigator.webdriver) { S.set.toured = 1; save(); } else setTimeout(() => startTour(0), 600); }
 })();
