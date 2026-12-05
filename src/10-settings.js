@@ -73,14 +73,17 @@ function openSettings() {
     <h3 class="setg">Text</h3>
     <div><label for="bver">Version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
       <p class="hint">${ver().strongs === 'inferred' ? `Strong’s numbers in the ${esc(ver().abbr)} are inferred word by word from the KJV and WEB, so a few may be missing or approximate. ` : ''}${isBSB() ? '' : 'Strong’s numbers, the concordance and search use this version. The interlinear lines up the Greek or Hebrew under this version’s words; footnotes are the BSB’s. Highlights stay with the version they were made in; notes show in every version. '}<button class="linkbtn" data-store="bible">${more ? 'Get more versions in Resources' : 'Bible versions in Resources'}</button></p></div>
-    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
+    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="40" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
     <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
     <h3 class="setg">Look</h3>
     <div><label>Appearance</label>${seg('theme', S.set.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']])}</div>
+    <div><label>High contrast</label>${seg('contrast', !!S.set.contrast, [[false, 'Off'], [true, 'On']])}<p class="hint">Brighter text, stronger lines and colours, for easier reading.</p></div>
+    <div><label>Bigger buttons</label>${seg('big', !!S.set.big, [[false, 'Off'], [true, 'On']])}<p class="hint">Larger menu items, buttons and labels, easier to see and tap.</p></div>
     <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
     ${window.top !== window || innerWidth >= 900 ? `<div><label>iPad view</label>${seg('ipad', !!S.set.ipad, [[false, 'Off'], [true, 'On']])}<p class="hint">Shows the mobile layout in an iPad frame, so you can see it on a computer. Use the mouse where you would use a finger.</p></div>` : ''}
+    <div><label>Welcome tour</label><button class="btn" data-tourstart>Show the welcome tour again</button></div>
     <h3 class="setg">Read aloud</h3>
     <div><label for="voice">Voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
@@ -124,8 +127,8 @@ sheet.addEventListener('click', e => {
   if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; S.set.cmOv = {}; }
   else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; if (name === 'layer:commentary') S.set.cmOv = {}; }
   else S.set[name] = val;
-  if (name === 'theme') applyTheme();
-  save(); render(); openSettings();
+  if (name === 'theme' || name === 'contrast' || name === 'big') applyTheme();
+  const y = $('#sheetbody').scrollTop; save(); render(); openSettings(); $('#sheetbody').scrollTop = y;
 });
 
 /* ---------- iPad view: the whole app, at iPad size, inside a device frame (a page inside a page, so the mobile layout really applies) ---------- */

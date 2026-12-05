@@ -33,7 +33,10 @@ const applyTheme = () => {
   document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark';
   // the phone's status bar and the home-screen app's frame take the page colour
   const light = S.set.theme === 'light' || (S.set.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : '#141414');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : S.set.contrast ? '#000000' : '#141414');
+  // easier to see: stronger contrast, and bigger buttons and labels
+  document.documentElement.classList.toggle('hc', !!S.set.contrast);
+  document.documentElement.classList.toggle('bigui', !!S.set.big);
 };
 const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 applyTheme();

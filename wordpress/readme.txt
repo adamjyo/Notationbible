@@ -4,7 +4,7 @@ Tags: bible, scripture, strongs, interlinear, commentary
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.31.0
+Stable tag: 1.32.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,12 @@ Put the reader in any page or post with the shortcode:
 The plugin updates itself from its GitHub releases (https://github.com/adamjyo/notationbible/releases). WordPress shows new versions on the Plugins and Updates screens like any other plugin, and automatic updates are switched on when the plugin is first activated. Notation Bible → Settings shows the installed and latest versions and has a "Check for updates now" button.
 
 == Changelog ==
+
+= 1.32.0 =
+* Easier to see: Settings › Look has High contrast (brighter text, stronger lines) and Bigger buttons (larger menu items, buttons and labels). Text size now goes up to 40, and commentary, notes and other boxes in the text grow with it. Every control has a name for VoiceOver.
+* Welcome tour: four short cards for someone new (highlighting by dragging, writing a note, the menu). Settings can show it again.
+* Search everything: after the Bible, search looks in your books, your devotionals and the commentary you've chosen on the book you're reading.
+* Read for me: a sleep timer (15 or 30 minutes, an hour, or the end of the chapter). The page follows the reading, and waits if you scroll away yourself.
 
 = 1.31.0 =
 * Simpler menus. The menu has Tools (Read for me, Highlights & notes, Devotionals, My books, Reading plans, NoteTrees, Load Resources), Show (Commentary, Studies, My notes, Footnotes, Cross refs, Strong's, Interlinear, Compare) and one Settings button.

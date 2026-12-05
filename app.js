@@ -33,7 +33,10 @@ const applyTheme = () => {
   document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark';
   // the phone's status bar and the home-screen app's frame take the page colour
   const light = S.set.theme === 'light' || (S.set.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : '#141414');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : S.set.contrast ? '#000000' : '#141414');
+  // easier to see: stronger contrast, and bigger buttons and labels
+  document.documentElement.classList.toggle('hc', !!S.set.contrast);
+  document.documentElement.classList.toggle('bigui', !!S.set.big);
 };
 const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 applyTheme();
@@ -1246,8 +1249,48 @@ async function runSearch(q) {
   h += extra;
   const re = words.length ? new RegExp('(' + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi') : null;
   h += `<p class="hint">${hits.length} verse${hits.length === 1 ? '' : 's'}${M.sample ? ' in the preview chapters' : ''}</p><ul class="list">${hits.slice(0, 300).map(x => `<li><a href="${hashOf(x.b, x.c, x.v)}"><b>${esc(label(x.b, x.c, x.v))}</b><span>${re ? esc(x.p).replace(re, '<mark>$1</mark>') : esc(x.p)}</span></a></li>`).join('')}</ul>`;
-  if (!hits.length && !ref) h += `<p class="empty"><b>No matches</b>Check spelling, or search fewer words.</p>`;
-  out.innerHTML = h;
+  if (!hits.length && !ref) h += `<p class="empty"><b>No matches in the Bible</b>Check spelling, or search fewer words.</p>`;
+  out.innerHTML = h + (words.length ? '<div id="qmore"><p class="hint">Searching your books, devotionals and commentary…</p></div>' : '');
+  if (words.length) searchMore(words, re, token);
+}
+
+/* Search everything: after the Bible, the reader's own books, their devotionals, and the commentary they
+   have chosen on the book they are reading (one book at a time keeps it quick). */
+const plainOf = html => String(html || '').replace(/<[^>]+>/g, ' ').replace(/[*_=#>`\[\]]/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function snippet(text, words, re) {
+  const l = text.toLowerCase(), i = Math.max(0, l.indexOf(words[0]));
+  const from = Math.max(0, i - 70), cut = text.slice(from, from + 200);
+  return (from ? '…' : '') + esc(cut).replace(re, '<mark>$1</mark>') + (from + 200 < text.length ? '…' : '');
+}
+async function searchMore(words, re, token) {
+  const has = t => { const l = t.toLowerCase(); return words.every(w => l.includes(w)); };
+  const parts = [];
+  // your books
+  const bh = [];
+  for (const x of myBooks()) {
+    const bk = await loadBook(x.id).catch(() => null); if (token !== searchToken) return; if (!bk) continue;
+    bk.ch.forEach((paras, ci) => paras.forEach(([, html], pi) => { if (bh.length < 60) { const t = plainOf(html); if (has(t)) bh.push({ bk, c: ci + 1, n: pi + 1, t }); } }));
+  }
+  if (bh.length) parts.push(`<h3>In your books</h3><ul class="list">${bh.slice(0, 40).map(x => `<li><a href="${bookHash(x.bk.id, x.c, x.n)}"><b>${esc(x.bk.title)} · ${esc(x.bk.toc[x.c - 1] || 'Chapter ' + x.c)}</b><span>${snippet(x.t, words, re)}</span></a></li>`).join('')}</ul>`);
+  // devotionals
+  const dh = [];
+  for (const dv of myDevos()) {
+    const d = await getJSON(`data/devotional/${dv.id}.json`); if (token !== searchToken) return; if (!d) continue;
+    for (const [day, slots] of Object.entries(d)) for (const [slot, r] of Object.entries(slots || {})) { if (dh.length >= 40 || !r) continue; const t = plainOf(`${r.title || ''} ${r.text || ''}`); if (has(t)) dh.push({ dv, day, slot, title: r.title || '', t }); }
+  }
+  if (dh.length) parts.push(`<h3>In your devotionals</h3><ul class="list">${dh.map(x => `<li><button data-devo="${esc(x.dv.id)}|${esc(x.day)}|${esc(x.slot)}"><b>${esc(x.dv.short || x.dv.name)} · ${esc(dayName(x.day))}${(x.dv.slots || ['m', 'e']).length > 1 ? ' ' + (SLOT[x.slot] || '').toLowerCase() : ''}</b><span>${snippet(x.t, words, re)}</span></button></li>`).join('')}</ul>`);
+  // commentary on the book being read
+  const src = activeCm(), b = cur.b && BY[cur.b] ? cur.b : null;
+  if (src && b && src.books?.includes(b)) {
+    let data = {};
+    if (src.url && src.split === 'chapter') { const all = await Promise.all(Array.from({ length: BY[b].ch }, (_, i) => getJSON(`${src.url}/${b}/${i + 1}.json`))); all.forEach(d => Object.assign(data, d || {})); }
+    else data = (src.url ? await getJSON(`${src.url}/${b}.json`) : await bookData(`commentary/${src.id}`, b)) || {};
+    if (token !== searchToken) return;
+    const ch = Object.entries(data).filter(([, t]) => has(plainOf(t))).slice(0, 40);
+    if (ch.length) parts.push(`<h3>In ${esc(src.short || src.name)} on ${esc(BY[b].name)}</h3><ul class="list">${ch.map(([r, t]) => { const [c, v] = r.split(':'); return `<li><a href="${hashOf(b, c, parseInt(v))}"><b>${esc(label(b, c, v.replace('-', '–')))}</b><span>${snippet(plainOf(t), words, re)}</span></a></li>`; }).join('')}</ul>`);
+  }
+  const box = $('#qmore'); if (!box || token !== searchToken) return;
+  box.innerHTML = parts.join('') || '<p class="hint">Nothing in your books, devotionals or commentary.</p>';
 }
 
 async function searchResources(q) {
@@ -2100,7 +2143,11 @@ function dictate(onText, btn, state) {
 const speech = window.__speech = { on: false, paused: false, v: 1, tok: 0 };
 const synth = window.speechSynthesis;
 function voices() { return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
-function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
+// The page follows the reading; scroll away yourself and it waits 10 seconds before following again.
+let userScrollT = 0;
+['wheel', 'touchmove', 'keydown'].forEach(t => addEventListener(t, e => { if (speech.on && (t !== 'keydown' || ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key))) userScrollT = Date.now(); }, { passive: true }));
+const followOK = () => Date.now() - userScrollT > 10000;
+function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); if (followOK()) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
 // iPhone: speech follows the silent switch unless the page declares it plays audio. Say so, and hold the session open with a silent clip.
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 function claimAudio() {
@@ -2145,9 +2192,11 @@ function speakVerse(delay = 0) {
   if (!speech.on || !chap?.verses) return;
   if (speech.v > chap.verses.length) {
     if (cur.bk) { // a book: on to its next chapter
+      if (speech.sleepCh) { toast('Sleep timer: reading stopped at the end of the chapter.'); return stopReading(); }
       if (S.set.cont && chap.book && cur.c < chap.book.ch.length) { speech.v = 1; speech.wait = true; goBook(cur.bk, cur.c + 1); return; }
       return stopReading();
     }
+    if (speech.sleepCh) { toast('Sleep timer: reading stopped at the end of the chapter.'); return stopReading(); }
     const nx = nextOf(cur.b, cur.c);
     if (S.set.cont && nx && M.books[nx.b]?.[nx.c]) { speech.v = 1; speech.wait = true; go(nx.b, nx.c); return; }
     return stopReading();
@@ -2176,12 +2225,24 @@ function startReading(v) {
   $('#audiobar').hidden = false; markbar.hidden = true; setPauseIcon(); $('#arate').value = String(S.set.rate);
   speakVerse(busy ? 150 : 0);
 }
-function stopReading() { releaseAudio(); try { speech.au?.pause(); } catch {} speech.rec = null; speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
+function stopReading() { releaseAudio(); try { speech.au?.pause(); } catch {} speech.rec = null; speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); setSleep(0); }
 const setPauseIcon = () => { $('#apause').innerHTML = speech.paused ? ICON.play : ICON.pause; $('#apause').setAttribute('aria-label', speech.paused ? 'Resume' : 'Pause'); };
 function jump(d) { if (!speech.on) return; speech.tok++; synth?.cancel(); speech.paused = false; setPauseIcon(); speech.v = Math.max(1, speech.v + d); speakVerse(150); }
 $('#apause').onclick = () => { if (speech.paused) { speech.rec ? speech.au.play().catch(() => {}) : synth.resume(); speech.paused = false; } else { speech.rec ? speech.au.pause() : synth.pause(); speech.paused = true; } setPauseIcon(); };
 $('#astop').onclick = stopReading;
 $('#aprev').onclick = () => jump(-1); $('#anext').onclick = () => jump(1);
+// Sleep timer: stop reading after a while, or at the end of this chapter
+function setSleep(v) {
+  clearTimeout(speech.sleepT); clearInterval(speech.sleepTick); speech.sleepCh = v === 'ch'; speech.sleepAt = 0;
+  const sel = $('#asleep'); if (sel) { sel.value = String(v); [...sel.options].forEach(o => { o.textContent = o.dataset.t ||= o.textContent; }); }
+  if (+v > 0) {
+    speech.sleepAt = Date.now() + v * 60000;
+    speech.sleepT = setTimeout(() => { if (speech.on) { stopReading(); toast('Sleep timer: reading stopped.'); } setSleep(0); }, v * 60000);
+    const opt = sel?.selectedOptions[0];
+    speech.sleepTick = setInterval(() => { const m = Math.max(1, Math.ceil((speech.sleepAt - Date.now()) / 60000)); if (opt) opt.textContent = `Stops in ${m} min`; }, 30000);
+  }
+}
+$('#asleep').onchange = e => { setSleep(e.target.value); if (e.target.value !== '0') toast(e.target.value === 'ch' ? 'Reading will stop at the end of this chapter.' : `Reading will stop in ${e.target.value >= 60 ? '1 hour' : e.target.value + ' minutes'}.`); };
 $('#arate').onchange = e => { S.set.rate = +e.target.value; save(); if (speech.on) jump(0); };
 
 /* ---------- settings ---------- */
@@ -2259,14 +2320,17 @@ function openSettings() {
     <h3 class="setg">Text</h3>
     <div><label for="bver">Version</label><select id="bver">${vers.map(x => `<option value="${esc(x.id)}" ${x.id === ver().id ? 'selected' : ''}>${esc(x.abbr)} · ${esc(x.name)}</option>`).join('')}</select>
       <p class="hint">${ver().strongs === 'inferred' ? `Strong’s numbers in the ${esc(ver().abbr)} are inferred word by word from the KJV and WEB, so a few may be missing or approximate. ` : ''}${isBSB() ? '' : 'Strong’s numbers, the concordance and search use this version. The interlinear lines up the Greek or Hebrew under this version’s words; footnotes are the BSB’s. Highlights stay with the version they were made in; notes show in every version. '}<button class="linkbtn" data-store="bible">${more ? 'Get more versions in Resources' : 'Bible versions in Resources'}</button></p></div>
-    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="26" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
+    <div><label for="sz">Text size</label><div class="range"><input id="sz" type="range" min="15" max="40" step="1" value="${S.set.size}"><output id="szo">${S.set.size}px</output></div></div>
     <div><label>Layout</label>${seg('layout', S.set.layout, [['para', 'Paragraph'], ['verse', 'Verse by verse']])}<p class="hint">In paragraph layout, inline notes and layers break the text only where they appear.</p></div>
     <div><label>Verse numbers</label>${seg('nums', S.set.nums, [[true, 'Show'], [false, 'Hide']])}</div>
     <div><label>Verse addresses</label>${seg('addr', showBN() ? 'bn' : 'trad', [['trad', 'Traditional'], ['bn', 'Bible Numbers']])}<p class="hint">Traditional writes <b>John 3:16</b>; Bible Numbers write the same verse as <b>43:003:016</b> (book : chapter : verse) everywhere in the app: the passage bar, verse panels, cross references, commentary, search and copied verses. Links like <code>#43:003:016</code> and searches for them work either way. <a href="${BN_SPEC}" target="_blank" rel="noopener">The standard</a>.</p></div>
     <h3 class="setg">Look</h3>
     <div><label>Appearance</label>${seg('theme', S.set.theme, [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']])}</div>
+    <div><label>High contrast</label>${seg('contrast', !!S.set.contrast, [[false, 'Off'], [true, 'On']])}<p class="hint">Brighter text, stronger lines and colours, for easier reading.</p></div>
+    <div><label>Bigger buttons</label>${seg('big', !!S.set.big, [[false, 'Off'], [true, 'On']])}<p class="hint">Larger menu items, buttons and labels, easier to see and tap.</p></div>
     <div><label>Highlights and markup</label>${seg('markup', S.set.markup, [[true, 'Show'], [false, 'Hide']])}</div>
     ${window.top !== window || innerWidth >= 900 ? `<div><label>iPad view</label>${seg('ipad', !!S.set.ipad, [[false, 'Off'], [true, 'On']])}<p class="hint">Shows the mobile layout in an iPad frame, so you can see it on a computer. Use the mouse where you would use a finger.</p></div>` : ''}
+    <div><label>Welcome tour</label><button class="btn" data-tourstart>Show the welcome tour again</button></div>
     <h3 class="setg">Read aloud</h3>
     <div><label for="voice">Voice</label><select id="voice"><option value="">Human recording (when available)</option><option value="sys" ${S.set.voice === 'sys' ? 'selected' : ''}>Computer voice, system default</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === S.set.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div><label>When a chapter ends</label>${seg('cont', S.set.cont, [[true, 'Keep reading'], [false, 'Stop']])}</div>
@@ -2310,8 +2374,8 @@ sheet.addEventListener('click', e => {
   if (name === 'preset') { Object.assign(S.set.layers, PRESETS[val]); S.set.noteOv = {}; S.set.cmOv = {}; }
   else if (name.startsWith('layer:')) { S.set.layers[name.slice(6)] = val; if (name === 'layer:notes') S.set.noteOv = {}; if (name === 'layer:commentary') S.set.cmOv = {}; }
   else S.set[name] = val;
-  if (name === 'theme') applyTheme();
-  save(); render(); openSettings();
+  if (name === 'theme' || name === 'contrast' || name === 'big') applyTheme();
+  const y = $('#sheetbody').scrollTop; save(); render(); openSettings(); $('#sheetbody').scrollTop = y;
 });
 
 /* ---------- iPad view: the whole app, at iPad size, inside a device frame (a page inside a page, so the mobile layout really applies) ---------- */
@@ -2700,6 +2764,7 @@ document.addEventListener('click', async e => {
   if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
   if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
+  if (q('[data-tourstart]')) { closeSheet(); return startTour(0); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
   if (menu.contains(t) && q('[data-cmsel],[data-stsel],[data-plsel]')) return; // dropdowns stay open in the menu
   if (q('[data-plopen]')) { closeMenu(); return openPlans(); }
@@ -3130,6 +3195,28 @@ async function openDevotional(id, day, slot) {
   $('#sheetbody').scrollTop = 0;
 }
 
+/* ---------- welcome tour: four short cards the first time the reader opens ---------- */
+const TOUR = [
+  { t: 'Welcome to Notation Bible', b: 'Read the Bible and mark it up like a paper Bible: highlight, write notes, and open commentary right in the text.' },
+  { t: 'Highlight by dragging', b: 'Drag your finger or mouse across words to highlight them. Pick the highlighter and its colour in the bar at the bottom.', at: '#toolbar' },
+  { t: 'Write a note', b: 'After you highlight, a note box opens under the verse. Write in it and tap Save. Tap a note later to change it.' },
+  { t: 'Everything else is in the menu', b: 'Tap the N button for Highlights & notes, Devotionals, commentary and Settings. Settings has bigger text, high contrast and bigger buttons.', at: '#menubtn' },
+];
+function startTour(step = 0) {
+  $('#tour')?.remove(); $$('.tourspot, .tourup').forEach(x => x.classList.remove('tourspot', 'tourup'));
+  if (step >= TOUR.length) { S.set.toured = 1; save(); return; }
+  const s = TOUR[step], last = step === TOUR.length - 1;
+  const el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tourt');
+  el.innerHTML = `<div class="tourcard"><p class="tourstep">${step + 1} of ${TOUR.length}</p><h2 id="tourt">${esc(s.t)}</h2><p>${esc(s.b)}</p>
+    <div class="row">${step ? '<button class="btn" data-tour="back">Back</button>' : '<button class="btn" data-tour="skip">Skip</button>'}<button class="btn primary" data-tour="next">${last ? 'Start reading' : 'Next'}</button></div></div>`;
+  document.body.appendChild(el);
+  if (s.at) { const t = $(s.at); if (t) { t.classList.add('tourspot'); t.closest('.bar')?.classList.add('tourup'); if (t.id === 'toolbar' && t.classList.contains('collapsed')) $('#tbfab')?.click(); } }
+  el.onclick = e => { const b = e.target.closest('[data-tour]'); if (!b) return; const k = b.dataset.tour; startTour(k === 'next' ? step + 1 : k === 'back' ? step - 1 : TOUR.length); };
+  el.onkeydown = e => { if (e.key === 'Escape') startTour(TOUR.length); };
+  $('[data-tour="next"]', el).focus();
+}
+window.NotationBible.tour = startTour;
+
 /* ---------- start ---------- */
 (async () => {
   M = (await getJSON('data/manifest.json')) || M;
@@ -3143,5 +3230,7 @@ async function openDevotional(id, day, slot) {
   if (S.set.ipad && window.top === window && innerWidth >= 900) ipadView(true);
   renderToolbar(); bumpIdle(); await render();
   accountStart();
+  // the tour once, for someone new (not for readers who already have marks, nor for automated tests)
+  if (!S.set.toured) { if (S.ann.length || navigator.webdriver) { S.set.toured = 1; save(); } else setTimeout(() => startTour(0), 600); }
 })();
 }

@@ -13,6 +13,7 @@ document.addEventListener('click', async e => {
   if (q('[data-ttb]')) return playTTB(q('[data-ttb]').dataset.ttb);
   if (q('[data-ttbclose]')) { $('#ttbplayer')?.remove(); return; }
   if (q('[data-devo]')) { const [id, dd, sl] = q('[data-devo]').dataset.devo.split('|'); closeMenu(); return openDevotional(id, dd, sl); }
+  if (q('[data-tourstart]')) { closeSheet(); return startTour(0); }
   if (q('#menubtn')) return menu.hidden ? openMenu() : closeMenu(true);
   if (menu.contains(t) && q('[data-cmsel],[data-stsel],[data-plsel]')) return; // dropdowns stay open in the menu
   if (q('[data-plopen]')) { closeMenu(); return openPlans(); }

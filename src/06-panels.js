@@ -133,8 +133,48 @@ async function runSearch(q) {
   h += extra;
   const re = words.length ? new RegExp('(' + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi') : null;
   h += `<p class="hint">${hits.length} verse${hits.length === 1 ? '' : 's'}${M.sample ? ' in the preview chapters' : ''}</p><ul class="list">${hits.slice(0, 300).map(x => `<li><a href="${hashOf(x.b, x.c, x.v)}"><b>${esc(label(x.b, x.c, x.v))}</b><span>${re ? esc(x.p).replace(re, '<mark>$1</mark>') : esc(x.p)}</span></a></li>`).join('')}</ul>`;
-  if (!hits.length && !ref) h += `<p class="empty"><b>No matches</b>Check spelling, or search fewer words.</p>`;
-  out.innerHTML = h;
+  if (!hits.length && !ref) h += `<p class="empty"><b>No matches in the Bible</b>Check spelling, or search fewer words.</p>`;
+  out.innerHTML = h + (words.length ? '<div id="qmore"><p class="hint">Searching your books, devotionals and commentary…</p></div>' : '');
+  if (words.length) searchMore(words, re, token);
+}
+
+/* Search everything: after the Bible, the reader's own books, their devotionals, and the commentary they
+   have chosen on the book they are reading (one book at a time keeps it quick). */
+const plainOf = html => String(html || '').replace(/<[^>]+>/g, ' ').replace(/[*_=#>`\[\]]/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function snippet(text, words, re) {
+  const l = text.toLowerCase(), i = Math.max(0, l.indexOf(words[0]));
+  const from = Math.max(0, i - 70), cut = text.slice(from, from + 200);
+  return (from ? '…' : '') + esc(cut).replace(re, '<mark>$1</mark>') + (from + 200 < text.length ? '…' : '');
+}
+async function searchMore(words, re, token) {
+  const has = t => { const l = t.toLowerCase(); return words.every(w => l.includes(w)); };
+  const parts = [];
+  // your books
+  const bh = [];
+  for (const x of myBooks()) {
+    const bk = await loadBook(x.id).catch(() => null); if (token !== searchToken) return; if (!bk) continue;
+    bk.ch.forEach((paras, ci) => paras.forEach(([, html], pi) => { if (bh.length < 60) { const t = plainOf(html); if (has(t)) bh.push({ bk, c: ci + 1, n: pi + 1, t }); } }));
+  }
+  if (bh.length) parts.push(`<h3>In your books</h3><ul class="list">${bh.slice(0, 40).map(x => `<li><a href="${bookHash(x.bk.id, x.c, x.n)}"><b>${esc(x.bk.title)} · ${esc(x.bk.toc[x.c - 1] || 'Chapter ' + x.c)}</b><span>${snippet(x.t, words, re)}</span></a></li>`).join('')}</ul>`);
+  // devotionals
+  const dh = [];
+  for (const dv of myDevos()) {
+    const d = await getJSON(`data/devotional/${dv.id}.json`); if (token !== searchToken) return; if (!d) continue;
+    for (const [day, slots] of Object.entries(d)) for (const [slot, r] of Object.entries(slots || {})) { if (dh.length >= 40 || !r) continue; const t = plainOf(`${r.title || ''} ${r.text || ''}`); if (has(t)) dh.push({ dv, day, slot, title: r.title || '', t }); }
+  }
+  if (dh.length) parts.push(`<h3>In your devotionals</h3><ul class="list">${dh.map(x => `<li><button data-devo="${esc(x.dv.id)}|${esc(x.day)}|${esc(x.slot)}"><b>${esc(x.dv.short || x.dv.name)} · ${esc(dayName(x.day))}${(x.dv.slots || ['m', 'e']).length > 1 ? ' ' + (SLOT[x.slot] || '').toLowerCase() : ''}</b><span>${snippet(x.t, words, re)}</span></button></li>`).join('')}</ul>`);
+  // commentary on the book being read
+  const src = activeCm(), b = cur.b && BY[cur.b] ? cur.b : null;
+  if (src && b && src.books?.includes(b)) {
+    let data = {};
+    if (src.url && src.split === 'chapter') { const all = await Promise.all(Array.from({ length: BY[b].ch }, (_, i) => getJSON(`${src.url}/${b}/${i + 1}.json`))); all.forEach(d => Object.assign(data, d || {})); }
+    else data = (src.url ? await getJSON(`${src.url}/${b}.json`) : await bookData(`commentary/${src.id}`, b)) || {};
+    if (token !== searchToken) return;
+    const ch = Object.entries(data).filter(([, t]) => has(plainOf(t))).slice(0, 40);
+    if (ch.length) parts.push(`<h3>In ${esc(src.short || src.name)} on ${esc(BY[b].name)}</h3><ul class="list">${ch.map(([r, t]) => { const [c, v] = r.split(':'); return `<li><a href="${hashOf(b, c, parseInt(v))}"><b>${esc(label(b, c, v.replace('-', '–')))}</b><span>${snippet(plainOf(t), words, re)}</span></a></li>`; }).join('')}</ul>`);
+  }
+  const box = $('#qmore'); if (!box || token !== searchToken) return;
+  box.innerHTML = parts.join('') || '<p class="hint">Nothing in your books, devotionals or commentary.</p>';
 }
 
 async function searchResources(q) {

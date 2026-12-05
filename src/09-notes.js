@@ -149,7 +149,11 @@ function dictate(onText, btn, state) {
 const speech = window.__speech = { on: false, paused: false, v: 1, tok: 0 };
 const synth = window.speechSynthesis;
 function voices() { return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
-function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
+// The page follows the reading; scroll away yourself and it waits 10 seconds before following again.
+let userScrollT = 0;
+['wheel', 'touchmove', 'keydown'].forEach(t => addEventListener(t, e => { if (speech.on && (t !== 'keydown' || ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key))) userScrollT = Date.now(); }, { passive: true }));
+const followOK = () => Date.now() - userScrollT > 10000;
+function highlightSpeaking() { $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); const el = $('#v' + speech.v); if (el) { el.classList.add('speaking'); if (followOK()) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } $('#aulabel').textContent = label(cur.b, cur.c, speech.v); }
 // iPhone: speech follows the silent switch unless the page declares it plays audio. Say so, and hold the session open with a silent clip.
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 function claimAudio() {
@@ -194,9 +198,11 @@ function speakVerse(delay = 0) {
   if (!speech.on || !chap?.verses) return;
   if (speech.v > chap.verses.length) {
     if (cur.bk) { // a book: on to its next chapter
+      if (speech.sleepCh) { toast('Sleep timer: reading stopped at the end of the chapter.'); return stopReading(); }
       if (S.set.cont && chap.book && cur.c < chap.book.ch.length) { speech.v = 1; speech.wait = true; goBook(cur.bk, cur.c + 1); return; }
       return stopReading();
     }
+    if (speech.sleepCh) { toast('Sleep timer: reading stopped at the end of the chapter.'); return stopReading(); }
     const nx = nextOf(cur.b, cur.c);
     if (S.set.cont && nx && M.books[nx.b]?.[nx.c]) { speech.v = 1; speech.wait = true; go(nx.b, nx.c); return; }
     return stopReading();
@@ -225,11 +231,23 @@ function startReading(v) {
   $('#audiobar').hidden = false; markbar.hidden = true; setPauseIcon(); $('#arate').value = String(S.set.rate);
   speakVerse(busy ? 150 : 0);
 }
-function stopReading() { releaseAudio(); try { speech.au?.pause(); } catch {} speech.rec = null; speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); }
+function stopReading() { releaseAudio(); try { speech.au?.pause(); } catch {} speech.rec = null; speech.on = false; speech.tok++; clearTimeout(speech.dog); synth?.cancel(); $('#audiobar').hidden = true; $$('.vb.speaking').forEach(e => e.classList.remove('speaking')); setSleep(0); }
 const setPauseIcon = () => { $('#apause').innerHTML = speech.paused ? ICON.play : ICON.pause; $('#apause').setAttribute('aria-label', speech.paused ? 'Resume' : 'Pause'); };
 function jump(d) { if (!speech.on) return; speech.tok++; synth?.cancel(); speech.paused = false; setPauseIcon(); speech.v = Math.max(1, speech.v + d); speakVerse(150); }
 $('#apause').onclick = () => { if (speech.paused) { speech.rec ? speech.au.play().catch(() => {}) : synth.resume(); speech.paused = false; } else { speech.rec ? speech.au.pause() : synth.pause(); speech.paused = true; } setPauseIcon(); };
 $('#astop').onclick = stopReading;
 $('#aprev').onclick = () => jump(-1); $('#anext').onclick = () => jump(1);
+// Sleep timer: stop reading after a while, or at the end of this chapter
+function setSleep(v) {
+  clearTimeout(speech.sleepT); clearInterval(speech.sleepTick); speech.sleepCh = v === 'ch'; speech.sleepAt = 0;
+  const sel = $('#asleep'); if (sel) { sel.value = String(v); [...sel.options].forEach(o => { o.textContent = o.dataset.t ||= o.textContent; }); }
+  if (+v > 0) {
+    speech.sleepAt = Date.now() + v * 60000;
+    speech.sleepT = setTimeout(() => { if (speech.on) { stopReading(); toast('Sleep timer: reading stopped.'); } setSleep(0); }, v * 60000);
+    const opt = sel?.selectedOptions[0];
+    speech.sleepTick = setInterval(() => { const m = Math.max(1, Math.ceil((speech.sleepAt - Date.now()) / 60000)); if (opt) opt.textContent = `Stops in ${m} min`; }, 30000);
+  }
+}
+$('#asleep').onchange = e => { setSleep(e.target.value); if (e.target.value !== '0') toast(e.target.value === 'ch' ? 'Reading will stop at the end of this chapter.' : `Reading will stop in ${e.target.value >= 60 ? '1 hour' : e.target.value + ' minutes'}.`); };
 $('#arate').onchange = e => { S.set.rate = +e.target.value; save(); if (speech.on) jump(0); };
 

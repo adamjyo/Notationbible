@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#141414">
 <meta name="color-scheme" content="dark light">
-<script>/* apply the saved appearance before first paint; dark by default */try{var t=((JSON.parse(localStorage.getItem('notationbible:v1'))||{}).set||{}).theme;document.documentElement.dataset.mode=t==='light'||t==='system'?t:'dark'}catch(e){document.documentElement.dataset.mode='dark'}</script>
+<script>/* apply the saved appearance before first paint; dark by default */try{var z=(JSON.parse(localStorage.getItem('notationbible:v1'))||{}).set||{},t=z.theme,r=document.documentElement;r.dataset.mode=t==='light'||t==='system'?t:'dark';if(z.contrast)r.classList.add('hc');if(z.big)r.classList.add('bigui')}catch(e){document.documentElement.dataset.mode='dark'}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -70,6 +70,7 @@
   <button class="ico big" id="apause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <button class="ico" id="anext" aria-label="Next verse"><svg viewBox="0 0 24 24"><path d="M17 5v14M6 5l9 7-9 7z"/></svg></button>
   <span class="alabel" id="aulabel"></span>
+  <select id="asleep" aria-label="Sleep timer" title="Sleep timer"><option value="0" selected>No timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 1 hour</option><option value="ch">Stop after this chapter</option></select>
   <select id="arate" aria-label="Reading speed"><option value=".8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select>
   <button class="ico" id="astop" aria-label="Stop reading"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>

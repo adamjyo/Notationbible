@@ -136,8 +136,8 @@ main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,20px) 22
 .mk{display:inline;white-space:nowrap;padding:1px 3px;margin-left:3px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--rule));border-radius:5px;vertical-align:.3em;line-height:1;font-size:11px;font-family:var(--sans);font-variant-emoji:text}
 .mk svg{width:11px;height:11px;stroke-width:2.2;vertical-align:-1px}
 /* inline layer blocks under a verse */
-.ib{font:15px/1.55 var(--sans);color:var(--ink);margin:.35em 0 .9em 1.4em;padding:8px 12px;border-left:2px solid var(--rule)}
-.ib h4{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--soft)}
+.ib{font:calc(var(--size) * .8)/1.55 var(--sans);color:var(--ink);margin:.35em 0 .9em 1.4em;padding:8px 12px;border-left:2px solid var(--rule)}
+.ib h4{margin:0 0 4px;font-size:max(12px,calc(var(--size) * .63));font-weight:600;color:var(--soft)}
 .ib p{margin:0 0 .5em}.ib p:last-child{margin:0}
 .ib.cm{border-left-color:color-mix(in srgb,var(--accent) 55%,var(--rule))}
 .ib.st{border-left-color:#3b6fb6;background:color-mix(in srgb,var(--sky) 35%,transparent);border-radius:0 8px 8px 0}
@@ -680,3 +680,41 @@ mark.hasnote,mark.mk-note{cursor:pointer}
 .setmore{margin:22px 0 6px;border-top:1px solid var(--rule);padding-top:12px}
 .setmore>summary{cursor:pointer;font:600 15px var(--sans);color:var(--accent)}
 .setmore[open]>summary{margin-bottom:8px}
+/* Easier to see: High contrast */
+:root.hc{--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--soft:light-dark(#2b2b2b,#e0e0e0);--rule:light-dark(#555555,#9a9a9a);--chip:light-dark(#ececec,#1c1c1c);--accent:light-dark(#0047b3,#8cc4ff)}
+:root.hc body{letter-spacing:.02em}
+:root.hc .reader .v,:root.hc .reader .bkp{font-weight:500}
+:root.hc .ib{border-left-width:4px}
+:root.hc a,:root.hc .linkbtn{text-decoration:underline;text-underline-offset:2px}
+:root.hc .btn,:root.hc .seg,:root.hc .toolbar,:root.hc .menu,:root.hc .sheet{border-color:var(--rule)}
+:root.hc .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:root.hc :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* Easier to see: Bigger buttons */
+:root.bigui body{font-size:19px}
+:root.bigui .mi{min-height:56px;font-size:19px;gap:14px}
+:root.bigui .mi svg{width:24px;height:24px}
+:root.bigui .mi .sub,:root.bigui .mi kbd{font-size:15px}
+:root.bigui .menu h4{font-size:15px}
+:root.bigui .btn{min-height:48px;font-size:17px;padding:0 18px}
+:root.bigui .seg button{min-height:48px;font-size:17px}
+:root.bigui .hint{font-size:16px}
+:root.bigui .sheethead h2{font-size:21px}
+:root.bigui .sheetbody{font-size:18px}
+:root.bigui .ico{width:48px;height:48px}
+:root.bigui .ico svg{width:26px;height:26px}
+:root.bigui .toolbar button{width:84px;min-height:64px;font-size:14px}
+:root.bigui .list button b{font-size:18px}
+:root.bigui .ib.mynote>div{font-size:18px}
+:root.bigui .set label{font-size:18px}
+/* welcome tour */
+#tour{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgb(0 0 0/.55)}
+.tourcard{width:min(440px,100%);background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:18px;padding:22px 24px;box-shadow:0 20px 60px rgb(0 0 0/.4)}
+.tourcard h2{margin:4px 0 8px;font-size:26px;line-height:1.2}
+.tourcard p{margin:0 0 16px;font-size:18px;line-height:1.5}
+.tourcard .tourstep{margin:0;font-size:14px;color:var(--soft)}
+.tourcard .row{justify-content:flex-end}
+.tourcard .btn{min-height:46px;font-size:17px;padding:0 20px}
+.tourspot{z-index:61 !important;outline:4px solid var(--accent);outline-offset:3px;border-radius:14px}
+.tourup{z-index:61 !important}
+#asleep{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:4px 6px;max-width:150px}
+:root.bigui #asleep,:root.bigui #arate{font-size:16px;min-height:40px}
