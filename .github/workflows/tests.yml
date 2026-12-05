@@ -27,6 +27,7 @@ jobs:
             spurgeon-expositions
             spurgeon-sermons
             sil-otn
+            pulpit
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Install Playwright
