@@ -1,0 +1,55 @@
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _env import ROOT, FIX, PACKS, CHROME
+from playwright.sync_api import sync_playwright
+import json
+res=[]
+def ok(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n, x, flush=True)
+packs=[dict(p, url=f"http://localhost:8765/packs-test/{p['id']}") for p in json.load(open(PACKS+'/packs.json'))]
+init = "window.NB_CONFIG = Object.assign(window.NB_CONFIG||{}, {packs: %s});" % json.dumps(packs)
+with sync_playwright() as pw:
+    br=pw.chromium.launch(**CHROME)
+    ctx=br.new_context(viewport={"width":1280,"height":900}); ctx.add_init_script(init)
+    p=ctx.new_page(); errs=[]; p.on("pageerror", lambda e: errs.append(str(e)))
+    p.goto("http://localhost:8765/#john-3"); p.evaluate("localStorage.clear()"); p.reload(); p.wait_for_selector(".v"); p.wait_for_timeout(800)
+    ok("library starts with JFB only", p.evaluate("NotationBible.state.set.library")==['jfb'])
+    p.click("#menubtn"); p.wait_for_timeout(200)
+    ok("menu has Store", p.locator("#storebtn").count()==1)
+    ok("Morning & Evening not in menu until added", p.locator("#menu [data-devo]").count()==0)
+    sel=p.locator("#menu [data-cmsel]"); ok("menu has a commentary dropdown", sel.count()==1 and sel.locator("option").count()==1)
+    p.click("#storebtn"); p.wait_for_selector("#sheet .store"); p.wait_for_timeout(200)
+    items=p.locator("#sheet .sitem"); ok("Resources lists commentaries and devotionals", items.count()>=17 and "Faith's Checkbook" in p.inner_text("#sheet"), items.count())
+    ok("items not yet added have a button", p.locator("#sheet [data-get]").count()>=15 and "Included" in p.inner_text("#sheet"))
+    p.screenshot(path="/tmp/ic/store.png")
+    p.click('#sheet [data-get="matthew-henry"]'); p.wait_for_timeout(800)
+    ok("Free adds Matthew Henry to the library", "matthew-henry" in p.evaluate("NotationBible.state.set.library") and p.locator('#sheet [data-get="matthew-henry"]').count()==0)
+    ok("and makes it the commentary shown", p.evaluate("NotationBible.state.set.cmActive")=="matthew-henry")
+    p.click('#sheet [data-get="spurgeon-morning-evening"]'); p.wait_for_timeout(500)
+    p.click('#sheet [data-get="maclaren"]'); p.wait_for_timeout(500)
+    p.keyboard.press("Escape"); p.click("#menubtn"); p.wait_for_timeout(200)
+    ok("devotional now in the menu", p.locator("#menu [data-devo]").count()==1)
+    opts=p.locator("#menu [data-cmsel] option").all_inner_texts(); ok("dropdown lists the library", opts==['Jamieson-Fausset-Brown','Matthew Henry',"MacLaren's Expositions"], opts)
+    p.screenshot(path="/tmp/ic/menu_store.png", clip={"x":880,"y":0,"width":400,"height":900})
+    p.select_option("#menu [data-cmsel]", "matthew-henry"); p.wait_for_timeout(900)
+    ok("menu stays open after choosing", not p.locator("#menu").is_hidden())
+    p.keyboard.press("Escape")
+    # verse panel uses the active commentary + dropdown
+    p.locator('#reader [data-panel="16"]').first.click(); p.wait_for_selector("#sheet [data-cmsel]"); p.wait_for_timeout(300)
+    ok("John 3:16 shows Henry's comment on 3:1-21", "Matthew Henry · John 3:1–21" in p.inner_text("#sheet"), p.inner_text("#sheet .cmhd") if p.locator("#sheet .cmhd").count() else '')
+    p.select_option("#sheet [data-cmsel]", "maclaren"); p.wait_for_timeout(1200)
+    ok("switching in the verse panel shows MacLaren", "MacLaren" in p.inner_text("#sheet .cmhd"), p.inner_text("#sheet")[:100])
+    ok("choice is global", p.evaluate("NotationBible.state.set.cmActive")=="maclaren")
+    p.screenshot(path="/tmp/ic/vp_dropdown.png")
+    p.keyboard.press("Escape")
+    # only the active commentary's markers in the chapter
+    n_mk=p.locator("#reader .ib.cm").count(); ok("chapter shows the chosen commentary in the text", n_mk>=1, n_mk)
+    # remove
+    p.click("#menubtn"); p.click("#storebtn"); p.wait_for_selector("#sheet .store")
+    p.click('#sheet [data-drop="maclaren"]'); p.wait_for_timeout(500)
+    ok("Remove takes it out and falls back to JFB", "maclaren" not in p.evaluate("NotationBible.state.set.library") and p.evaluate("NotationBible.state.set.cmActive")=="jfb")
+    p.keyboard.press("Escape")
+    p.click("#menubtn"); p.click("#setbtn"); p.wait_for_timeout(300)
+    ok("settings shows the commentary dropdown", p.locator("#sheet [data-cmsel]").count()==1)
+    ok("no script errors", not errs, errs)
+    br.close()
+print(sum(res),"/",len(res))

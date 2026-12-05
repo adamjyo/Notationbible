@@ -1,0 +1,38 @@
+# Browser tests: opens the reader in headless Chromium and checks reading, notes,
+# highlighting, menus, books and study packs. Run locally with: python3 tests/run.py
+name: Tests
+on:
+  push:
+    branches: [claude/initial-reader, main]
+    paths-ignore: ['data/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+concurrency: { group: tests-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Study packs used by the tests (from the resources branch)
+        uses: actions/checkout@v4
+        with:
+          ref: resources
+          path: packs-test
+          sparse-checkout: |
+            matthew-henry
+            maclaren
+            spurgeon-expositions
+            spurgeon-sermons
+            sil-otn
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install Playwright
+        run: pip install -q playwright && python -m playwright install --with-deps chromium
+      - name: Run tests
+        env: { TZ: America/Chicago }
+        run: python tests/run.py
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: /tmp/ic, retention-days: 7 }

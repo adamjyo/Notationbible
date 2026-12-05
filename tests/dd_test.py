@@ -1,0 +1,52 @@
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _env import ROOT, FIX, PACKS, CHROME
+from playwright.sync_api import sync_playwright
+res=[]
+def ok(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n, x, flush=True)
+with sync_playwright() as pw:
+    br=pw.chromium.launch(**CHROME)
+    p=br.new_page(viewport={"width":1280,"height":1000}); errs=[]; p.on("pageerror", lambda e: errs.append(str(e)))
+    p.goto("http://localhost:8765/#john-1"); p.evaluate("localStorage.clear()"); p.reload(); p.wait_for_selector(".v")
+    p.click("#menubtn"); p.wait_for_timeout(300)
+    labs=p.evaluate("[...document.querySelectorAll('#menu .mi .lab')].map(e=>e.textContent.trim())")
+    ok("Studies no longer under Tools, Showing row gone", labs.count("Studies")==1 and "Showing" not in labs, labs)
+    rows=p.locator("#menu .mdd"); ok("three dropdown rows", rows.count()==3, rows.count())
+    ok("commentary row has picker and toggle", p.locator('#menu .mdd [data-cmsel]').count()==1 and p.get_attribute('#menu .mdd [data-layer="commentary"]','aria-checked')=="true")
+    p.screenshot(path="/tmp/ic/dd_menu.png", clip={"x":900,"y":40,"width":380,"height":900})
+    # commentary toggle off/on keeps menu open
+    p.click('#menu [data-layer="commentary"]'); p.wait_for_timeout(500)
+    ok("commentary toggles off, menu stays", not p.is_hidden("#menu") and p.get_attribute('#menu [data-layer="commentary"]','aria-checked')=="false" and p.locator("#reader .ib.cm").count()==0)
+    p.click('#menu [data-layer="commentary"]'); p.wait_for_timeout(500)
+    ok("commentary back on", p.locator("#reader .ib.cm").count()>0)
+    # clicking label does nothing
+    p.click('#menu .mdd .lab >> nth=0'); p.wait_for_timeout(200); ok("clicking a row label keeps the menu", not p.is_hidden("#menu"))
+    # studies toggle
+    on=p.get_attribute('#menu [data-layer="studies"]','aria-checked'); p.click('#menu [data-layer="studies"]'); p.wait_for_timeout(400)
+    ok("studies toggles", p.get_attribute('#menu [data-layer="studies"]','aria-checked')!=on)
+    p.click('#menu [data-layer="studies"]'); p.wait_for_timeout(300)
+    opts=p.evaluate("[...document.querySelectorAll('#menu [data-stsel] option')].map(o=>o.value)")
+    p.select_option('#menu [data-stsel]', opts[1]); p.wait_for_timeout(600)
+    ok("study dropdown opens a study", not p.is_hidden("#sheet") and p.is_hidden("#menu"), p.inner_text("#sheettitle"))
+    p.keyboard.press("Escape"); p.click("#menubtn"); p.select_option('#menu [data-stsel]', "*"); p.wait_for_timeout(400)
+    ok("All studies opens the list", p.inner_text("#sheettitle")=="Studies")
+    # plans
+    p.keyboard.press("Escape"); p.click("#menubtn"); p.wait_for_timeout(200)
+    ok("plan toggle off at start", p.get_attribute('#menu [data-layer="plan"]','aria-checked')=="false")
+    p.select_option('#menu [data-plsel]', "gospels-30"); p.wait_for_timeout(500)
+    ok("choosing a plan starts it", "Gospels" in p.inner_text("#sheettitle"), p.inner_text("#sheettitle"))
+    p.click('#sheet .pcheck >> nth=0'); p.wait_for_timeout(300)
+    p.keyboard.press("Escape"); p.click("#menubtn"); p.wait_for_timeout(200)
+    ok("plan toggle on, day shown", p.get_attribute('#menu [data-layer="plan"]','aria-checked')=="true" and "day 1" in p.evaluate("document.querySelector('#menu [data-plsel]').selectedOptions[0].textContent"))
+    p.click('#menu [data-layer="plan"]'); p.wait_for_timeout(300)
+    ok("off pauses plan", p.evaluate("NotationBible.state.plan")==None and p.evaluate("NotationBible.state.set.planOff.id")=="gospels-30")
+    p.click('#menu [data-layer="plan"]'); p.wait_for_timeout(300)
+    ok("on resumes with progress", p.evaluate("NotationBible.state.plan.done.length")==1)
+    p.click('#menu [data-plopen]'); p.wait_for_timeout(400); ok("label opens the plan", "Gospels" in p.inner_text("#sheettitle"))
+    p.keyboard.press("Escape"); p.reload(); p.wait_for_selector(".v"); p.click("#menubtn")
+    ok("plan persists after reload", p.get_attribute('#menu [data-layer="plan"]','aria-checked')=="true")
+    p.screenshot(path="/tmp/ic/dd_menu2.png", clip={"x":900,"y":40,"width":380,"height":900})
+    ok("no script errors", not errs, errs)
+    p2=br.new_page(viewport={"width":390,"height":844}); p2.goto("http://localhost:8765/#john-1"); p2.wait_for_selector(".v"); p2.click("#menubtn"); p2.wait_for_timeout(300); p2.screenshot(path="/tmp/ic/dd_phone.png")
+    br.close()
+print(sum(res),"/",len(res))

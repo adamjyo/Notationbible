@@ -1,0 +1,48 @@
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _env import ROOT, FIX, PACKS, CHROME
+from playwright.sync_api import sync_playwright
+res=[]
+def ok(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n, x)
+with sync_playwright() as pw:
+    br=pw.chromium.launch(**CHROME)
+    p=br.new_page(viewport={"width":1280,"height":900})
+    errs=[]; p.on("pageerror", lambda e: errs.append(str(e)))
+    p.goto("http://localhost:8765/#john-3"); p.evaluate("localStorage.clear()"); p.reload(); p.wait_for_selector(".v")
+    p.click("#refbtn"); p.wait_for_selector(".wheels"); p.wait_for_timeout(300)
+    ok("three wheels", p.locator(".wcol").count()==3)
+    ok("starts at current book/chapter", p.inner_text(".wcol[data-w=b] .wi.on")=="John" and p.inner_text(".wcol[data-w=c] .wi.on")=="3", p.inner_text("#sheettitle"))
+    ok("verse wheel has John 3's 36 verses", p.locator(".wcol[data-w=v] .wi").count()==36)
+    p.screenshot(path="/tmp/ic/wheel_desk.png")
+    # scroll the book wheel to Genesis (index 0)
+    p.eval_on_selector(".wcol[data-w=b]","e=>e.scrollTop=0"); p.wait_for_timeout(500)
+    ok("book wheel spins to Genesis", p.inner_text(".wcol[data-w=b] .wi.on")=="Genesis")
+    ok("chapters follow the book (50)", p.locator(".wcol[data-w=c] .wi").count()==50)
+    # click chapter 1? pick chapter 24 by scroll
+    p.eval_on_selector(".wcol[data-w=c]","e=>e.scrollTop=23*44"); p.wait_for_timeout(500)
+    ok("Genesis 24 has 67 verses", p.locator(".wcol[data-w=v] .wi").count()==67)
+    p.click(".wcol[data-w=v] .wi[data-i='2']"); p.wait_for_timeout(700)
+    ok("clicking a verse selects it", p.inner_text("#sheettitle")=="Genesis 24:3", p.inner_text("#sheettitle"))
+    # keyboard: focus book, type 'r' -> Ruth, arrow down -> 1 Samuel
+    p.focus(".wcol[data-w=b]"); p.keyboard.press("r"); p.wait_for_timeout(200)
+    ok("typing a letter jumps to a book", p.inner_text(".wcol[data-w=b] .wi.on")=="Ruth", p.inner_text(".wcol[data-w=b] .wi.on"))
+    p.keyboard.press("ArrowDown"); p.wait_for_timeout(300)
+    ok("arrow keys step the wheel", p.inner_text(".wcol[data-w=b] .wi.on")=="1 Samuel")
+    ok("chapter is clamped to the new book", int(p.inner_text(".wcol[data-w=c] .wi.on"))<=31)
+    p.click("#wgo"); p.wait_for_timeout(600)
+    ok("Go opens the passage", p.evaluate("location.hash").startswith("#1-samuel-4"), p.evaluate("location.hash"))
+    ok("sheet closed", p.locator("#sheet").is_hidden())
+    p.click("#refbtn"); p.wait_for_selector(".wheels"); p.click("#wcancel"); p.wait_for_timeout(200)
+    ok("Cancel closes", p.locator("#sheet").is_hidden())
+    # other sheets not affected by picker class
+    p.click("#refbtn"); p.wait_for_selector(".wheels"); p.click("#wcancel")
+    ok("no script errors", not errs, errs)
+    br.close()
+    b2=pw.chromium.launch(**CHROME)
+    m=b2.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+    m.goto("http://localhost:8765/#psalms-119"); m.wait_for_selector(".v"); m.click("#refbtn"); m.wait_for_selector(".wheels"); m.wait_for_timeout(400)
+    ok("mobile: Psalm 119 has 176 verses", m.locator(".wcol[data-w=v] .wi").count()==176)
+    box=m.locator("#sheet").bounding_box(); ok("mobile: sits at the bottom", box["y"]+box["height"]>=843 and box["height"]<500, box)
+    m.screenshot(path="/tmp/ic/wheel_mob.png")
+    b2.close()
+print(sum(res),"/",len(res))
