@@ -29,7 +29,12 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
 const SET_DEFAULTS = { addr: 'trad', version: 'bsb', compareTr: 'kjv', commentaries: ['jfb'], library: ['jfb'], cmActive: 'jfb', theme: 'dark', size: 19, font: 'sans', layout: 'para', nums: true, markup: true, rate: 1, voice: '', cont: true };
 S.set = Object.assign({}, SET_DEFAULTS, S.set || {});
 // appearance: dark by default; 'system' follows the device (and the claude.ai viewer's theme when previewed there)
-const applyTheme = () => { document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark'; };
+const applyTheme = () => {
+  document.documentElement.dataset.mode = ['dark', 'light', 'system'].includes(S.set.theme) ? S.set.theme : 'dark';
+  // the phone's status bar and the home-screen app's frame take the page colour
+  const light = S.set.theme === 'light' || (S.set.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : '#141414');
+};
 const isDark = () => S.set.theme === 'dark' || (S.set.theme === 'system' && (document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 applyTheme();
 S.set.layers = Object.assign({}, PRESETS.study, S.set.layers || {}); if (S.set.layers.notes === 'markers') S.set.layers.notes = 'inline'; // notes always sit in the text (Markers opened them in a panel)

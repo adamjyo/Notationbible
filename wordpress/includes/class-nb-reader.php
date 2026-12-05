@@ -21,6 +21,7 @@ class NB_Reader {
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_serve' ), 0 );
 		add_action( 'init', array( __CLASS__, 'maybe_serve_worker' ), 1 );
+		add_action( 'init', array( __CLASS__, 'maybe_serve_manifest' ), 1 );
 		add_shortcode( 'notation_bible', array( __CLASS__, 'shortcode' ) );
 		add_action( 'init', array( __CLASS__, 'decide_home' ), 5 );
 	}
@@ -189,6 +190,46 @@ class NB_Reader {
 		exit;
 	}
 
+	/**
+	 * The home-screen app's manifest, made for this site: it opens the reader page full screen
+	 * (no browser bar), under the site's own name.
+	 */
+	public static function manifest_url() {
+		return add_query_arg( array( 'nb_manifest' => '1', 'v' => rawurlencode( NB_VERSION ) ), home_url( '/' ) );
+	}
+
+	public static function maybe_serve_manifest() {
+		if ( empty( $_GET['nb_manifest'] ) || is_admin() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$base  = NB_URL . 'app/';
+		$ver   = rawurlencode( NB_VERSION );
+		$scope = wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+		$name  = self::tab_title();
+		$m     = array(
+			'id'               => self::page_url(),
+			'name'             => $name,
+			'short_name'       => mb_strlen( $name ) > 14 ? 'Notation Bible' : $name,
+			'start_url'        => self::page_url(),
+			'scope'            => $scope ? $scope : '/',
+			'display'          => 'standalone',
+			'display_override' => array( 'standalone', 'minimal-ui' ),
+			'orientation'      => 'any',
+			'background_color' => '#141414',
+			'theme_color'      => '#141414',
+			'icons'            => array(
+				array( 'src' => $base . 'icon-192.png?ver=' . $ver, 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any' ),
+				array( 'src' => $base . 'icon-512.png?ver=' . $ver, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any' ),
+				array( 'src' => $base . 'icon.svg?ver=' . $ver, 'sizes' => 'any', 'type' => 'image/svg+xml' ),
+			),
+		);
+		status_header( 200 );
+		header( 'Content-Type: application/manifest+json; charset=utf-8' );
+		header( 'Cache-Control: public, max-age=3600' );
+		echo wp_json_encode( $m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput
+		exit;
+	}
+
 	/** The app's index.html with asset URLs pointed at the plugin folder. */
 	public static function page_html() {
 		$html = file_get_contents( NB_DIR . 'app/index.html' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -213,7 +254,7 @@ class NB_Reader {
 		$html = str_replace( 'href="icon.svg"', 'href="' . esc_url( $base . 'icon.svg?ver=' . $ver ) . '"', $html );
 		// home-screen icons: iPhones need a PNG touch icon (they ignore SVG and draw a plain letter instead)
 		$html = str_replace( 'href="apple-touch-icon.png"', 'href="' . esc_url( $base . 'apple-touch-icon.png?ver=' . $ver ) . '"', $html );
-		$html = str_replace( 'href="manifest.webmanifest"', 'href="' . esc_url( $base . 'manifest.webmanifest?ver=' . $ver ) . '"', $html );
+		$html = str_replace( 'href="manifest.webmanifest"', 'href="' . esc_url( self::manifest_url() ) . '"', $html );
 		$html = str_replace( 'src="app.js"', 'src="' . esc_url( $base . 'app.js?ver=' . $ver ) . '"', $html );
 		$boot = '<script>window.NB_BASE=' . wp_json_encode( $base ) . ';window.NB_CONFIG=' . wp_json_encode( $cfg ) . ';</script>' . "\n"
 			. '<script src="' . esc_url( $base . 'books.js?ver=' . $ver ) . '"></script>';

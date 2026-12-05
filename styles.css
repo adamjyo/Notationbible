@@ -46,7 +46,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 a{color:var(--accent)}
 
 /* top bar + layer chips */
-.bar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:4px max(2vw,10px);background:var(--bg);border-bottom:1px solid var(--rule)}
+.bar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(4px + env(safe-area-inset-top)) max(2vw,10px,env(safe-area-inset-right)) 4px max(2vw,10px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--rule)}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px;justify-self:start;white-space:nowrap}
 .refnav{display:flex;align-items:center;gap:2px}
 .refbtn{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;font-weight:600;white-space:nowrap}
@@ -58,7 +58,7 @@ a{color:var(--accent)}
 .menubtn{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:48px;padding:2px 6px;border-radius:10px;border:0;margin-left:4px}
 .menubtn svg{width:42px;height:35px}
 .menubtn:hover,.menubtn[aria-expanded=true]{background:var(--chip)}
-.menu{position:fixed;z-index:28;top:58px;right:max(2vw,10px);width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 74px);overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:0 16px 40px rgb(0 0 0/.18);padding:6px}
+.menu{position:fixed;z-index:28;top:calc(58px + env(safe-area-inset-top));right:max(2vw,10px);width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 74px);overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:0 16px 40px rgb(0 0 0/.18);padding:6px}
 .menu h4{margin:10px 12px 4px;font-size:12px;font-weight:600;color:var(--soft)}
 .menu hr{border:0;border-top:1px solid var(--rule);margin:6px 4px}
 .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:9px;text-align:left;font-size:15px}
@@ -221,7 +221,7 @@ body[data-active-tool]:not([data-active-tool=""]) .tag:hover{color:inherit}
 /* sheet */
 .scrim{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.28)}
 .sheet{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(480px,100vw);display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--rule);box-shadow:-12px 0 40px rgb(0 0 0/.12)}
-.sheethead{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 20px;border-bottom:1px solid var(--rule)}
+.sheethead{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 8px 20px;border-bottom:1px solid var(--rule)}
 #sheetback:not([hidden])+h2{margin-left:-12px}
 .sheethead h2{flex:1;margin:0;font-size:17px;font-weight:600}
 .sheetbody{flex:1;overflow:auto;padding:18px 22px 60px}
@@ -362,7 +362,7 @@ body.nt-open .dock{z-index:30}
   .bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0;padding:2px 4px} /* equal sides keep the passage bar centred */
   .brand span,.tr{display:none}
   .menubtn{padding:2px 4px}
-  .menu{top:52px;right:8px}
+  .menu{top:calc(52px + env(safe-area-inset-top));right:8px}
   .refnav{justify-self:center}.refbtn{padding:0 6px}
   .tools .ico{width:40px}
     .sheet{top:auto;height:90vh;width:100vw;border-left:0;border-top:1px solid var(--rule);border-radius:18px 18px 0 0}
