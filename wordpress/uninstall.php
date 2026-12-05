@@ -10,6 +10,16 @@ if ( is_array( $nb_settings ) && ! empty( $nb_settings['delete_data'] ) ) {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'nb_' . $nb_t ); // phpcs:ignore WordPress.DB
 	}
 	delete_option( 'nb_db_version' );
+	// readers' book copies go with their accounts
+	$nb_up   = wp_upload_dir( null, false );
+	$nb_root = trailingslashit( $nb_up['basedir'] ) . 'notation-bible/reader-books';
+	if ( is_dir( $nb_root ) ) {
+		$nb_it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $nb_root, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+		foreach ( $nb_it as $nb_f ) {
+			$nb_f->isDir() ? @rmdir( $nb_f->getPathname() ) : @unlink( $nb_f->getPathname() ); // phpcs:ignore
+		}
+		@rmdir( $nb_root ); // phpcs:ignore
+	}
 }
 wp_clear_scheduled_hook( 'nb_cleanup_sessions' );
 delete_option( 'nb_settings' );

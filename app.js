@@ -567,7 +567,8 @@ const go = (b, c, v) => { const h = hashOf(b, c, v); if (location.hash === h) { 
    (tags: p paragraph, h heading, q quotation, li list item, r Scripture proofs as plain text), plus for PDFs
    pg: the page each paragraph came from. Paragraph n of chapter c has the address bk:<id>:<c>:<n>, so
    highlights, notes, the pen and NoteTrees work on it as they do on verses. Books live on this device
-   (IndexedDB); S.set.books lists them so the library and other devices know what you have. */
+   (IndexedDB); S.set.books lists them so the library and other devices know what you have. With a reader
+   account, a compressed copy of each book's text is saved to the account, so the book opens on any device. */
 const BOOKDB = (() => {
   let db; const open = () => db || (db = new Promise((res, rej) => {
     const r = indexedDB.open('notationbible-books', 1);
@@ -582,9 +583,50 @@ const myBooks = () => S.set.books || [];
 const bookHash = (id, c, n) => `#book/${id}/${c}${n ? '/' + n : ''}`;
 let BOOK_INDEX = null; // the free books in Load Resources (data/books/index.json)
 const loadBookIndex = async () => BOOK_INDEX ??= await getJSON('data/books/index.json').catch(() => []) || [];
+// a book's text, gzip-compressed and base64-encoded, for the account copy
+async function bookPack(bk) {
+  const gz = new Uint8Array(await new Response(new Blob([JSON.stringify(bk)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let bin = ''; for (let i = 0; i < gz.length; i += 0x8000) bin += String.fromCharCode.apply(null, gz.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function bookUnpack(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+const cloudable = x => x && x.kind !== 'store'; // free books come from this site; everything else is copied to the account
+async function uploadBook(bk) {
+  if (!ACCT?.reader || !cloudable(bk) || typeof CompressionStream === 'undefined') return false;
+  const r = await api('books/' + encodeURIComponent(bk.id), 'PUT', { data: await bookPack(bk) });
+  if (r.status === 401) { signedOutElsewhere(); return false; }
+  if (!r.ok) { if (r.status === 413) toast(r.data.message || `${bk.title} is too large to save to your account. It stays on this device.`); return false; }
+  const x = myBooks().find(b => b.id === bk.id);
+  if (x && !x.cloud) { S.set.books = myBooks().map(b => b.id === bk.id ? { ...b, cloud: 1 } : b); save(); }
+  return true;
+}
+async function fetchBookCopy(id) {
+  if (!ACCT?.reader || typeof DecompressionStream === 'undefined') return null;
+  const r = await api('books/' + encodeURIComponent(id));
+  if (!r.ok || !r.data.data) return null;
+  try { const bk = await bookUnpack(r.data.data); return bk && bk.id === id && Array.isArray(bk.ch) ? bk : null; } catch { return null; }
+}
+// after signing in: books opened on this device before the account knew about them are copied up
+let booksSyncing = false;
+async function syncBooks() {
+  if (!ACCT?.reader || booksSyncing) return; booksSyncing = true;
+  try {
+    for (const x of myBooks().filter(b => cloudable(b) && !b.cloud)) {
+      const bk = await BOOKDB.get('books', x.id).catch(() => null);
+      if (bk) await uploadBook(bk);
+    }
+  } finally { booksSyncing = false; }
+}
 async function loadBook(id) {
   if (bkCache.has(id)) return bkCache.get(id);
   let bk = await BOOKDB.get('books', id).catch(() => null);
+  if (!bk && cloudable(myBooks().find(x => x.id === id))) { // opened on another device: bring the account's copy here
+    bk = await fetchBookCopy(id);
+    if (bk) await BOOKDB.put('books', id, bk).catch(() => {});
+  }
   if (!bk && (await loadBookIndex()).some(x => x.id === id)) { // a free book: fetch it once, keep it on this device
     bk = await getJSON(`data/books/${id}.json`).catch(() => null);
     if (bk) { bk.kind = 'store'; await BOOKDB.put('books', id, bk).catch(() => {}); }
@@ -594,11 +636,15 @@ async function loadBook(id) {
 }
 async function addBook(bk) { // keep a book and list it in the library
   bkCache.set(bk.id, bk); await BOOKDB.put('books', bk.id, bk);
-  S.set.books = [...myBooks().filter(x => x.id !== bk.id), { id: bk.id, title: bk.title, author: bk.author || '', kind: bk.kind, n: bk.ch.length, t: Date.now() }];
+  const was = myBooks().find(x => x.id === bk.id);
+  S.set.books = [...myBooks().filter(x => x.id !== bk.id), { id: bk.id, title: bk.title, author: bk.author || '', kind: bk.kind, n: bk.ch.length, t: Date.now(), ...(was?.cloud ? { cloud: 1 } : {}) }];
   save();
+  if (cloudable(bk) && !was?.cloud) uploadBook(bk);
 }
 async function dropBook(id) {
+  const x = myBooks().find(b => b.id === id);
   S.set.books = myBooks().filter(x => x.id !== id); save();
+  if (ACCT?.reader && cloudable(x)) api('books/' + encodeURIComponent(id), 'DELETE');
   bkCache.delete(id); await BOOKDB.del('books', id).catch(() => {}); await BOOKDB.del('files', id).catch(() => {});
 }
 // Imported files are not trusted: their paragraphs keep only text and a few inline styles.
@@ -620,7 +666,10 @@ async function renderBook() {
   if (!bk) {
     $('#reflabel').innerHTML = '<span class="lfull">Book</span><span class="lshort" aria-hidden="true">Book</span>';
     reader.className = 'reader book';
-    reader.innerHTML = `<div class="missing"><h3>This book isn't on this device</h3><p>Books you open live on the device you opened them on. Open it again from <button class="linkbtn" data-mybooks>My books</button>.</p></div>`;
+    const listed = myBooks().find(x => x.id === id);
+    reader.innerHTML = listed && ACCT?.reader
+      ? `<div class="missing"><h3>${esc(listed.title)} couldn't be brought to this device</h3><p>It may not have finished saving to your account from the device you opened it on, or you're offline. Try again in a moment, or open the file again from <button class="linkbtn" data-mybooks>My books</button>.</p></div>`
+      : `<div class="missing"><h3>This book isn't on this device</h3><p>${listed && ACCT?.api ? 'Sign in to bring your books from your other devices, or open' : 'Books you open live on the device you opened them on. Open'} it again from <button class="linkbtn" data-mybooks>My books</button>.</p></div>`;
     chap = null; return;
   }
   if (bk.kind === 'store' && !myBooks().some(x => x.id === id)) addBook(bk); // reading a free book adds it to My books
@@ -664,7 +713,7 @@ async function openMyBooks() {
   openSheet('My books', `<p class="hint" style="margin-top:0">Read, highlight and write notes in other books the same way as in the Bible.</p>
     <p class="bkimport"><label class="btn primary">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label><button class="btn" data-gutenberg>Import from Gutenberg</button>${idx.length ? '<button class="btn" data-store="books">Creeds &amp; confessions</button>' : ''}</p>
     ${mine.length ? `<ul class="store">${mine.map(x => `<li class="sitem"><div><b><a href="${bookHash(x.id, 1)}">${esc(x.title)}</a></b><span>${esc(x.author || '')}</span><small>${kind(x.kind)} · ${x.n} chapter${x.n === 1 ? '' : 's'}</small></div><button class="linkbtn" data-bkdrop="${esc(x.id)}">Remove</button></li>`).join('')}</ul>` : '<p class="hint">No books yet. Open a PDF or ePub from your device, or add a free book.</p>'}
-    <p class="hint">Your files stay on this device. Highlights and notes in them sync with your account like the rest.</p>`);
+    <p class="hint">${ACCT?.reader ? 'Your books are saved to your account with your highlights and notes, so they open on your other devices too. (A PDF\'s original pages stay on the device you opened it on.)' : ACCT?.api ? 'Sign in and your books follow you to your other devices, with your highlights and notes.' : 'Your files stay on this device.'}</p>`);
 }
 async function importBookFile(file) {
   if (!file) return;
@@ -695,7 +744,7 @@ async function storeBooks(focus) {
   const idx = await loadBookIndex(), mine = new Set(myBooks().map(b => b.id));
   if (!$('#storebooks')) return;
   const card = x => `<li class="sitem"><div><b>${esc(x.title)}</b><span>${esc([x.author, x.about].filter(Boolean).join(' · '))}</span><small>${[`${x.n} chapter${x.n === 1 ? '' : 's'}`, x.license || 'Public domain', x.bytes ? mb(x.bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
-    ${mine.has(x.id) ? `<span class="sgot">In your library <a class="linkbtn" href="${bookHash(x.id, 1)}">Read</a></span>` : `<button class="btn primary sfree" data-bkget="${esc(x.id)}">Free</button>`}</li>`;
+    ${mine.has(x.id) ? `<span class="sgot"><span>In your library <a class="linkbtn" href="${bookHash(x.id, 1)}">Read</a></span><button class="btn sdrop" data-bkstoredrop="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">Remove</button></span>` : `<button class="btn primary sfree" data-bkget="${esc(x.id)}">Free</button>`}</li>`;
   box.innerHTML = `<h3 id="store-books">Books</h3><p class="hint">Read and mark up other books the same way as the Bible.</p><p class="bkimport"><button class="btn primary" data-gutenberg>Import from Gutenberg</button><label class="btn">Open a PDF or ePub<input type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" data-bkfile hidden></label></p>`
     + (idx.length ? BOOK_GROUPS.map(([g, t]) => { const xs = idx.filter(x => x.group === g); return xs.length ? `<h4 class="sgroup">${t}</h4><ul class="store">${xs.map(card).join('')}</ul>` : ''; }).join('') : '');
   if (focus === 'books') $('#store-books')?.scrollIntoView({ block: 'start' });
@@ -2601,6 +2650,7 @@ document.addEventListener('click', async e => {
   if (q('.bktoc a') || q('.sitem a[href^="#book/"]') || q('.sgot a[href^="#book/"]')) closeSheet(); // a chapter or book picked: the link opens it
   if (q('[data-bkpages]')) return openPages();
   if (q('[data-mybooks]')) { closeMenu(); return openMyBooks(); }
+  if (q('[data-bkstoredrop]')) { const id = q('[data-bkstoredrop]').dataset.bkstoredrop, t = myBooks().find(b => b.id === id)?.title || 'The book'; return dropBook(id).then(() => { if (cur.bk === id) location.hash = S.last && !S.last.startsWith('#book/') ? S.last : '#john-1'; storeBooks('books'); toast(`${t} removed from My books. Your highlights and notes in it are kept.`); }); }
   if (q('[data-bkdrop]')) { const id = q('[data-bkdrop]').dataset.bkdrop; return dropBook(id).then(() => { if (cur.bk === id) location.hash = S.last && !S.last.startsWith('#book/') ? S.last : '#john-1'; openMyBooks(); }); }
   if (q('[data-bkget]')) return getFreeBook(q('[data-bkget]').dataset.bkget);
   if (q('[data-gutenberg]')) return openGutenberg();
@@ -2782,7 +2832,7 @@ async function signedIn(reader, msg) {
   }
   const had = S.ann.length + Object.keys(S.trees || {}).length;
   ACCT.reader = reader; closeSheet();
-  await pull();
+  await pull(); syncBooks();
   toast(msg || (had ? `Signed in. Notes from this device were added to your account.` : `Signed in as ${reader.name}.`));
 }
 async function accountStart() {
@@ -2793,7 +2843,7 @@ async function accountStart() {
   const token = new URLSearchParams(location.search).get('nbreset');
   const st = await api('state');
   if (st.ok) { ACCT.signups = !!st.data.signups; if (!st.data.accounts) { ACCT.api = ''; return; } }
-  if (st.ok && st.data.reader) { ACCT.reader = st.data.reader; await pull(); }
+  if (st.ok && st.data.reader) { ACCT.reader = st.data.reader; await pull(); syncBooks(); }
   else if (st.ok && loadBase() && (S.ann.length || Object.keys(S.trees || {}).length)) toast('Sign in to keep your notes syncing. Your notes on this device are kept.');
   if (token) openReset(token);
 }
@@ -2903,7 +2953,7 @@ function openStore(focus) {
   const { cms, dv, bibles, audio } = storeItems(), lib = new Set(S.set.library || ['jfb']);
   const card = x => { const got = x.builtin && x.kind === 'bible' || lib.has(x.id), incl = x.id === 'jfb' || x.kind === 'bible' && x.builtin;
     return `<li class="sitem"><div><b>${esc(x.name)}</b><span>${esc(x.about || '')}</span><small>${[x.books ? `${x.books.length} book${x.books.length === 1 ? '' : 's'}` : '', x.license, x.zip_bytes ? mb(x.zip_bytes) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
-      ${got ? `<span class="sgot">${incl ? 'Included' : 'In your library'}${incl ? '' : `<button class="linkbtn" data-drop="${esc(x.id)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">${x.kind === 'bible' ? 'Download' : 'Free'}</button>`}</li>`; };
+      ${got ? `<span class="sgot">${incl ? 'Included' : `<span>In your library</span><button class="btn sdrop" data-drop="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">Remove</button>`}</span>` : `<button class="btn primary sfree" data-get="${esc(x.id)}">${x.kind === 'bible' ? 'Download' : 'Free'}</button>`}</li>`; };
   const sec = (k, title, items) => items.length ? `<h3 id="store-${k}">${title}</h3><ul class="store">${items.map(card).join('')}</ul>` : '';
   const order = focus === 'commentary' ? ['commentary', 'bible'] : ['bible', 'commentary'];
   const parts = { bible: sec('bible', 'Bible versions', bibles), commentary: sec('commentary', 'Commentaries', cms) };
@@ -2924,11 +2974,14 @@ function storeGet(id) {
   toast(x.kind === 'audio' ? `${x.name} added. Episodes show under each chapter's heading.` : x.kind === 'bible' ? `${x.abbr || x.name} added. You are reading it now; switch versions in settings.` : x.kind === 'commentary' ? `${x.name} added. It is now the commentary shown.` : `${x.name} added to the menu.`);
 }
 function storeDrop(id) {
-  const x = storeItems().bibles.find(i => i.id === id);
+  const { cms, dv, bibles, audio } = storeItems(), x = [...bibles, ...cms, ...dv, ...audio].find(i => i.id === id);
+  const before = { library: S.set.library, cmActive: S.set.cmActive, version: S.set.version };
   S.set.library = (S.set.library || ['jfb']).filter(i => i !== id || i === 'jfb');
   if (S.set.cmActive === id) S.set.cmActive = 'jfb';
   if (S.set.version === id) S.set.version = 'bsb';
-  save(); render(); openStore(x ? 'bible' : 'commentary');
+  const y = $('#sheetbody').scrollTop; save(); render(); openStore(x?.kind || 'commentary'); $('#sheetbody').scrollTop = y;
+  // your highlights and notes made in it are kept, and come back if you add it again
+  toast(`${x?.abbr || x?.name || 'That'} removed from your library`, 'Undo', () => { Object.assign(S.set, before); save(); render(); if (!sheet.hidden) openStore(x?.kind || 'commentary'); });
 }
 document.addEventListener('change', e => {
   const hv = e.target.closest('#hver');

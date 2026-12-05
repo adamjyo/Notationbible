@@ -7,7 +7,9 @@
  * notes, NoteTrees, reading plan and display settings so they follow the reader to any
  * device.
  *
- * Storage: three tables (readers, sessions, reader data).
+ * Storage: three tables (readers, sessions, reader data), plus a copy of each book a reader
+ * opens (compressed text, not the original file) under uploads/notation-bible/reader-books/,
+ * in a folder named with a secret hash, behind a deny-all .htaccess, read only through the API.
  * Sign-in: a random session token in an HttpOnly, SameSite=Lax cookie; only its SHA-256
  * hash is stored. Passwords use WordPress's password hashing.
  * API: REST routes under /wp-json/notationbible/v1/. Requests that change anything must
@@ -25,6 +27,8 @@ class NB_Accounts {
 	const COOKIE       = 'nb_reader';
 	const SESSION_DAYS = 60;
 	const MAX_DOC      = 8388608; // 8 MB of notes per reader.
+	const MAX_BOOK     = 41943040; // 40 MB per book copy (compressed text, base64).
+	const MAX_BOOKS    = 314572800; // 300 MB of book copies per reader.
 	const MIN_PASS     = 8;
 
 	/** @var array|null|false The signed-in reader for this request; false means not looked up yet. */
@@ -224,6 +228,53 @@ class NB_Accounts {
 		$wpdb->delete( self::table( 'sessions' ), array( 'reader_id' => $id ) );
 		$wpdb->delete( self::table( 'reader_data' ), array( 'reader_id' => $id ) );
 		$wpdb->delete( self::table( 'readers' ), array( 'id' => $id ) );
+		self::books_wipe( $id );
+	}
+
+	/* ---------- book copies, so a reader's books follow them to other devices ---------- */
+
+	private static function books_root() {
+		$up   = wp_upload_dir( null, false );
+		$root = trailingslashit( $up['basedir'] ) . 'notation-bible/reader-books';
+		if ( ! is_dir( $root ) ) {
+			wp_mkdir_p( $root );
+		}
+		if ( ! file_exists( $root . '/.htaccess' ) ) {
+			@file_put_contents( $root . '/.htaccess', "Require all denied\nDeny from all\n" ); // phpcs:ignore
+			@file_put_contents( $root . '/index.php', "<?php // Silence is golden.\n" ); // phpcs:ignore
+		}
+		return $root;
+	}
+
+	private static function books_dir( $id, $make = false ) {
+		$dir = self::books_root() . '/' . (int) $id . '-' . substr( wp_hash( 'nb-books-' . (int) $id ), 0, 20 );
+		if ( $make && ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+			@file_put_contents( $dir . '/index.php', "<?php // Silence is golden.\n" ); // phpcs:ignore
+		}
+		return $dir;
+	}
+
+	private static function book_file( $rid, $book ) {
+		return self::books_dir( $rid ) . '/' . $book . '.txt';
+	}
+
+	private static function books_size( $rid ) {
+		$n = 0;
+		foreach ( (array) glob( self::books_dir( $rid ) . '/*.txt' ) as $f ) {
+			$n += (int) @filesize( $f ); // phpcs:ignore
+		}
+		return $n;
+	}
+
+	private static function books_wipe( $id ) {
+		$dir = self::books_dir( $id );
+		if ( is_dir( $dir ) ) {
+			foreach ( (array) glob( $dir . '/*' ) as $f ) {
+				@unlink( $f ); // phpcs:ignore
+			}
+			@rmdir( $dir ); // phpcs:ignore
+		}
 	}
 
 	public static function public_reader( $r ) {
@@ -383,6 +434,9 @@ class NB_Accounts {
 		$r( '/reset', 'GET', 'api_reset_check' );
 		$r( '/reset', 'POST', 'api_reset' );
 		$r( '/delete', 'POST', 'api_delete' );
+		$r( '/books/(?P<book>[a-z0-9][a-z0-9_-]{0,79})', 'GET', 'api_book_get' );
+		$r( '/books/(?P<book>[a-z0-9][a-z0-9_-]{0,79})', 'PUT', 'api_book_put' );
+		$r( '/books/(?P<book>[a-z0-9][a-z0-9_-]{0,79})', 'DELETE', 'api_book_delete' );
 	}
 
 	/** Every route: accounts must be switched on; changes need the X-NB-Request header. */
@@ -563,6 +617,52 @@ class NB_Accounts {
 		}
 		self::end_session();
 		self::delete( $r['id'] );
+		return array( 'ok' => true );
+	}
+
+	/** A copy of one of the reader's books (gzip-compressed JSON, base64), for their other devices. */
+	public static function api_book_get( WP_REST_Request $req ) {
+		$r = self::need_reader();
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$f = self::book_file( $r['id'], $req['book'] );
+		if ( ! is_file( $f ) ) {
+			return new WP_Error( 'nb_nobook', 'That book isn\'t saved to your account.', array( 'status' => 404 ) );
+		}
+		return array( 'data' => (string) file_get_contents( $f ) ); // phpcs:ignore
+	}
+
+	public static function api_book_put( WP_REST_Request $req ) {
+		$r = self::need_reader();
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$data = (string) $req->get_param( 'data' );
+		if ( '' === $data || strlen( $data ) > self::MAX_BOOK || ! preg_match( '/^[A-Za-z0-9+\/]+=*$/', $data ) || 0 !== strpos( (string) base64_decode( substr( $data, 0, 8 ) ), "\x1f\x8b" ) ) {
+			return new WP_Error( 'nb_book', 'That book is too large to save to your account.', array( 'status' => 413 ) );
+		}
+		$f   = self::book_file( $r['id'], $req['book'] );
+		$old = is_file( $f ) ? (int) filesize( $f ) : 0;
+		if ( self::books_size( $r['id'] ) - $old + strlen( $data ) > self::MAX_BOOKS ) {
+			return new WP_Error( 'nb_books_full', 'Your account has no room for more books.', array( 'status' => 413 ) );
+		}
+		self::books_dir( $r['id'], true );
+		if ( false === file_put_contents( $f, $data, LOCK_EX ) ) { // phpcs:ignore
+			return new WP_Error( 'nb_book_write', 'The book couldn\'t be saved just now.', array( 'status' => 500 ) );
+		}
+		return array( 'ok' => true, 'bytes' => strlen( $data ) );
+	}
+
+	public static function api_book_delete( WP_REST_Request $req ) {
+		$r = self::need_reader();
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		$f = self::book_file( $r['id'], $req['book'] );
+		if ( is_file( $f ) ) {
+			@unlink( $f ); // phpcs:ignore
+		}
 		return array( 'ok' => true );
 	}
 }

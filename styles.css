@@ -552,7 +552,8 @@ body[data-active-tool=pen] #reader{-webkit-user-select:none;user-select:none;tou
 .sitem span{font:14px/1.4 var(--sans);color:var(--soft)}
 .sitem small{font:12px var(--sans);color:var(--soft);opacity:.85}
 .sfree{min-width:76px;justify-content:center}
-.sgot{display:grid;justify-items:end;gap:2px;font:600 13px var(--sans);color:var(--accent);white-space:nowrap}
+.sgot{display:grid;justify-items:end;gap:6px;font:600 13px var(--sans);color:var(--accent);white-space:nowrap}
+.sgot .sdrop{min-height:36px;padding:6px 16px;font-size:14px}
 /* commentary dropdowns */
 .cmsel{font:500 14px var(--sans);color:var(--ink);background:var(--chip);border:1px solid var(--rule);border-radius:8px;padding:5px 8px;max-width:100%}
 .cmsel.wide{width:100%;min-height:40px}
