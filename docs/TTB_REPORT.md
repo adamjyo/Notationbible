@@ -1,8 +1,9 @@
 # Thru the Bible index
 
-1283 episodes in 65 books; 2 titles not read as a passage.
+1270 episodes in 64 books; 2 titles not read as a passage.
 
 - response keys for genesis: ['name', 'url', 'episodes']
+- joshua: failed ('utf-8' codec can't decode byte 0x8b in position 1: invalid start byte)
 
 ## Samples
 - genesis: [[1, 0, 1, 0, 'Genesis 1 Intro (cont.)', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/listen/genesis-1-intro-cont-1278534.html', 'genesis-1-intro-cont-1278534', 'April 20, 2026'], [1, 0, 1, 0, 'Genesis 1 Intro', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/listen/genesis-1-intro-1276259.html', 'genesis-1-intro-1276259', 'April 17, 2026'], [1, 1, 1, 1, 'Genesis 1:1', 'https://www.oneplace.com/ministries/thru-the-bible-with-j-vernon-mcgee/listen/genesis-11-1278542.html', 'genesis-11-1278542', 'April 21, 2026']]
